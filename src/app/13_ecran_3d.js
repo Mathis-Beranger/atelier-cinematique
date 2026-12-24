@@ -258,3 +258,15 @@ essai3D((add, attend) => {
   add('Schéma : aucune pièce du robot ne reste pleine', !pleines.length && SCHEMA_MAT.size > 5, pleines.length ? [...new Set(pleines)].join(', ') : SCHEMA_MAT.size + ' matières des postes doublées');
   add('Schéma : en sortant, chaque pièce retrouve sa matière', !rendues.length, [...new Set(rendues)].join(', '));
 });
+// Portique du Delta : caméra derrière un montant ; tout ce qui est vissé dessus s'efface avec lui, l'autre côté reste plein
+essai3D((add, attend) => {
+  attend(DELTA); const R = DELTA, monts = R.decor.filter(it => it.box.max.y - it.box.min.y < 100), op = monts.map(() => []), b = new THREE.Box3(), c = V3();
+  monts.forEach((it, i) => {
+    const d = it.box.getCenter(V3()); T.camera.position.set(2.1 * d.x, 2.1 * d.y, R.view.target[2] + 60); T.camera.updateMatrixWorld(); for (let k = 0; k < 4; k++) selfTestImage(2000);
+    R.env.traverse(o => {      // boîte des seuls triangles dessinés : deux mailles partagent leurs sommets
+      if (!o.isMesh || !o.material.isMeshStandardMaterial) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = Math.min(o.geometry.drawRange.count, I ? I.count : P.count); b.makeEmpty(); for (let k = 0; k < n; k++) b.expandByPoint(c.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(o.matrixWorld)); b.getCenter(c);
+      const j = b.max.y - b.min.y < 200 && b.max.x < -600 && b.min.x > -750 && b.min.z > R.floorZ + 320 && c.z < 305 ? monts.findIndex(m => c.y * m.box.min.y > 0 && Math.abs(c.y) > 555) : -1; if (j >= 0) op[i].push([j === i, o.material.opacity]); });
+  });
+  const bon = op.map(L => L.filter(e => e[0]).length > 5 && L.every(([sien, o]) => sien ? o < 0.2 : o > 0.95));
+  add('Delta : les équerres du portique s’effacent avec leur montant', monts.length === 2 && bon.every(Boolean), op.map(L => `${L.filter(e => e[0]).length} pièces, opacité ${fr(Math.max(0, ...L.filter(e => e[0]).map(e => e[1])), 2)} ; en face ${fr(Math.min(1, ...L.filter(e => !e[0]).map(e => e[1])), 2)}`).join(' | '));
+});

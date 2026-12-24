@@ -3834,7 +3834,7 @@ const ENV = {
     duct(-140, 140, -695, 140); duct(-620, 215, -620, 1255); duct(-695, 1180, -1080, 1180);
     R.floorZ = null;
   },
-  delta({ R, dm, grp, put, surf, legs, rect }) {
+  delta({ R, dm, grp, put, surf, legs, rect, items }) {
     // Cellule du Delta : il travaille suspendu, à un bâti OUVERT SUR L'AVANT (comme le décor du 6 axes, rien devant les vues prédéfinies).
     // Deux montants à l'arrière (x = −700), une poutre en haut et une poutre basse entre eux ; la poutre basse reçoit la patte du carter (porte-à-faux de 550 mm).
     // Face (caméra à +X), Côté (−Y), Dessus et Iso (+X, −Y) ne voient donc jamais le bâti entre elles et le robot.
@@ -3850,10 +3850,26 @@ const ENV = {
     put(grp(...[-640, 640].map(y => box(150, 150, 14, frame, -700, y, FLOOR + 7))));
     DELTA_SITE.boxes.forEach(b => put(box(b[1] - b[0], b[3] - b[2], b[5] - b[4], alu(), (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), true));
     [-640, 640].forEach(y => put(at(new THREE.Mesh(uvScale(new THREE.BoxGeometry(76, 76, 300), 76 / 70, 300 / 70), decorStripe()), -700, y, FLOOR + 164)));   // pieds du portique : protections jaunes et noires
-    pxPortique(put, grp, FLOOR);
+    let ferrures = null; pxPortique(g => ferrures = put(g), grp, FLOOR); items.filter(it => it.box.max.y - it.box.min.y < 100).forEach(it => decorAttache(it, ferrures));
     R.floorZ = FLOOR;
   },
 };
+// Ce qui est vissé à un montant du portique (équerres, vis, bouchon, colliers, câble qui le longe, boîtier) s'efface avec lui : ces triangles reçoivent leur propre matière, rangée avec celle du
+// montant. Une maille qui sert aux deux côtés (vis fondues ensemble, câble) est partagée par ses indices ; ses sommets restent communs. Le pied, protégé et boulonné au sol, reste.
+function decorAttache(it, g) {
+  const b = it.box, s = Math.sign(b.min.y), y0 = Math.min(Math.abs(b.min.y), Math.abs(b.max.y)), y1 = Math.max(Math.abs(b.min.y), Math.abs(b.max.y));      // y0 : face tournée vers l'autre montant, où sont les équerres (ailes de 44, sous z = 245)
+  const sur = p => p.x > b.min.x - 5 && p.x < b.max.x + 45 && p.z > b.min.z + 320 && s * p.y > y0 - 46 && s * p.y < y1 + 5 && p.z < (s * p.y < y0 ? 260 : b.max.z + 5);
+  g.updateMatrixWorld(true); const v = V3(), w = V3(), mats = new Map(), L = []; g.traverse(o => { if (o.isMesh) L.push(o); });
+  L.forEach(o => {
+    const P = o.geometry.attributes.position, I = o.geometry.index, d = o.geometry.drawRange, a = d.start, n = Math.min(d.count, (I ? I.count : P.count) - a), dans = [], dehors = [];
+    for (let k = a; k < a + n; k += 3) { const t = [0, 1, 2].map(j => I ? I.getX(k + j) : k + j); v.set(0, 0, 0); t.forEach(i => v.add(w.fromBufferAttribute(P, i))); v.divideScalar(3).applyMatrix4(o.matrixWorld); (sur(v) ? dans : dehors).push(...t); }
+    if (!dans.length) return;
+    let m = mats.get(o.material); if (!m) { mats.set(o.material, m = o.material.clone()); m.userData.o0 = o.material.opacity; it.mats.push(m); }
+    if (!dehors.length) { o.material = m; return; }
+    const part = L => { const q = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) q.setAttribute(k, o.geometry.attributes[k]); q.setIndex(L); return q; };
+    const p = new THREE.Mesh(part(dans), m); p.position.copy(o.position); p.quaternion.copy(o.quaternion); p.scale.copy(o.scale); p.castShadow = o.castShadow; p.receiveShadow = o.receiveShadow; o.parent.add(p); p.updateMatrixWorld(true); o.geometry = part(dehors);
+  });
+}
 function buildEnv(R) {
   const env = new THREE.Group(), items = [], c = CELL[R.id], fn = ENV[R.id];
   if (!fn) throw new Error(`Pas de décor pour le robot « ${R.id} » : ajoute ENV.${R.id}.`);
@@ -3874,7 +3890,7 @@ function buildEnv(R) {
   R.gridZ = c.z || 0;                                         // hauteur du quadrillage dans le repère base (0 pour les robots posés sur leur plan)
   const sheet = at(new THREE.Mesh(new THREE.PlaneGeometry(c.S, c.S), R.gridMat), 0, 0, R.gridZ + 0.4); sheet.receiveShadow = !!c.paper; env.add(sheet);
   if (c.blob) env.add(at(new THREE.Mesh(new THREE.PlaneGeometry(c.blob[1], c.blob[1]), T.blobMat), c.blob[0], 0, R.gridZ + 0.7));
-  fn({ R, dm, grp, put, surf, legs, rect });
+  fn({ R, dm, grp, put, surf, legs, rect, items });
   return { group: env, items };
 }
 // Le segment caméra → point passe-t-il dans la boîte ? (sans allocation : appelé à chaque image)
