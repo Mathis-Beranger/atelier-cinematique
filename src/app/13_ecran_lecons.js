@@ -137,7 +137,8 @@ function lcEssais(on) { const p = $('bc-es'), b = $('es-plie'); p.classList.togg
     else if (b.id === 'lc-essai') st.vu = true;
     else if (b.id === 'lc-indice') (rv ? REV.st : st).help = true;
     else if (b.id === 'lc-suiv' || b.id === 'lc-passer') msGoto(R, st.i + 1);
-    else if (b.id === 'lc-refaire' || b.id === 'lc-valeurs') msGoto(R, st.i);      // valeurs au hasard : msGoto en tire de nouvelles
+    else if (b.id === 'lc-refaire') msGoto(R, st.i);
+    else if (b.id === 'lc-valeurs') { const pick = st.pick; msGoto(R, st.i); if (pick !== null) Object.assign(st, { pick, vu: true }); }      // valeurs au hasard : msGoto en tire de nouvelles ; droit au calcul, la question est déjà répondue
     else if (b.id === 'lc-tout') { MSF[R.id].clear(); MSR[R.id] = {}; msGoto(R, 0); }
     else if (b.id === 'lc-revoir') revOuvre(R);
     else if (b.id === 'lc-rvsuite') revSuite(R);
@@ -220,5 +221,24 @@ TESTS_ECRAN.push(add => {
     K.forEach((k, i) => { try { if (S.cle[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, S.cle[i]); } catch (e) {} });
     LC.plie = S.plie; LC.agi = S.agi; remetRep(); Promise.resolve().then(remetRep);      // une seconde fois après les tests qui suivent : ils répondent eux aussi à des questions
     ecranSet(S.e); remettre();
+  }
+});
+// Leçon avec question, calcul puis geste (?test) : « Autres valeurs » ramène droit au calcul ; au bilan, son calcul revient dans la posture de l'énoncé, sans demander le geste
+TESTS_ECRAN.push(add => {
+  const S = [JSON.stringify(MS.r2), new Set(MSF.r2), { ...MSR.r2 }, UI.ecran, cur.id], cles = ['atelier2-ms', 'atelier2-ms-fait', 'atelier2-ms-ordre', 'atelier2-ms-rep'], ls = cles.map(k => { try { return localStorage.getItem(k); } catch (e) { return null; } }), fiche = $('lc-fiche');
+  const ecrire = st => { const m = REV ? revM() : MISSIONS.r2[MS.r2.i], I = fiche.querySelectorAll('.lc-champs input'); m.num.f.forEach((f, k) => { I[k].value = fr(msV(f.v, st), 2); }); fiche.querySelector('#lc-num').requestSubmit(); refresh(); };
+  try {
+    ecranSet('lecons'); selectRobot('r2'); const R = cur, L = MISSIONS.r2.filter(m => m.geste), ko = [];
+    L.forEach(m => {
+      msGoto(R, MISSIONS.r2.indexOf(m)); Object.assign(MS.r2, { pick: m.ask.ok, vu: true }); refresh(); ecrire(MS.r2); if (msStepNow(m, MS.r2) !== 'essai') ko.push(m.id + ' : pas d’essai après le calcul');
+      MS.r2.done = true; refresh(); const b = $('lc-valeurs'); if (b) b.click(); if (!b || msStepNow(m, MS.r2) !== 'calcul') ko.push(m.id + ' : « Autres valeurs » ne ramène pas au calcul');
+      MSR.r2 = { [m.id]: 0 }; msGoto(R, MISSIONS.r2.length); revOuvre(R); refresh(); const v = REV.st.tir, t = fiche.querySelector('.lc-tache').textContent;
+      if (v.q1 !== undefined && !(R.q[0] === v.q1 && R.q[1] === v.q2) || m.plaque && !PD.lecon) ko.push(m.id + ' : la scène ne suit pas l’énoncé'); ecrire(REV.st);
+      if (!REV.st.numOk || MSR.r2[m.id] !== 2 || fiche.querySelector('.lc-tache').textContent !== t) ko.push(m.id + ' : le bilan demande encore le geste'); REV = null; refresh();
+    });
+    add('Leçons à calcul puis geste : « Autres valeurs » et bilan', L.length > 0 && !ko.length && !PD.lecon, ko.join(' ; ') || L.map(m => m.id).join(', '));
+  } finally {
+    REV = null; Object.assign(MS.r2, { grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, tir: null }, JSON.parse(S[0])); MSF.r2 = S[1]; MSR.r2 = S[2]; ecranSet(S[3]); if (cur.id !== S[4]) selectRobot(S[4]); refresh();
+    cles.forEach((k, i) => { try { if (ls[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, ls[i]); } catch (e) {} });
   }
 });
