@@ -138,13 +138,28 @@ body.serre .aspect button span{display:none} body.serre .aspect button{padding:0
 }
 @media (prefers-reduced-motion:reduce){ .ici{animation:none} }
 body.leger .ici{animation:none}
-/* ---- Grands écrans (2560 × 1440 et plus) : l'interface grandit de 20 %, la scène garde sa définition. --ech divise ce que le JS donne en pixels d'écran ---- */
-@media (min-width:2200px) and (min-height:1050px){
-  :root{--ech:1.2}
+/* ---- Agrandissement de l'interface : --ech. Grands écrans (2560 × 1440 et plus), et Projection (Plus › Projection : html.proj, 14_demarrage.js). La scène garde sa définition ;
+   --ech divise ce que le JS donne en pixels d'écran. Projection : autant que la place le permet, sans que rien ne sorte ni ne se recouvre ---- */
+@media (min-width:2200px) and (min-height:1050px){ :root{--ech:1.2} }
+@media (min-width:1180px){ .proj{--ech:1.15} } @media (min-width:1430px) and (min-height:840px){ .proj{--ech:1.2} } @media (min-width:1800px) and (min-height:940px){ .proj{--ech:1.3} } @media (min-width:2200px) and (min-height:1050px){ .proj{--ech:1.5} }
+@media (min-width:761px){
   header.top,#band .col,.phrase,.dock,.side,.panel,.drawer,.cb-g,#hud,#pad,.wsleg,.ophint,#stage .guide,#stage #alerts,#charge,#panne,dialog.find,dialog.keep{zoom:var(--ech)}
   .ici{scale:var(--ech);transform-origin:0 50%} .ici.lc-ga{transform-origin:100% 50%}
-  .side,.panel,.pbody,body.padon #pad,.rm-pop,.plus-pop{max-height:calc(100vh/var(--ech) - 100px)}
+  .side,.panel,.pbody,body.padon #pad,.rm-pop{max-height:calc(100vh/var(--ech) - 100px)} .plus-pop{max-height:calc(100vh/var(--ech) - 88px)}
   .drawer{bottom:calc(var(--bandm,var(--bandh))/var(--ech) + 28px);max-height:calc((100vh - var(--bandm,var(--bandh)))/var(--ech) - 132px)}
   dialog.find{margin-top:calc(11vh/var(--ech));max-height:calc(78vh/var(--ech))}
-  .lab{font-size:15px} .lab.frm,.lab.dim{font-size:14px}
 }
+@media (min-width:2200px) and (min-height:1050px){ .lab{font-size:15px} .lab.frm,.lab.dim{font-size:14px} }
+html.proj .lab{font-size:calc(13.5px*var(--ech))}
+/* Intérieur et labos : le même agrandissement ; un labo ouvert garde sa taille sur un écran bas, où ses réglages n'ont déjà pas toute leur place */
+@media (min-width:761px){ .insp-col,.insp-top,.insp-ctl,.insp-att,.phys,.rm-labos{zoom:var(--ech)} .insp-robots,.insp-tip{scale:var(--ech);transform-origin:0 0} }
+@media (max-height:839px){ .proj .phys{zoom:1;--ech:1} }
+/* Projection : les règles des écrans moins larges et moins hauts, à la taille que l'agrandissement laisse vraiment. Une leçon au pupitre passe au-dessus de la liste des leçons */
+@media (max-width:1700px){ .proj .ecrans small{display:none} }
+@media (min-width:761px){ .proj body[data-ecran="lecons"] #lc-liste+#lc-fiche{order:-1} .proj #side .pg-actions{position:sticky;bottom:-10px;margin:10px -10px -10px;padding:7px 10px 10px;background:var(--card)} }      /* fiche d'un poste, plus haute que l'écran : ses boutons restent en bas */
+@media (min-width:761px) and (max-height:939px){
+  .proj{--rh:29px} .proj #band .col{gap:6px;padding-bottom:10px} .proj #band .pan{padding:8px 10px} .proj .rgs{gap:3px;margin-top:6px} .proj .sensz,.proj #band .sing .sg-f,.proj #bc-es .tete p{display:none}
+  .proj .lc-lecs{gap:0;margin-top:4px} .proj .lc-lec{min-height:29px;padding-top:2px;padding-bottom:2px}
+  .proj .cb-g{height:164px} .proj .cb-carte{height:50px} .proj .insp{--rh:28px} .proj .insp-col{gap:6px;padding-bottom:10px} .proj .insp .pan:not(.insp-labos){padding:8px 10px} .proj .insp-g .tete p{display:none}
+}
+@media (min-width:761px) and (max-height:839px){ .proj{--rh:26px} .proj #band .col{padding-bottom:5px} .proj .rgs{gap:2px} .proj .qui{margin-top:5px} .proj .eta+.eta{margin-top:2px} }

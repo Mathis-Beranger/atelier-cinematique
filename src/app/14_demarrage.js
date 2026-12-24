@@ -111,8 +111,8 @@ async function demarrer(pret) {
   (() => {
     let C = {}; try { C = JSON.parse(localStorage.getItem('atelier2-cards') || '{}') || {}; } catch (e) {}
     const save = () => memoriser('atelier2-cards', JSON.stringify(C));
-    const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
-    $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
+    const apply = () => { document.documentElement.classList.toggle('proj', !!C.proj); resize3D(); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
+    $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); window.dispatchEvent(new Event('resize')); });      // les étiquettes « Commence ici » suivent, comme à un changement de fenêtre
     // Zone libre pour le robot : sous la phrase, au-dessus de la barre du bas, entre les deux colonnes (téléphone : au-dessus de la feuille du bas, qui défile : une carte passée au-dessus de son bord ne compte plus)
     const stage = $('stage'), band = $('band'), dock = $('dock'), colG = band.querySelector('.col.col-g'), colD = band.querySelector('.col.col-d'), TEL = window.matchMedia('(max-width:760px)');
     const vis = e => e && !e.hidden && e.offsetWidth > 0, blocs = [...band.querySelectorAll('.pan'), $('volets')], poses = [$('phrase'), dock, $('guide'), $('hud'), $('pad'), $('side'), drawer, panel];
