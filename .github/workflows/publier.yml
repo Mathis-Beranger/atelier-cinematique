@@ -17,8 +17,8 @@ jobs:
     name: Tests Python des outils (sans navigateur)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -31,8 +31,8 @@ jobs:
   verifier:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Installer Playwright et Chromium
@@ -42,13 +42,13 @@ jobs:
       - name: Construire et vérifier le fichier autonome et le site (rendu logiciel)
         run: python outils/verifier.py --logiciel
       - name: Garder le fichier autonome
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: atelier_autonome
           path: atelier_autonome.html
           if-no-files-found: error
       - name: 'Publier le site vérifié (dist/ : page et modèles en pleine qualité)'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -62,12 +62,12 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
-    concurrency:
+    concurrency:                   # une mise en ligne commencée va au bout ; l'envoi suivant attend son tour
       group: pages
-      cancel-in-progress: true
+      cancel-in-progress: false
     steps:
       - id: deploiement
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Le lien « télécharger » du README vise la dernière version : son fichier suit le site, à chaque envoi vérifié sur main.
   fichier:
@@ -78,18 +78,38 @@ jobs:
       contents: write
     concurrency:
       group: fichier-hors-ligne
-      cancel-in-progress: true
+      cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: atelier_autonome
       - name: Remplacer le fichier autonome de la dernière version
+        # Envoyé (30 Mo) sous un autre nom : le lien du README donne l'ancien fichier tant que le nouveau n'est pas arrivé entier. Puis deux renommages à la suite
+        # (GitHub refuse deux fichiers du même nom) ; si le second échoue, l'ancien reprend son nom. Essayé par outils/test_publier.py, avec un faux « gh ».
         run: |
+          fichier=atelier_autonome.html neuf=atelier_autonome.nouveau.html ancien=atelier_autonome.ancien.html
           version=$(gh release view --json tagName --jq .tagName)
-          gh release upload "$version" atelier_autonome.html --clobber
+          adresse() { gh release view "$version" --json assets --jq ".assets[] | select(.name == \"$1\") | .apiUrl"; }
+          renommer() { gh api --method PATCH "$1" -f name="$2" --silent; }
+          supprimer() { gh api --method DELETE "$1" --silent; }
+          reste=$(adresse "$ancien")
+          if [ -n "$reste" ]; then        # l'envoi précédent s'est arrêté en route
+            if [ -n "$(adresse "$fichier")" ]; then supprimer "$reste"; else renommer "$reste" "$fichier"; fi
+          fi
+          mv "$fichier" "$neuf"
+          gh release upload "$version" "$neuf" --clobber
+          avant=$(adresse "$fichier")
+          apres=$(adresse "$neuf")
+          [ -n "$apres" ]
+          if [ -n "$avant" ]; then renommer "$avant" "$ancien"; fi
+          if ! { renommer "$apres" "$fichier" || renommer "$apres" "$fichier"; }; then
+            if [ -n "$avant" ]; then renommer "$avant" "$fichier"; fi
+            exit 1
+          fi
+          if [ -n "$avant" ]; then supprimer "$avant"; fi
           printf '%s\n\n%s\n' \
             "Fichier autonome : le télécharger puis l'ouvrir en double-clic, sans installation ni connexion." \
             "Refait à chaque envoi, comme le site. État actuel : ${GITHUB_SHA::7}, $(date -u +%Y-%m-%d)." > notes.md
