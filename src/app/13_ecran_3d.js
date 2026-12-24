@@ -231,4 +231,5 @@ function fbSync(R, F) {
   fbMarks(R);
   vueDessin(R, F);                                              // traits de l'écran Piloter : 13_vue_3d.js
   cbScene(R);                                                   // chemins de l'écran Courbes : 13_ecran_courbes.js
+  lecScene(R, F);                                               // plaque, bras de levier, colonnes de J des leçons : 13_lecons_scene.js
 }

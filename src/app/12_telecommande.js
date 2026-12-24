@@ -15,8 +15,9 @@ var GZ = null, GZD = null;
   const okF = u => u && Array.isArray(u.o) && u.o.length === 3 && u.o.every(Number.isFinite) && Array.isArray(u.ax) && u.ax.length === 3 && u.ax.every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite));
   try { const u = JSON.parse(localStorage.getItem('atelier2-uframe') || '{}') || {}; ROBOTS.forEach(R => { if (okF(u[R.id])) R.uframe = u[R.id]; }); } catch (e) {}
 })();
-function padSave() { memoriser('atelier2-pad', JSON.stringify({ variant: PD.variant, frame: PD.frame, speed: PD.speed, open: PD.open })); }
-function ufSave() { const o = {}; ROBOTS.forEach(R => { if (R.uframe) o[R.id] = R.uframe; }); memoriser('atelier2-uframe', JSON.stringify(o)); }
+// PD.lecon : une leçon a mis le repère de sa plaque à la place du mien (lecRepere, 13_lecons_scene.js) ; ce sont toujours le repère et le choix de l'élève qui sont mémorisés
+function padSave() { memoriser('atelier2-pad', JSON.stringify({ variant: PD.variant, frame: PD.lecon ? PD.lecon.frame : PD.frame, speed: PD.speed, open: PD.open })); }
+function ufSave() { const o = {}; ROBOTS.forEach(R => { const u = PD.lecon && PD.lecon.R === R ? PD.lecon.uf : R.uframe; if (u) o[R.id] = u; }); memoriser('atelier2-uframe', JSON.stringify(o)); }
 const pdIs2D = R => R.ops.length === 2;
 const pdRots = R => R.id === 'r6' ? [1, 1, 1] : (R.id === 'scara' || R.redundant) ? [0, 0, 1] : [0, 0, 0];
 const pdSub = (a, b) => a.map((v, i) => v - b[i]), pdDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], pdLen = a => Math.hypot(a[0], a[1], a[2]);
@@ -269,7 +270,7 @@ function gizmoSync() {
     if (!R.ufG) ufMake(R);
     const U = R.uframe, G = R.ufG, m = (GZ && GZ.m4) || (T._ufm || (T._ufm = new THREE.Matrix4()));
     G.g.position.set(...U.o); m.makeBasis(V3(...U.ax[0]), V3(...U.ax[1]), V3(...U.ax[2])); G.g.quaternion.setFromRotationMatrix(m);
-    G.hs.visible = G.hr.visible = PD.open && PD.frame === 'util' && PD.teach == null && !playing;
+    G.hs.visible = G.hr.visible = PD.open && PD.frame === 'util' && PD.teach == null && !playing && !PD.lecon;      // la plaque d'une leçon ne se tire pas
   }
   const show = PD.open && PD.variant === 'gizmo' && PD.frame !== 'axes' && !playing;
   if (!GZ) { if (!show) return; GZ = gzBuild(); T.scene.add(GZ.g); }
