@@ -162,10 +162,10 @@ const donGlb = (k, niv) => { const f = DONNEES.fichiers[k]; return f.genre === '
 const donRobot = id => Object.keys(DONNEES.fichiers).filter(k => donGlb(k, 'atelier') && (DONNEES.fichiers[k].groupes || []).some(g => (DON_VISIBLES[id] || []).includes(g.split('/')[0])));
 // Fichiers à lire avant de construire la scène : ceux du robot de départ, et les GLB dont le sommaire ne dit pas le contenu (fichier autonome : un seul, tout y est)
 const donDepart = id => Object.keys(DONNEES.fichiers).filter(k => donGlb(k, 'atelier') && !DONNEES.fichiers[k].groupes).concat(donRobot(id));
-// Robot affiché au départ : l'ancre de l'URL (#r6), sinon le dernier affiché, sinon le 2R (demarrer et le préchauffage de départ s'en servent)
+// Robot affiché au départ : celui de l'adresse (#r6, #r6/lecons/axes : adrComprend, 13_adresse.js), sinon le dernier affiché, sinon le 2R (demarrer et le préchauffage de départ s'en servent)
 function robotDepart() {
-  let id = 'r2'; const h = location.hash.slice(1);
-  if (byId[h]) id = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) id = s; } catch (e) {} }
+  let id = 'r2'; const h = adrComprend(location.hash).r;
+  if (h) id = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) id = s; } catch (e) {} }
   return byId[id];
 }
 // Organes internes (écorché, inspecteur), robot par robot. Pas de table ici : un robot construit a dit tout ce qu'il demande (glbGroupe note

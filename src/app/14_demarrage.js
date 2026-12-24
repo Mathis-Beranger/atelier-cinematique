@@ -39,6 +39,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
   qualityTic(now);                                        // mode Auto : régulateur de qualité, sur le temps réel de chaque image (09_scene.js)
+  adrTic();                                               // l'adresse de la page suit l'écran affiché (13_adresse.js)
   phmTic(now);                                            // matières photo, machine forte seulement (09_matieres_photo.js)
   if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
   if (playing) stepPlay(now);
@@ -72,8 +73,8 @@ function frame(now) {
 function voileOter() {
   const v = $('voile'); if (!v || v.classList.contains('fin')) return;
   v.classList.add('fin'); setTimeout(() => v.remove(), CALM.matches ? 0 : 260);      // fondu court (16_chargement.css)
-  // l'interface n'était pas peinte jusque-là, donc pas focalisable : l'inspecteur ouvert par l'adresse (?inspecter=) retrouve son bouton de fermeture
-  if (typeof INSP !== 'undefined' && INSP.on) { const b = $('inspClose'); if (b) b.focus({ preventScroll: true }); }
+  // l'interface n'était pas peinte jusque-là, donc pas focalisable : l'inspecteur ou le labo ouvert par l'adresse retrouve son bouton de fermeture
+  if (typeof INSP !== 'undefined' && INSP.on) { const b = $(PHYS.on ? 'physX' : 'inspClose'); if (b) b.focus({ preventScroll: true }); }
 }
 async function demarrer(pret) {
   jalon('script'); await souffle(0);
@@ -90,7 +91,9 @@ async function demarrer(pret) {
   // ?inspecter=r6 : ouvre l'inspecteur ; &ensemble=servo : sur le premier ensemble de cette famille ; &ferme : carters opaques ;
   // &miroir : la caméra de l'inspecteur est envoyée à la page qui contient celle-ci (postMessage) et suit celle qu'elle reçoit :
   // deux ateliers côte à côte dans une page de comparaison tournent ensemble.
-  if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur, () => {
+  // L'adresse complète passe devant (#r6/courbes : pas d'inspecteur ; #r3/interieur : celui du 3R)
+  const ad = adrComprend(location.hash);
+  if (p.has('inspecter') && (!ad.e || adrDedans('/' + ad.e))) inspOpen(ad.e && byId[ad.r] || byId[p.get('inspecter')] || cur, () => {
       const u = p.has('ensemble') && INSP.units.find(u => u.org && orgFam(u.org.key) === p.get('ensemble')); if (u) inspFocus(u.org);
       if (p.has('ferme')) INSP.peelTo = { from: INSP.peel, to: 0, t0: performance.now(), dur: 1 };
       if (!p.has('miroir') || window.parent === window) return;
@@ -131,6 +134,7 @@ async function demarrer(pret) {
     window.addEventListener('resize', hs); window.layoutSync = hs;
     apply(); hs();
   })();
+  adrOuvre(p);                                             // l'écran, la leçon, le poste ou le labo de l'adresse (13_adresse.js)
   jalon('interface'); { const v = $('voile'); if (v) v.classList.add('pose'); }      // l'interface a sa forme : elle est peinte sous l'écran de chargement (16_chargement.css)
   await souffle();
   await chauffeDepart();
