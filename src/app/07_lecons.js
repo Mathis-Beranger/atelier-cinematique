@@ -8,6 +8,8 @@
 // tire : valeurs tirées au hasard à l'ouverture de la leçon, tire: () => ({ a: 30, b: 60 }). Tout texte (task, hint, learn, ask.q, ask.why, ask.opts, num.q) et toute valeur attendue (num.f[k].v)
 // peut alors être une fonction de ces valeurs : v => `… ${v.a}° …` (msV). check, live, enter et num.then les lisent dans st.tir.
 // labo : clé du labo de physique qui montre la même idée (PHYS_LABS), proposé avec « À retenir ».
+// geste : avec num, le calcul est suivi d'un essai sur le robot. num.then note v.ok = true dans les valeurs tirées : task et hint changent alors de texte ; check attend st.numOk.
+// plaque, levier : ce que la leçon pose et dessine sur la scène (une plaque et son repère, un bras de levier, une colonne de J, une charge) : 13_lecons_scene.js.
 const tick = b => b ? '✓' : '–';
 const TGT = '<b class="tg">cible violette</b>';
 const gap = (R, g) => `Distance outil – cible : <b>${frInt(dist(tipOf(R), g))} mm</b>`;
@@ -29,6 +31,11 @@ const tryAxes = (ids, thr) => ({
 });
 // Leçon de calcul à la main : validée quand toutes les valeurs saisies sont justes
 const byHand = { check: (R, st) => !!st.numOk, live: () => 'Calcule sur papier ou à la calculatrice, puis saisis tes résultats.' };
+// Valeurs des leçons à calcul puis essai : tirage, trou de la plaque lu dans la base (mm), chacun des deux moteurs tourné d'au moins 20°
+const pioche = L => L[Math.floor(Math.random() * L.length)];
+const trouBase = v => { const c = Math.cos(v.a * DEG), s = Math.sin(v.a * DEG); return [v.ox + v.u * c - v.v * s, v.oy + v.u * s + v.v * c]; };
+const tourne20 = tryAxes([0, 1], 20);
+const ptTxt = p => `(${frInt(p[0])} ; ${frInt(p[1])})`;
 const MISSIONS = {
   r2: [
     { id: 'moteurs', t: 'Pilote les moteurs', view: 'iso', pan: 'q', k: 'MGD : des angles donnés fixent une seule position de l’outil.',
@@ -58,6 +65,18 @@ const MISSIONS = {
       live: R => R.mode !== 'op' ? 'Glisse le point orange, ou règle X et Y dans Placer l’outil.' : gap(R, [250, -120, 0]),
       hint: 'Dans Placer l’outil, règle X = 250 et Y = −120 : clique une valeur pour l’écrire.',
       learn: 'Tu penses « outil », le robot traduit en angles : c’est le <b>MGI</b>. La carte « Calcul » de l’écran Piloter le suit ligne par ligne.' },
+    { id: 'reperes', t: 'Change de repère', view: 'dessus', pan: 'x rep', geste: true, k: 'Repères : p = o + R·p′, une rotation et un décalage pour passer de la plaque à la base.',
+      tire: () => { let v; do v = { ox: pioche([140, 150, 160, 170, 180]), oy: pioche([60, 70, 80, 90, 100]), a: pioche([20, 25, 30, 35, 40]), u: pioche([50, 60, 70, 80, 90]), v: pioche([30, 40, 50, 60]) }; while (v.u <= v.v || Math.hypot(...trouBase(v)) > 320); return v; },
+      plaque: v => ({ o: [v.ox, v.oy], a: v.a, l: 120, h: 90, t: [v.u, v.v] }), goal: v => [...trouBase(v), 0],
+      ask: { q: 'Une plaque percée d’un trou est posée devant le robot. On la fait glisser sur la table. Quelles coordonnées du trou changent ?', opts: ['Celles mesurées depuis la plaque', 'Celles mesurées depuis le robot', 'Les deux'], ok: 1, why: 'Vu de la plaque, le trou reste toujours au même endroit. Vu de la base du robot, il s’est déplacé.' },
+      enter: R => { PD.frame = 'base'; poserQ(R, [-55, 100]); return null; },      // bras à l'écart de la plaque ; de là, écrire X puis Y (ou Y puis X) dans la plaque ne sort jamais de portée
+      task: v => v.ok ? `Juste. Le robot sait aussi faire ce calcul. Dans <b class="tx">Placer l’outil</b>, choisis <b>Le mien</b> : c’est ici le repère de la plaque. Écris <b>X = ${v.u}</b> et <b>Y = ${v.v}</b>.`
+        : `Vue de la base, l’origine de la plaque est en <b>x = ${v.ox}</b>, <b>y = ${v.oy}</b>, et la plaque est tournée de <b>${v.a}°</b>. Vu de la plaque, le trou est en <b>X = ${v.u}</b>, <b>Y = ${v.v}</b> (en mm).`,
+      num: { q: 'Le trou vu de la base, à 2 mm près', f: [{ l: 'x', u: 'mm', v: v => trouBase(v)[0], tol: 2, d: 1 }, { l: 'y', u: 'mm', v: v => trouBase(v)[1], tol: 2, d: 1 }], then: (R, v) => { v.ok = true; } },
+      check: (R, st) => !!st.numOk && R.mode === 'op' && !R.err && repNom(R) === 'util' && dist(tipOf(R), [...trouBase(st.tir), 0]) < 1.5,
+      live: (R, st) => { if (repNom(R) !== 'util') return 'Clique « Le mien », dans Placer l’outil.'; const p = poseDans(R), t = tipOf(R); return `Pointe, vue de…<br>la plaque : <b>${ptTxt(p)}</b><br>la base : <b>${ptTxt(t)}</b>`; },
+      hint: v => v.ok ? 'Clique une valeur, écris le nombre, puis Entrée. Les flèches rouge et verte posées sur la plaque montrent son X et son Y.' : `Tourne d’abord (${v.u} ; ${v.v}) de ${v.a}°, puis ajoute l’origine : x = ${v.ox} + ${v.u}·cos ${v.a}° − ${v.v}·sin ${v.a}° et y = ${v.oy} + ${v.u}·sin ${v.a}° + ${v.v}·cos ${v.a}°.`,
+      learn: v => `Un seul point, deux lectures : <b>${ptTxt([v.u, v.v])}</b> dans la plaque, <b>${ptTxt(trouBase(v))}</b> dans la base. On passe de l’une à l’autre par une <b>rotation</b> puis un <b>décalage</b>. En atelier, on apprend au robot le repère de la pièce : si elle bouge, on corrige ce repère, pas les points du programme.` },
     { id: 'postures', t: 'Change de posture sur place', view: 'iso', pan: 'c', k: 'Le MGI du 2R a deux solutions : coude droit ou coude gauche.',
       task: 'Le bras <b>fantôme</b> montre une autre façon d’atteindre le même point. Fais-y passer le robot avec les boutons <b>Coude</b> de la carte <b>Postures</b>.',
       ask: { q: 'Combien de postures amènent l’outil exactement sur ce point ?', opts: ['Une seule', 'Deux', 'Une infinité'], ok: 1, why: 'Coude d’un côté ou de l’autre : θ₂ positif ou négatif.' },
@@ -84,16 +103,28 @@ const MISSIONS = {
       ...ab,
       hint: 'Écarte A et B : la différence saute aux yeux sur les traits laissés par le stylo. « Jouer les deux » lance les deux mouvements à la suite.',
       open: 'qpbox', learn: '<b>MoveJ</b> : droit dans le « Plan des angles » (pupitre complet), courbe sur la table. <b>MoveL</b> : droit sur la table, courbe dans le plan des angles, car le robot recalcule le MGI tout au long du trajet.' },
-    { id: 'mobilite', labo: 'ellipses', t: 'Lis la carte de mobilité', view: 'dessus', pan: 'm q', k: '|det J| = L₁·L₂·|sin θ₂| : maximal coude à angle droit, nul bras tendu.',
+    { id: 'jacobienne', t: 'Découvre la jacobienne', view: 'dessus', pan: 'q', geste: true, k: 'Ẋ = J·q̇. Une colonne de J : la vitesse de la pointe quand un seul moteur tourne, à 1 rad/s.',
+      tire: () => { let v; do v = { q1: pioche([10, 20, 30, 40]), q2: pioche([30, 40, 50, 60, 70, 80]) }; while (v.q1 + v.q2 === 90); return v; },
+      ask: { q: 'Le trait bleu va de l’axe 1 à la pointe. Si seul le moteur 1 tourne, dans quelle direction part la pointe ?', opts: ['Le long de l’avant-bras', 'Le long du trait bleu', 'À angle droit du trait bleu'], ok: 2, why: 'La pointe décrit un cercle centré sur l’axe 1. Sa vitesse est à angle droit du rayon, et vaut rayon × vitesse du moteur (en rad/s).' },
+      enter: R => { const v = MS[R.id].tir; poserQ(R, [v.q1, v.q2]); UI.qi = 0; return { q: R.q.slice() }; },
+      levier: (R, st) => { const pas = msStepNow(MISSIONS[R.id][st.i], st); return pas === 'calcul' ? [{ i: 1 }] : pas === 'essai' ? [{ i: UI.qi, col: true }] : pas === 'retiens' ? [{ i: 0, col: true }, { i: 1, col: true }] : [{ i: 0 }]; },
+      task: v => v.ok ? 'Juste. Vérifie sur le robot : dans <b class="tq">Moteurs</b>, tourne θ₁ seul, puis θ₂ seul, d’au moins 20° chacun. La flèche orange reste à angle droit du trait bleu.'
+        : `Le robot est à <b>θ₁ = ${v.q1}°</b>, <b>θ₂ = ${v.q2}°</b>. Seul le moteur 2 tourne, à <b>1 rad/s</b> : la pointe pivote autour du coude, à L₂ = 150 mm.`,
+      num: { q: 'Sa vitesse, à 2 mm/s près', f: [{ l: 'ẋ', u: 'mm/s', v: v => -150 * Math.sin((v.q1 + v.q2) * DEG), tol: 2, d: 1 }, { l: 'ẏ', u: 'mm/s', v: v => 150 * Math.cos((v.q1 + v.q2) * DEG), tol: 2, d: 1 }], then: (R, v) => { v.ok = true; } },
+      check: (R, st) => !!st.numOk && tourne20.check(R, st),
+      live: (R, st) => `θ₁ seul ${tick(st.seen[0])} · θ₂ seul ${tick(st.seen[1])}<br>Colonne ${UI.qi + 1} de J : <b>${ptTxt(colonneJ(R, R.q, UI.qi))}</b> mm/s`,
+      hint: v => v.ok ? 'Le trait bleu va de l’axe qui tourne à la pointe : c’est le bras de levier. Plus il est long, plus la pointe va vite.' : `La vitesse vaut 150 × 1 = 150 mm/s, à angle droit de l’avant-bras. Il est orienté à θ₁ + θ₂ = ${v.q1 + v.q2}°, donc ẋ = −150·sin ${v.q1 + v.q2}° et ẏ = 150·cos ${v.q1 + v.q2}°.`,
+      learn: '<b>Ẋ = J·q̇</b> : la jacobienne J donne la vitesse de l’outil à partir de celles des moteurs. Elle a <b>une colonne par moteur</b> : la vitesse de la pointe quand lui seul tourne, à 1 rad/s. Quand les deux tournent, leurs effets s’ajoutent. J change avec la posture.' },
+    { id: 'mobilite', t: 'Lis la carte de mobilité', view: 'dessus', pan: 'm q', labo: 'ellipses', k: '|det J| = L₁·L₂·|sin θ₂| : maximal coude à angle droit, nul bras tendu.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer) : plus il est orange, plus l’outil se déplace facilement. Amène la pointe là où la couleur est la plus vive.',
-      ask: { q: 'Dans quelle posture |det J| est-il le plus grand, donc le robot le plus loin d’une singularité ?', opts: ['Bras tendu', 'Coude à angle droit', 'Bras replié à fond'], ok: 1, why: '|det J| = L₁·L₂·|sin θ₂| est maximal pour θ₂ = ±90°, et nul quand le bras est tendu.' },
+      ask: { q: '|det J| mesure à quel point les deux colonnes de J s’écartent l’une de l’autre. Dans quelle posture est-il le plus grand ?', opts: ['Bras tendu', 'Coude à angle droit', 'Bras replié à fond'], ok: 1, why: '|det J| = L₁·L₂·|sin θ₂| est maximal pour θ₂ = ±90°. Bras tendu, il est nul : les deux moteurs poussent la pointe dans la même direction, c’est une singularité.' },
       check: R => showWS && Math.abs(Math.abs(R.q[1]) - 90) < 4,
       live: R => !showWS ? 'Clique « Espace de travail », dans le panneau Montrer.' : `|det J| = <b>${frInt(R.L1 * R.L2 * Math.abs(Math.sin(R.q[1] * DEG)))} mm²</b> (maximum ${frInt(R.L1 * R.L2)}) · θ₂ = ${fr(R.q[1], 0)}°`,
       hint: 'La couleur ne dépend que de θ₂, donc de la distance à la base : vise un peu après le milieu de l’anneau, à 250 mm de la base : θ₂ = 90° ou −90°.',
       learn: 'La couleur de la zone est <b>|det J|</b> : la surface de l’ellipse de vitesse. Elle est maximale coude à angle droit ; vers le bord extérieur, pâle, l’outil approche d’une <b>singularité</b> et perd une direction de mouvement.' },
     { id: 'vitesse', labo: 'ellipses', t: 'Pilote en vitesse', view: 'dessus', pan: 'pup', k: 'q̇ = J⁻¹·Ẋ : près du bras tendu, J⁻¹ explose.', open: 'jogbox',
       task: 'Dans <b>Pilotage en vitesse</b> (pupitre complet, ouvert à droite), garde <b>J⁻¹ exacte</b> et maintiens <b>Éloigner de la base</b> jusqu’au bras tendu. Recommence ensuite en <b>moindres carrés amortis</b>.',
-      ask: { q: 'Pour que l’outil avance à vitesse constante vers le bras tendu, que doivent faire les moteurs ?', opts: ['Ralentir', 'Tourner de plus en plus vite', 'Rien de spécial'], ok: 1, why: 'q̇ = J⁻¹·Ẋ, et J⁻¹ grandit comme 1/sin θ₂ : à l’approche de θ₂ = 0, il faudrait des vitesses de moteur infinies.' },
+      ask: { q: 'Pour que l’outil avance à vitesse constante vers le bras tendu, que doivent faire les moteurs ?', opts: ['Ralentir', 'Tourner de plus en plus vite', 'Rien de spécial'], ok: 1, why: 'q̇ = J⁻¹·Ẋ : c’est Ẋ = J·q̇ lu à l’envers. J⁻¹ grandit comme 1/sin θ₂ : à l’approche de θ₂ = 0, il faudrait des vitesses de moteur infinies.' },
       enter: () => { JOG.seen = {}; return {}; },
       check: () => !!(JOG.seen.sat && JOG.seen.dls),
       live: () => `J⁻¹ saturée ${tick(JOG.seen.sat)} · moindres carrés amortis près du bras tendu ${tick(JOG.seen.dls)}`,
@@ -107,6 +138,18 @@ const MISSIONS = {
       live: (R, st) => ['trap', 'tri'].map(p => `MoveJ ${PROFILES[p]} ${tick((R.played || {})['J:' + p] > (st.ref.old['J:' + p] || 0))}`).join(' · '),
       hint: 'Écarte A et B sur la scène : le trajet doit être long. Dans l’écran Courbes, l’abscisse est le temps. Vitesses et accélérations y sont en % du maximum de chaque moteur : l’axe qui touche 100 % fixe la durée.',
       learn: 'Tous les axes suivent la même loi s(t) : ils partent et arrivent <b>ensemble</b>. Le <b>trapèze</b> est le plus court pour des limites données : accélération, palier à V<sub>max</sub>, freinage. Le <b>triangle</b> n’a pas de palier : sur un long trajet, il accélère moins fort et met plus longtemps.' },
+    { id: 'dynamique', t: 'Passe à la dynamique', view: 'dessus', pan: 'q', geste: true, labo: 'dyn2r', k: 'Dynamique : τ = M·q̈. Une charge compte pour m·r² dans l’inertie M : le couple dépend de la posture.',
+      tire: () => ({ m: pioche([1, 1.5, 2]), acc: pioche([8, 10, 12, 15]) }),
+      ask: { q: 'L’axe 1 lance le bras et sa charge, toujours avec la même accélération. Dans quelle posture lui faut-il le plus de couple ?', opts: ['Bras tendu', 'Bras replié', 'C’est pareil'], ok: 0, why: 'Bras tendu, la charge est plus loin de l’axe : elle doit aller plus vite, et elle résiste avec un plus grand bras de levier. Sa distance r compte donc deux fois : c’est le r² du calcul.' },
+      levier: (R, st) => /essai|retiens/.test(msStepNow(MISSIONS[R.id][st.i], st)) ? [{ i: 0, r: true, m: st.tir.m }] : [],
+      task: v => v.ok ? 'Juste. Le coude est à 90° : retrouve ton résultat plus bas. Dans <b class="tq">Moteurs</b>, avec θ₂ seul, <b>tends le bras</b>, puis <b>replie-le</b> à plus de 120°. Regarde le couple.'
+        : `Une charge de <b>${fr(v.m, v.m % 1 ? 1 : 0)} kg</b> est au bout du bras (L₁ = 0,20 m, L₂ = 0,15 m). Coude bloqué, l’axe 1 l’accélère à <b>q̈ = ${v.acc} rad/s²</b>. Il lui faut <b>τ = m·r²·q̈</b>, où r est la distance de l’axe 1 à la charge.`,
+      num: { q: 'Couple pour la charge, à 0,05 près', f: [{ l: 'bras tendu', u: 'N·m', v: v => v.m * 0.35 * 0.35 * v.acc, tol: 0.05, d: 2 }, { l: 'coude à 90°', u: 'N·m', v: v => v.m * 0.25 * 0.25 * v.acc, tol: 0.05, d: 2 }],
+        then: (R, v) => { v.ok = true; setMode(R, 'joint'); poserQ(R, [25, 90]); UI.qi = 1; } },
+      check: (R, st) => { if (!st.numOk) return false; const a = Math.abs(R.q[1]); if (a <= 10) st.seen[0] = true; if (a >= 120) st.seen[1] = true; return !!(st.seen[0] && st.seen[1]); },
+      live: (R, st) => { const D = coupleAxe1(R.q, st.tir); return `Couple à l’axe 1 : <b>${fr(D.tau, 2)} N·m</b><br>dont pour la charge : <b>${fr(D.charge, 2)} N·m</b><br>Inertie vue par l’axe : <b>${fr(D.M, 3)} kg·m²</b><br>Bras tendu ${tick(st.seen[0])} · replié ${tick(st.seen[1])}`; },
+      hint: v => v.ok ? 'Le reste du couple lance le bras lui-même et le rotor du moteur, qui tourne 30 fois plus vite que l’axe.' : 'Bras tendu : r = 0,20 + 0,15 = 0,35 m. Coude à 90° : r² = 0,20² + 0,15² (Pythagore), donc r = 0,25 m.',
+      learn: 'Pour accélérer, il faut un couple : <b>τ = M·q̈</b>. L’<b>inertie M</b> dépend de la posture, car chaque masse y compte pour m·r². Ce robot est posé à plat : son poids est porté par les roulements. Un bras vertical doit en plus se tenir, même à l’arrêt. Les vitesses ajoutent des effets centrifuges et de Coriolis.' },
   ],
   r3: [
     { id: 'redondance', t: 'Un moteur de trop', view: 'iso', pan: 'q', k: 'Redondant : plus d’axes (n = 3) que de coordonnées à régler (m = 2).',
@@ -331,6 +374,7 @@ function msScene(R) {
 }
 // Première image d'une leçon : sa scène, puis ce qu'elle prépare. Appelé tout au début de refresh(), pour que messages, légende et panneaux soient déjà les siens.
 function msEntre(R) {
+  lecRepere(R);                                                // la plaque d'une leçon : son repère est « Le mien », celui de l'élève est gardé (13_lecons_scene.js)
   if (R.tab !== 'ms') return; const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || st.entered) return;
   st.entered = true; msTir(R); msScene(R);
   st.ref = m.enter ? m.enter(R) : null;

@@ -39,6 +39,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
   qualityTic(now);                                        // mode Auto : régulateur de qualité, sur le temps réel de chaque image (09_scene.js)
+  adrTic();                                               // l'adresse de la page suit l'écran affiché (13_adresse.js)
   phmTic(now);                                            // matières photo, machine forte seulement (09_matieres_photo.js)
   if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
   if (playing) stepPlay(now);
@@ -72,8 +73,8 @@ function frame(now) {
 function voileOter() {
   const v = $('voile'); if (!v || v.classList.contains('fin')) return;
   v.classList.add('fin'); setTimeout(() => v.remove(), CALM.matches ? 0 : 260);      // fondu court (16_chargement.css)
-  // l'interface n'était pas peinte jusque-là, donc pas focalisable : l'inspecteur ouvert par l'adresse (?inspecter=) retrouve son bouton de fermeture
-  if (typeof INSP !== 'undefined' && INSP.on) { const b = $('inspClose'); if (b) b.focus({ preventScroll: true }); }
+  // l'interface n'était pas peinte jusque-là, donc pas focalisable : l'inspecteur ou le labo ouvert par l'adresse retrouve son bouton de fermeture
+  if (typeof INSP !== 'undefined' && INSP.on) { const b = $(PHYS.on ? 'physX' : 'inspClose'); if (b) b.focus({ preventScroll: true }); }
 }
 async function demarrer(pret) {
   jalon('script'); await souffle(0);
@@ -90,7 +91,9 @@ async function demarrer(pret) {
   // ?inspecter=r6 : ouvre l'inspecteur ; &ensemble=servo : sur le premier ensemble de cette famille ; &ferme : carters opaques ;
   // &miroir : la caméra de l'inspecteur est envoyée à la page qui contient celle-ci (postMessage) et suit celle qu'elle reçoit :
   // deux ateliers côte à côte dans une page de comparaison tournent ensemble.
-  if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur, () => {
+  // L'adresse complète passe devant (#r6/courbes : pas d'inspecteur ; #r3/interieur : celui du 3R)
+  const ad = adrComprend(location.hash);
+  if (p.has('inspecter') && (!ad.e || adrDedans('/' + ad.e))) inspOpen(ad.e && byId[ad.r] || byId[p.get('inspecter')] || cur, () => {
       const u = p.has('ensemble') && INSP.units.find(u => u.org && orgFam(u.org.key) === p.get('ensemble')); if (u) inspFocus(u.org);
       if (p.has('ferme')) INSP.peelTo = { from: INSP.peel, to: 0, t0: performance.now(), dur: 1 };
       if (!p.has('miroir') || window.parent === window) return;
@@ -110,20 +113,20 @@ async function demarrer(pret) {
     const save = () => memoriser('atelier2-cards', JSON.stringify(C));
     const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
     $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
-    // Zone libre pour le robot : sous la phrase, au-dessus de la barre du bas, entre les deux colonnes (téléphone : au-dessus de la feuille du bas)
+    // Zone libre pour le robot : sous la phrase, au-dessus de la barre du bas, entre les deux colonnes (téléphone : au-dessus de la feuille du bas, qui défile : une carte passée au-dessus de son bord ne compte plus)
     const stage = $('stage'), band = $('band'), dock = $('dock'), colG = band.querySelector('.col.col-g'), colD = band.querySelector('.col.col-d'), TEL = window.matchMedia('(max-width:760px)');
     const vis = e => e && !e.hidden && e.offsetWidth > 0, blocs = [...band.querySelectorAll('.pan'), $('volets')], poses = [$('phrase'), dock, $('guide'), $('hud'), $('pad'), $('side'), drawer, panel];
     const hs = () => {
       const top = document.querySelector('header.top'), W = window.innerWidth, H = window.innerHeight, tel = TEL.matches, seul = document.body.classList.contains('seul');
       const rect = e => e.getBoundingClientRect(), pans = seul ? [] : [...blocs, $('side'), panel, $('pad')].filter(vis).map(rect);
       const offL = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left < W / 4).map(b => b.right))), offR = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left > W / 2).map(b => W - b.left)));
-      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(seul ? [] : [...band.querySelectorAll('.pan-bas')]).filter(vis).map(e => rect(e).top), ...(tel ? pans.map(b => b.top) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
+      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(seul ? [] : [...band.querySelectorAll('.pan-bas')]).filter(vis).map(e => rect(e).top), ...(tel ? pans.map(b => Math.max(b.top, Math.min(rect(band).top, H))) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
       if (T.offL !== offL || T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offL = offL; T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
       // La barre du bas et la phrase se centrent dans la place libre ; la barre se resserre si elle n'y tient pas
       const st = document.body.style, libre = W - offL - offR; st.setProperty('--cx', offL + libre / 2 + 'px'); st.setProperty('--libre', libre + 'px'); document.body.classList.toggle('serre', !tel && libre < 740 * echelle());
       st.setProperty('--bandm', Math.round(H - rect(dock).top) - 20 + 'px');
-      const sb = rect(stage);
-      T.covers = [...poses, ...(seul ? [] : blocs), ...top.children].filter(vis).map(e => { const b = rect(e); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+      const sb = rect(stage), bt = tel ? rect(band).top : -1e9;
+      T.covers = [...poses, ...(seul ? [] : blocs), ...top.children].filter(vis).map(e => { const b = rect(e), y = band.contains(e) ? Math.max(b.top, bt) : b.top; return [b.left - sb.left, y - sb.top, b.right - sb.left, Math.max(y, b.bottom) - sb.top]; }).filter(c => c[3] > c[1]);
       Object.values(BD.rows).forEach(d => { d.w = undefined; }); iciPlace();
     };
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, dock, colG, colD, ...blocs, ...poses].forEach(e => ro.observe(e)); }
@@ -131,6 +134,7 @@ async function demarrer(pret) {
     window.addEventListener('resize', hs); window.layoutSync = hs;
     apply(); hs();
   })();
+  adrOuvre(p);                                             // l'écran, la leçon, le poste ou le labo de l'adresse (13_adresse.js)
   jalon('interface'); { const v = $('voile'); if (v) v.classList.add('pose'); }      // l'interface a sa forme : elle est peinte sous l'écran de chargement (16_chargement.css)
   await souffle();
   await chauffeDepart();

@@ -9,7 +9,7 @@ const LC = { cle: '', lst: '', live: '', pan: null, lec: '', agi: false, plie: n
 PHRASES.lecons[1] = 'Tu prédis, tu essaies sur le robot, tu retiens la règle.';
 const LC_ETAPES = { predis: 'Prédis', calcul: 'Calcule', essai: 'Essaie', retiens: 'Retiens' };
 const LC_COCHE = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9.6l3.7 3.7 7.2-8"/></svg>';
-const lcEtapes = m => [...(m.ask ? ['predis'] : []), m.num ? 'calcul' : 'essai', 'retiens'];
+const lcEtapes = m => [...(m.ask ? ['predis'] : []), ...(m.num ? ['calcul'] : []), ...(!m.num || m.geste ? ['essai'] : []), 'retiens'];
 const lcTexte = h => String(h).replace(/<[^>]+>/g, '');
 function lcListeHTML(R, st, list, plie) {
   const F = MSF[R.id], ligne = (x, k) => `<button type="button" class="lc-lec${F.has(k) ? ' ok' : ''}" data-lec="${k}"${k === st.i ? ' aria-current="true"' : ''} aria-label="Leçon ${k + 1} : ${lcTexte(x.t)}${F.has(k) ? ', réussie' : ''}"><i>${F.has(k) ? LC_COCHE : k + 1}</i><span>${x.t}</span></button>`;
