@@ -20,25 +20,26 @@ function lcFicheHTML(R, st, list, m, pas) {
   const n = list.length;
   if (!m) return `<div class="tete"><div><h2>Parcours terminé</h2><p>${R.name} · ${MSF[R.id].size} sur ${n} leçons réussies</p></div></div><ul class="lc-bilan">${list.map(x => `<li>${x.k}</li>`).join('')}</ul>`
     + (NEXT[R.id] ? `<button type="button" class="lc-suite" data-go="${NEXT[R.id]}">Passer au ${byId[NEXT[R.id]].name}</button>` : '') + '<button type="button" class="lc-autre" id="lc-tout">Recommencer le parcours</button>';
+  msTir(R); const V = x => msV(x, st);
   const E = lcEtapes(m), ie = E.indexOf(pas === 'verdict' ? 'predis' : pas);
   let h = `<div class="tete"><div><h2>${m.t}</h2><p>Leçon ${st.i + 1} sur ${n}</p></div><button type="button" class="ico petit" id="lc-refaire" aria-label="Recommencer cette leçon" title="Recommencer cette leçon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 1 1-.6 4.5"/><path d="M4 4.5V9h4.5"/></svg></button></div>`
     + `<ol class="lc-etapes" aria-label="Étapes de la leçon">${E.map((e, k) => `<li class="${k < ie ? 'ok' : k === ie ? 'on' : ''}"${k === ie ? ' aria-current="step"' : ''}>${k < ie ? LC_COCHE : ''}${LC_ETAPES[e]}</li>`).join('')}</ol>`;
   const pied = `<div class="lc-pied">${st.help ? '' : '<button type="button" class="lc-autre" id="lc-indice">Indice</button>'}<button type="button" class="link" id="lc-passer">Passer cette leçon</button></div>`;
   if (pas === 'predis' || pas === 'verdict') {
     const a = m.ask, vu = pas === 'verdict';
-    h += `<p class="lc-quest">${a.q}</p><div class="lc-choix" role="group" aria-label="Réponses">` + a.opts.map((o, k) => `<button type="button" class="lc-opt${vu ? k === a.ok ? ' juste' : k === st.pick ? ' faux' : ' pale' : ''}" data-opt="${k}"${vu ? ' disabled' : ''}><i>${'ABCD'[k]}</i><span>${o}</span></button>`).join('') + '</div>';
-    if (vu) h += `<p class="lc-avis ${st.pick === a.ok ? 'ok' : 'non'}"><b>${st.pick === a.ok ? 'Exact.' : 'Pas tout à fait.'}</b> ${a.why}</p><button type="button" class="lc-suite" id="lc-essai">${st.done ? 'Voir ce qu’il faut retenir' : 'À toi d’essayer'}</button>`;
+    h += `<p class="lc-quest">${V(a.q)}</p><div class="lc-choix" role="group" aria-label="Réponses">` + V(a.opts).map((o, k) => `<button type="button" class="lc-opt${vu ? k === a.ok ? ' juste' : k === st.pick ? ' faux' : ' pale' : ''}" data-opt="${k}"${vu ? ' disabled' : ''}><i>${'ABCD'[k]}</i><span>${o}</span></button>`).join('') + '</div>';
+    if (vu) h += `<p class="lc-avis ${st.pick === a.ok ? 'ok' : 'non'}"><b>${st.pick === a.ok ? 'Exact.' : 'Pas tout à fait.'}</b> ${V(a.why)}</p><button type="button" class="lc-suite" id="lc-essai">${st.done ? 'Voir ce qu’il faut retenir' : 'À toi d’essayer'}</button>`;
     return h;
   }
-  if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${m.learn}</div><button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>`;
-  h += `<p class="lc-tache">${m.task}</p>`;
+  if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${V(m.learn)}</div><button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>`;
+  h += `<p class="lc-tache">${V(m.task)}</p>`;
   if (pas === 'calcul') {
     const u = m.num, tried = st.numTry > 0;
-    h += `<form class="lc-num" id="lc-num" novalidate><p class="lc-quest">${u.q}</p><div class="lc-champs">`
+    h += `<form class="lc-num" id="lc-num" novalidate><p class="lc-quest">${V(u.q)}</p><div class="lc-champs">`
       + u.f.map((f, k) => `<label><span>${f.l} =</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" name="f${k}" aria-label="${lcTexte(f.l)}" class="${tried ? (st.numBad[k] ? 'faux' : 'juste') : ''}" value="${tried ? st.numVals[k].replace(/"/g, '') : ''}"><u>${f.u}</u></label>`).join('')
       + `</div><button type="submit" class="lc-suite">Vérifier</button>${tried ? `<p class="lc-avis non"><b>${st.numBad.filter(b => !b).length} sur ${u.f.length}.</b> Reprends les valeurs entourées de rouge${st.numTry >= 2 && !st.help ? ' : l’indice donne la formule' : ''}.</p>` : ''}</form>`;
   } else h += '<p class="lc-live" id="lc-live" aria-live="off"></p>';
-  if (st.help) h += `<p class="lc-indice"><b>Indice</b> ${m.hint}</p>`;
+  if (st.help) h += `<p class="lc-indice"><b>Indice</b> ${V(m.hint)}</p>`;
   return h + pied;
 }
 // Le pupitre complet, pour les leçons qui s'y font : ouvert sur le bon volet, refermé quand la leçon n'en a plus besoin
@@ -135,3 +136,20 @@ function lcEssais(on) { const p = $('bc-es'), b = $('es-plie'); p.classList.togg
   window.addEventListener('resize', () => { if (UI.ecran === 'lecons') lcIci(); });
   document.querySelector('#band .col.col-d').addEventListener('scroll', () => { if (UI.ecran === 'lecons') lcIci(); }, { passive: true });
 }
+// Progression relue par le nom des leçons, et leçon aux valeurs tirées au hasard (?test) : sur une leçon d'essai, retirée ensuite
+TESTS_ECRAN.push(add => {
+  const S = [JSON.stringify(MS), Object.fromEntries(ROBOTS.map(R => [R.id, new Set(MSF[R.id])])), ['atelier2-ms', 'atelier2-ms-fait', 'atelier2-ms-ordre'].map(k => { try { return localStorage.getItem(k); } catch (e) { return null; } })], L = MISSIONS.r2, copie = L.slice(), noms = () => [...MSF.r2].map(k => L[k].id).sort().join();
+  try {
+    const ids = ROBOTS.every(R => { const I = MISSIONS[R.id].map(m => m.id); return I.every(x => /^[a-z0-9-]+$/.test(x || '')) && new Set(I).size === I.length && MS_ORDRE[R.id].split(' ').every(x => I.includes(x)); });
+    msRelire({ r2: 3 }, { r2: [0, 1, 2] }, {}); const a = [noms(), L[MS.r2.i].id];
+    L.splice(1, 0, { id: 'essai-insere', t: 'Essai', tire: () => ({ a: 7 }), task: v => `a = ${v.a}`, num: { q: v => `Combien fait ${v.a} + 1 ?`, f: [{ l: 'x', u: '', v: v => v.a + 1, tol: 0.1 }] }, ...byHand, hint: '', learn: v => `${v.a} + 1 = ${v.a + 1}`, k: '' });
+    msRelire({ r2: 3 }, { r2: [0, 1, 2] }, {}); const b = [noms(), L[MS.r2.i].id];
+    msRelire({ r2: MS_ORDRE.r2.split(' ').length }, {}, {}); const reste = L[MS.r2.i].id;      // parcours fini avant l'ajout : la leçon neuve est à faire
+    add('Leçons : la progression suit les leçons, pas leur numéro', ids && a.join('|') === b.join('|') && a[0] === 'cible,mgd,moteurs' && a[1] === 'mgi-auto' && reste === 'essai-insere', b.join(' ; '));
+    msGoto(byId.r2, 1); const h = lcFicheHTML(byId.r2, MS.r2, L, L[1], 'calcul'); msCalcul(byId.r2, ['7']); const non = MS.r2.numOk; msCalcul(byId.r2, ['8']);
+    add('Leçons : une valeur tirée au hasard arrive dans l’énoncé, la réponse et la règle', /a = 7/.test(h) && /7 \+ 1 \?/.test(h) && !non && MS.r2.numOk && /7 \+ 1 = 8/.test(lcFicheHTML(byId.r2, MS.r2, L, L[1], 'retiens')), '');
+  } finally {
+    L.splice(0, L.length, ...copie); const ms = JSON.parse(S[0]); ROBOTS.forEach(R => { Object.assign(MS[R.id], { grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, tir: null }, ms[R.id]); MSF[R.id] = S[1][R.id]; });
+    ['atelier2-ms', 'atelier2-ms-fait', 'atelier2-ms-ordre'].forEach((k, i) => { try { if (S[2][i] === null) localStorage.removeItem(k); else localStorage.setItem(k, S[2][i]); } catch (e) {} });
+  }
+});
