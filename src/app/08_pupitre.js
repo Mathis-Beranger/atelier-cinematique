@@ -259,7 +259,7 @@ function wkHTML(R, goals) {
   W.goalsH = wkGoalsHTML(W, goals);
   let h = `<div class="tete"><button type="button" class="ico petit" id="wk-back" aria-label="Tous les postes" title="Tous les postes"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11H4.5M10 5.5L4.5 11l5.5 5.5"/></svg></button><div class="pg-titre"><h2>${d.title}</h2><p>${d.sector}</p></div>${W.done ? '<span class="pg-reussi">Réussi</span>' : ''}</div>
     <div class="pg-bloc"><b>Ta mission</b>${d.task}</div>
-    <details class="pg-vrai"><summary>Dans une vraie usine</summary><p>${d.real}</p></details>
+    <details class="pg-vrai"><summary>Dans une vraie usine</summary><p>${d.real}</p><p class="pg-secu"><b>Sécurité.</b> Ici, la cellule reste ouverte pour que tu voies le robot. En vrai, elle est fermée : ouvrir la porte arrête le robot.</p></details>
     ${d.idea ? `<div class="pg-bloc pg-idee"><b>L’idée clé</b>${d.idea}<button type="button" class="pg-b" id="wk-see" title="Deux points du programme exemple, joués sur le robot"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M3 1.6v10.8L12 7z" fill="currentColor"/></svg>Voir l’idée sur le robot</button></div>` : ''}
     <div class="pg-obj" id="wk-goals">${W.goalsH}</div>
     <p class="pg-live" id="ms-live" aria-live="off"></p>`;
