@@ -110,20 +110,20 @@ async function demarrer(pret) {
     const save = () => memoriser('atelier2-cards', JSON.stringify(C));
     const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
     $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
-    // Zone libre pour le robot : sous la phrase, au-dessus de la barre du bas, entre les deux colonnes (téléphone : au-dessus de la feuille du bas)
+    // Zone libre pour le robot : sous la phrase, au-dessus de la barre du bas, entre les deux colonnes (téléphone : au-dessus de la feuille du bas, qui défile : une carte passée au-dessus de son bord ne compte plus)
     const stage = $('stage'), band = $('band'), dock = $('dock'), colG = band.querySelector('.col.col-g'), colD = band.querySelector('.col.col-d'), TEL = window.matchMedia('(max-width:760px)');
     const vis = e => e && !e.hidden && e.offsetWidth > 0, blocs = [...band.querySelectorAll('.pan'), $('volets')], poses = [$('phrase'), dock, $('guide'), $('hud'), $('pad'), $('side'), drawer, panel];
     const hs = () => {
       const top = document.querySelector('header.top'), W = window.innerWidth, H = window.innerHeight, tel = TEL.matches, seul = document.body.classList.contains('seul');
       const rect = e => e.getBoundingClientRect(), pans = seul ? [] : [...blocs, $('side'), panel, $('pad')].filter(vis).map(rect);
       const offL = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left < W / 4).map(b => b.right))), offR = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left > W / 2).map(b => W - b.left)));
-      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(seul ? [] : [...band.querySelectorAll('.pan-bas')]).filter(vis).map(e => rect(e).top), ...(tel ? pans.map(b => b.top) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
+      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(seul ? [] : [...band.querySelectorAll('.pan-bas')]).filter(vis).map(e => rect(e).top), ...(tel ? pans.map(b => Math.max(b.top, Math.min(rect(band).top, H))) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
       if (T.offL !== offL || T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offL = offL; T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
       // La barre du bas et la phrase se centrent dans la place libre ; la barre se resserre si elle n'y tient pas
       const st = document.body.style, libre = W - offL - offR; st.setProperty('--cx', offL + libre / 2 + 'px'); st.setProperty('--libre', libre + 'px'); document.body.classList.toggle('serre', !tel && libre < 740 * echelle());
       st.setProperty('--bandm', Math.round(H - rect(dock).top) - 20 + 'px');
-      const sb = rect(stage);
-      T.covers = [...poses, ...(seul ? [] : blocs), ...top.children].filter(vis).map(e => { const b = rect(e); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+      const sb = rect(stage), bt = tel ? rect(band).top : -1e9;
+      T.covers = [...poses, ...(seul ? [] : blocs), ...top.children].filter(vis).map(e => { const b = rect(e), y = band.contains(e) ? Math.max(b.top, bt) : b.top; return [b.left - sb.left, y - sb.top, b.right - sb.left, Math.max(y, b.bottom) - sb.top]; }).filter(c => c[3] > c[1]);
       Object.values(BD.rows).forEach(d => { d.w = undefined; }); iciPlace();
     };
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, dock, colG, colD, ...blocs, ...poses].forEach(e => ro.observe(e)); }
