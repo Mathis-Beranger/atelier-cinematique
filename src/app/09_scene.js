@@ -4304,6 +4304,7 @@ async function init3D(pret) {
   renderer.localClippingEnabled = true;                                    // plans de coupe : écorché en coupe (09_coupe.js), inspecteur
   host.prepend(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 20, 40000); camera.up.set(0, 0, 1);
+  scene.matrixAutoUpdate = false;                          // elle ne bouge jamais ; sinon three.js recalcule à chaque image toutes ses descendantes, robots cachés compris (parcoursVisible, 10_halle.js)
   bindHandle(renderer.domElement);                         // avant OrbitControls : la poignée a la priorité sur la rotation de la vue
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 400, maxDistance: 6000, maxPolarAngle: Math.PI * 0.495 });
