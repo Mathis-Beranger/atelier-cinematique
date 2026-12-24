@@ -16,6 +16,20 @@ NOMS_JUSTES = """() => { const faux = [], vus = [], ar = M.ar; D3.aViser = true;
 class MoteurAsynchrone(PageDuGlossaire, unittest.TestCase):
     PAGE = 'moteur-asynchrone'
 
+    def test_l_ecart_se_creuse_avec_la_charge(self):
+        """À chaque essai les aiguilles repartent ensemble : l'écart lu après le même temps dit la charge, et le secteur de la coupe reste l'angle entre elles."""
+        g = self.ouvre(); vu = {}
+        for v in (0, 100, 200):
+            g.evaluate("v => { regle('charge', v); $('charge').dispatchEvent(new Event('change')); M.n = equilibre(50, 2, v / 100); aligne(); avant(10); T.marche = false; rafraichir(); }", v); g.wait_for_timeout(150); vu[v] = g.evaluate('retard() / TAU'); g.evaluate('T.marche = true')
+        self.assertAlmostEqual(vu[0], 0, places=3); self.assertAlmostEqual(vu[100], .083, delta=.003); self.assertAlmostEqual(vu[200], .193, delta=.004)
+        self.assertIn('retard 0,19 tour', g.inner_text('#tours').replace('\n', ' '))
+
+    def test_phrases_des_cas_limites(self):
+        """10 Hz et 200 % : le moteur ralentit mais tient, la page ne dit pas qu'il décroche. Inversion : la phrase reste une fois la vitesse établie."""
+        g = self.ouvre(); g.evaluate("() => { regle('f', 10); regle('charge', 200); }"); mots = []
+        for _ in range(12): g.wait_for_timeout(100); mots.append(g.inner_text('#mot'))
+        self.assertFalse([m for m in mots if 'décroche' in m]); g.evaluate("() => { regle('f', 50); regle('charge', 100); }"); g.click('#e-inv'); g.wait_for_timeout(5000); self.assertIn('Deux phases inversées', g.inner_text('#mot')); self.assertIn('50 tr/min', g.inner_text('#mot'))
+
     def nombre(self, g, sel):
         """Le nombre affiché, avant son unité."""
         return float(g.eval_on_selector(sel, 'e => e.firstChild.textContent').replace('\u202f', '').replace('−', '-').replace(',', '.').strip())
@@ -95,7 +109,7 @@ class MoteurAsynchrone(PageDuGlossaire, unittest.TestCase):
             for vue in ('ouvert', 'face', 'ferme', 'eclate'):
                 g.click(f'#vue [data-v="{vue}"]'); g.wait_for_timeout(1000)
                 for p in (1, 2, 3, 4) if vue in ('ouvert', 'face') else (2,):
-                    g.evaluate(f"regle('p', {p})"); g.wait_for_timeout(120); r = g.evaluate(NOMS_JUSTES); self.assertEqual(r['faux'], [], (vue, p, marche)); self.assertEqual(len(r['vus']), g.evaluate('NOMS3[D3.vue]().length'), (vue, p, r['vus']))
+                    g.evaluate(f"regle('p', {p})"); g.wait_for_timeout(120); r = g.evaluate(NOMS_JUSTES); self.assertEqual(r['faux'], [], (vue, p, marche)); manque = set(g.evaluate('NOMS3[D3.vue]().map(n => n[0])')) - set(r['vus']); self.assertFalse(manque, (vue, p, r['vus']))
                     for yaw, pit in ((-60, 10), (0, 35), (20, 5), (75, 40), (110, 15), (170, 20), (-120, 60), (43, -20)):
                         g.evaluate(f'D3.main = true; D3.yaw = {yaw}; D3.pit = {pit}; D3.sale = true; rafraichir()'); g.wait_for_timeout(110); r = g.evaluate(NOMS_JUSTES); self.assertEqual(r['faux'], [], (vue, p, yaw, pit, marche))
                     g.evaluate('D3.main = false; vue3D(D3.vue, true); rafraichir()')

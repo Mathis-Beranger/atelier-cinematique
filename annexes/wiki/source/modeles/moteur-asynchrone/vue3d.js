@@ -6,7 +6,7 @@ const ROUGE = '#C8322B', PALE = '#F2B3AD', JAUNE = '#FFD43B', V3 = (x, y, z) => 
 const pol3 = (r, t, z) => V3(r * Math.cos(t), r * Math.sin(t), z), Q1 = 125 * RAD, Q2 = 215 * RAD, ZT = 7;      // quart enlevé ; demi-longueur du paquet de tôles
 // Chaque vue : direction du regard (degrés), point visé, demi-hauteur et demi-largeur à cadrer (cm), plan des repères (flèche du champ, aiguille du rotor)
 const VUES = {
-  ouvert: { yaw: 42, pit: 18, but: [-.6, -.5, 1.8], H: 17.6, L: 21, zr: 15.6, q: 1, fl: 1, ec: 0 },
+  ouvert: { yaw: 30, pit: 16, but: [-.6, -.5, 1.8], H: 17.6, L: 21, zr: 15.6, q: 1, fl: 1, ec: 0 },
   face: { yaw: 0, pit: 0, but: [0, 2.1, 7], H: 15.9, L: 13.2, zr: 7.75, q: 0, fl: 1, ec: 0 },
   ferme: { yaw: 40, pit: 19, but: [.4, 0, 1.6], H: 17.6, L: 22.5, zr: 17.9, q: 0, fl: 0, ec: 0 },
   eclate: { yaw: 40, pit: 30, but: [.6, -1.5, 10], H: 25, L: 34, zr: 0, q: 0, fl: 0, ec: 1 },
@@ -218,11 +218,12 @@ function dessine3D() {
   const ac = a0 + M.phi / p; D3.mo.rotation.z = M.cam === 'champ' ? M.phi / p : 0; D3.rot.rotation.z = -M.ar; D3.ch.rotation.z = -ac;
   D3.uC.phi.value = M.phi % TAU; D3.uC.p.value = p; D3.uC.a0.value = a0; D3.uC.f.value = flux(M.f);
   const i3 = [0, 1, 2].map(k => Math.cos(M.phi - k * TAU / 3)); ['U', 'V', 'W'].forEach((n, k) => { const e = Math.abs(i3[k]); matiere3(n).emissiveIntensity = .55 * e * e; matiere3(n + 's').emissiveIntensity = .55 * e * e; }); D3.sens[p].material.uniforms.uI.value = i3;
-  const m = _q.m || (_q.m = new THREE.Matrix4()), r = f ? 4.72 : 6.86;
+  const m = _q.m || (_q.m = new THREE.Matrix4()), r = f ? 4.72 : 6.86, Fmax = echelle(dn, p, M.f);
   for (let i = 0; i < BARRES; i++) {
-    const a = M.ar + i * TAU / BARRES, s = p * (a - a0) - M.phi, I = barre(s, dn, p, M.f), F = force(s, dn, p, M.f), t = -a, L = borne(F / 2.2, -1, 1) * 1.25, th = ((t % TAU) + TAU) % TAU, vu = Math.abs(L) > .12 && (f || (th > Q1 + .05 && th < Q2 - .05));
+    const a = M.ar + i * TAU / BARRES, s = p * (a - a0) - M.phi, I = barre(s, dn, p, M.f), F = force(s, dn, p, M.f), t = -a, L = borne(F / Fmax, -1, 1) * 1.25, th = ((t % TAU) + TAU) % TAU, vu = Math.abs(L) > .12 && (f || (th > Q1 + .1 && th < Q2 - .1));
     D3.uB.value[i] = borne(Math.abs(I) / 3.2, 0, 1); D3.sensB.material.uniforms.uI.value[i] = borne(I / 2.6, -1, 1);
-    const g = Math.sign(L) || 1, k = vu ? Math.abs(L) : 0; m.makeBasis(V3(-Math.sin(a) * g * k, -Math.cos(a) * g * k, 0), f ? V3(Math.cos(a) * g, -Math.sin(a) * g, 0) : V3(0, 0, g), f ? V3(0, 0, 1) : V3(Math.cos(a), -Math.sin(a), 0)); m.setPosition(r * Math.cos(t), r * Math.sin(t), f ? ZT + .05 : .5); D3.forces.setMatrixAt(i, m);
+    const g = Math.sign(L) || 1, k = vu ? Math.abs(L) : 0; m.makeBasis(V3(-Math.sin(a) * g * k, -Math.cos(a) * g * k, 0), (f ? V3(Math.cos(a) * g, -Math.sin(a) * g, 0) : V3(0, 0, g)).multiplyScalar(k ? 1 : 0), (f ? V3(0, 0, 1) : V3(Math.cos(a), -Math.sin(a), 0)).multiplyScalar(k ? 1 : 0));      // flèche nulle : rien, pas une lame
+    m.setPosition(r * Math.cos(t), r * Math.sin(t), f ? ZT + .05 : .5); D3.forces.setMatrixAt(i, m);
   }
   D3.forces.instanceMatrix.needsUpdate = true;
   const ret = retard(); D3.arcs.forEach(x => { const P = x.geometry.attributes.position, { r1, r2 } = x.userData; for (let j = 0; j <= 64; j++) { const t = -(M.ar + M.sens * ret * j / 64); P.setXYZ(2 * j, r1 * Math.cos(t), r1 * Math.sin(t), D3.zr + .68); P.setXYZ(2 * j + 1, r2 * Math.cos(t), r2 * Math.sin(t), D3.zr + .68); } P.needsUpdate = true; });
@@ -234,7 +235,8 @@ function dessine3D() {
 // si le point visé n'est plus sur sa pièce (vérifié par un rayon), on prend le pixel de la pièce le plus proche du point préféré ; si la pièce est cachée, son nom s'efface.
 const rayon = P => Math.hypot(P.x, P.y), MOYEU = P => { const z = P.z - ECLATE.ventilateur * D3.ec; return rayon(P) < 2.75 && z > -17.15 && z < -13.75; }, ANNEAU = P => Math.abs(P.z) < 7.5 && rayon(P) > 6.1, BOUT = P => P.z > 15.6 && (Math.abs(P.z - 20.3) > 1.8 || rayon(P) < 1.04);      // bout d'arbre, hors de la rainure
 const NOMS3 = {      // [texte, pièces admises (nom du maillage), point préféré, colonne (0 : gauche, 1 : droite), gardé sur un petit écran, pièces admises quand ça tourne, zone de la pièce qui ne change pas en tournant]
-  ouvert: () => [['Ventilateur', /^ventilateur/, pol3(2.7, 170 * RAD, -15), 0, 1, null, MOYEU], ['Stator (tôles)', /^toles\d/, pol3(8.7, Q2, 3), 0], ['Entrefer', null, pol3(6.38, Q2, 6.2), 0], ['Barres de la cage', /^barre/, pol3(6.25, 168 * RAD, 1.5), 0, 1, /^(barre|toles_rotor)/], ['Anneau de la cage', /^cage/, pol3(6.27, 178 * RAD, 7.3), 0, 0, null, ANNEAU],
+  // Vue ouverte : tournée pour qu'on voie les aiguilles, la carcasse y cache le moyeu du ventilateur ; il est nommé dans la vue éclatée
+  ouvert: () => [['Stator (tôles)', /^toles\d/, pol3(8.7, Q2, 3), 0, 1], ['Entrefer', null, pol3(6.38, Q2, 6.2), 0], ['Barres de la cage', /^barre/, pol3(6.25, 168 * RAD, 1.5), 0, 1, /^(barre|toles_rotor)/], ['Anneau de la cage', /^cage/, pol3(6.27, 178 * RAD, 7.3), 0, 0, null, ANNEAU],
     ['Bobine U', /^p\d\.U/, pol3(7.5, -65 * RAD, 9), 1, 1], ['Bobine V', /^p\d\.V/, pol3(8.4, 65 * RAD, 10), 1], ['Bobine W', /^p\d\.W/, pol3(8.4, 30 * RAD, 10.5), 1], ['Arbre', /^arbre/, V3(1, 1.2, 17.4), 1, 1, null, BOUT]],
   face: () => [['Stator (tôles)', /^toles\d/, pol3(8.7, 160 * RAD, ZT), 0, 1], ['Entrefer', null, pol3(6.38, 192 * RAD, ZT), 0], ['Barres de la cage', /^barre/, pol3(5.8, 215 * RAD, ZT), 0, 1, /^(barre|toles_rotor)/], ['Bobine U', /^p\d\.U/, pol3(7.5, 20 * RAD, ZT), 1, 1], ['Bobine V', /^p\d\.V/, pol3(7.5, -5 * RAD, ZT), 1], ['Bobine W', /^p\d\.W/, pol3(7.5, -30 * RAD, ZT), 1], ['Arbre', /^arbre/, pol3(1, -50 * RAD, 22), 1, 1, null, BOUT]],
   ferme: () => [['Boîte à bornes', /^boite/, V3(-4.9, 14, 9), 0, 1], ['Capot du ventilateur', /^capot/, pol3(11, 150 * RAD, -15), 0], ['Carcasse à ailettes', /^carcasse/, pol3(11, 175 * RAD, 0), 0, 1], ['Flasque avant', /^flasque/, pol3(8.8, 60 * RAD, 15), 1], ['Arbre', /^arbre/, V3(1, 1.2, 17.6), 1, 1, null, BOUT]],
@@ -267,7 +269,7 @@ function vise3D() {      // place chaque nom sur sa pièce, ou l'efface
     const ok = L.map(o => S.test(o.name)), [gx, gy] = ecran3(e.pref), est = (i, j) => { const n = px[4 * (j * W + i)]; return n > 0 && ok[n - 1]; }; let h = null;
     for (const m of [4, 2, 1]) {      // d'abord loin du bord de la pièce
       if (h) break; const F = []; for (let j = m; j < Ht - m; j++) for (let i = m; i < W - m; i++) if (est(i, j) && est(i - m, j) && est(i + m, j) && est(i, j - m) && est(i, j + m)) { const x = (i + .5) / W * D3.w, y = (Ht - j - .5) / Ht * D3.h; F.push([Math.hypot(x - gx, y - gy), x, y]); }
-      F.sort((a, b) => a[0] - b[0]); for (let k = 0; k < Math.min(8, F.length) && !h; k++) h = touche(S, F[k][1], F[k][2], e.zone);
+      F.sort((a, b) => a[0] - b[0]); for (let k = 0; k < 26 && !h; k++) { const c = F[k < 8 ? k : 8 + 3 * (k - 8)]; if (!c) break; h = touche(S, c[1], c[2], e.zone); }      // les 8 plus proches du point préféré, puis un sur trois un peu plus loin
       e.marge = Math.min(4, 2 * m);
     }
     e.vu = !!h; if (h) e.P = D3.mo.worldToLocal(h.point.clone());
