@@ -24,7 +24,7 @@ PHYS_LABS.rv.m3 = {
     const car = G.car = new THREE.Group(); sc.add(car); const mc = V('acier', '#98A1AB'), cr = l3Cercle(3, rc, 0), cols = l3Cercle(3, 36, 0, Math.PI / 3);
     l3Mesh(l3Usine(plein(tour(0, 0, 58, 128), [tour(0, 0, 9, 40), ...cr.map(q => tour(q[0], q[1], 9.5, 40))]), -24, -12.5, 1, 1, 0.5), mc, car); l3Mesh(lis(50, 51.6, -24.08), bleu, car);
     l3Mesh(l3Cyl(6.3, -12.5, 13, 40, 0.5), mc, car, cols[0][0], cols[0][1], 0); l3Semis(l3Lathe([[0, -12.5], [6.3, -12.5], [6.3, 13], [2.1, 13], [2.1, 5], [0, 3.8]], 40, 0.5), mc, car, cols.slice(1)); l3Semis(lis(4.4, 5.4, 13), bleu, car, cols);
-    G.mark = l3Mesh(l3Bloc(2.4, 5, 1, 0.12), l3Plain('#FFFFFF'), car, 36 * Math.cos(Math.PI / 3), 36 * Math.sin(Math.PI / 3), 13.4);
+    G.mark = l3Mesh(l3Bloc(2.4, 5, 1, 0.12), peint('#FFFFFF'), car, 36 * Math.cos(Math.PI / 3), 36 * Math.sin(Math.PI / 3), 13.4);
     l3Semis(l3Ring(8.2, 9.5, -23.6, -13, 40, 0.3), rect, car, cr);
     // Vilebrequins : arbre, deux excentriques opposés et leurs aiguilles, rouleaux du roulement arrière, roue du premier étage arrêtée par un anneau élastique
     const exc = s => { const f = new THREE.Shape(tour(s * e, 0, 8, 40)); f.holes.push(new THREE.Path(tour(0, 0, 4.2, 40))); return l3Usine(f, s > 0 ? 1 : -10, s > 0 ? 10 : -1, 1, 1, 0.3); };
@@ -33,7 +33,7 @@ PHYS_LABS.rv.m3 = {
     G.cr = []; G.pl = []; G.aig = [];
     cr.forEach(q => {
       const c = new THREE.Group(); c.position.set(q[0], q[1], 0); car.add(c); G.cr.push(c);
-      l3Mesh(ga, mv, c); l3Mesh(ge, mx, c); l3Mesh(lis(5.4, 7.5, 10), or, c, e, 0, 0); l3Mesh(l3Bloc(7, 1.4, 0.8, 0.1), l3Plain('#FFFFFF'), c, 4.4 + e, 0, 10.4); l3Semis(rol, rect, c, l3Cercle(13, 7, 0));
+      l3Mesh(ga, mv, c); l3Mesh(ge, mx, c); l3Mesh(lis(5.4, 7.5, 10), or, c, e, 0, 0); l3Mesh(l3Bloc(4.2, 1.4, 0.8, 0.1), peint('#FFFFFF'), c, 5.45 + e, 0, 10.4); l3Semis(rol, rect, c, l3Cercle(13, 7, 0));
       [1, -1].forEach(s => { const n = new THREE.Group(); n.position.set(s * e, 0, s * 5.5); c.add(n); l3Semis(aig, rect, n, l3Cercle(28, 8.75, 0)); G.aig.push(n); });
       const w = l3Mesh(roue, mr, c); G.pl.push(w); l3Mesh(lis(10.4, 11.8, 22), or, w); l3Mesh(l3Ring(4.1, 5.5, 23, 23.7, 32, 0.15), mb, w);
     });
@@ -77,9 +77,10 @@ PHYS_LABS.rv.m3 = {
     G.aIn.visible = !!S.n && !!S.show.et1; G.aOut.visible = !!S.n; G.aIn.scale.y = G.aOut.scale.y = S.n < 0 ? -1 : 1;
   },
   noms(S, K) {
-    const t = K.tho, N = [['Boîtier fixe · 40 broches', V3(-74, -18, 15)], ['Disque cycloïdal · 39 lobes', V3(50 * Math.cos(3.5), 50 * Math.sin(3.5), 10)],
-      ['Vilebrequin et son excentrique', V3(RV.rc * Math.cos(t + 2.094) - 8, RV.rc * Math.sin(t + 2.094), 10)], ['Colonne du porte-satellites (sortie ÷ 36,3)', V3(36 * Math.cos(t + 1.047), 36 * Math.sin(t + 1.047), 13)]];
-    if (S.show.et1) N.push(['Pignon d’entrée · 34 dents', V3(0, -17, 22)], ['Roue de vilebrequin · 30 dents', V3(RV.rc * Math.cos(t + 4.189) + 14, RV.rc * Math.sin(t + 4.189), 22)]);
+    const t = K.tho, k3 = 2 * Math.PI / 3, ou = a0 => [0, 1, 2].map(k => t + a0 + k * k3).find(a => S.cut !== 'quart' || Math.min(Math.cos(a), Math.sin(a)) < -0.1) || t, P = (r, a, z, dx = 0) => V3(r * Math.cos(a) + dx, r * Math.sin(a), z);      // ou : des trois pièces semblables, une que la coupe a laissée
+    const N = [['Boîtier fixe · 40 broches', V3(-74, -18, 15)], ['Disque cycloïdal · 39 lobes', P(50, 3.5, 10)],
+      ['Vilebrequin et son excentrique', S.show.et1 ? P(RV.rc, ou(k3), 24) : P(RV.rc, ou(k3), 10, -8)], ['Colonne du porte-satellites (sortie ÷ 36,3)', P(36, ou(k3 / 2), 13)]];
+    if (S.show.et1) N.push(['Pignon d’entrée · 34 dents', V3(0, -17, 22)], ['Roue de vilebrequin · 30 dents', P(RV.rc, ou(2 * k3), 22, 14)]);
     if (S.show.f && Math.abs(S.T) > 1) N.push(['Point de roulement', V3(K.Fo.P[0], K.Fo.P[1], 15)]);
     return N;
   },
