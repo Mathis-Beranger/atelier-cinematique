@@ -32,6 +32,7 @@ MATIERES_BIN = os.path.join('glb_atelier', 'matieres.bin')
 AUTONOME_MAX = 50e6                   # le fichier autonome reste sous 50 Mo : les cartes des matières n'y entrent que s'il y a la place
 OCTETS = []                           # fichier autonome : blocs inertes des données (écrits par donnees, posés par la directive @octets)
 DECOR = 'glb_decor/decor.bin'
+DECOR_NET = 'glb_decor/decor_net.bin'   # site : les images nettes du décor, lues en tâche de fond ; la page s'en passe si elles manquent
 # Fichier autonome : un seul GLB (tous les modèles, qualité allégée), tout au niveau « atelier » (lu avant la construction de la scène)
 AUTONOME = [('modeles', 'glb_atelier/atelier_modeles.glb', 'atelier', 'glb'), ('decor', DECOR, 'decor', 'decor')]
 # Site : glb_site/sommaire.json (écrit par outils/modeles/faire_atelier_glb.py --qualite site) liste ses fichiers
@@ -113,6 +114,12 @@ def donnees(site):
     fichiers['decor/decor.bin'] = {'niveau': 'decor', 'genre': 'decor', 'octets': os.path.getsize(os.path.join(RACINE, DECOR)), 'url': 'decor/decor.bin'}
     copies.append((os.path.join(RACINE, DECOR), 'decor/decor.bin'))
     D = {'livraison': 'site', 'fichiers': fichiers, 'decor': {'fichier': 'decor/decor.bin', 'entete': entete, 'base': base}}
+    p = os.path.join(RACINE, DECOR_NET)
+    if os.path.isfile(p):
+        N, base = entete_decor(p)
+        if any(e['i'] >= len(entete['images']) for e in N['images']): sys.exit(f'{DECOR_NET} ne va pas avec {DECOR} : outils/modeles/faire_decor.py')
+        fichiers['decor/decor_net.bin'] = {'niveau': 'decor-net', 'genre': 'nettes', 'octets': os.path.getsize(p), 'url': 'decor/decor_net.bin'}
+        copies.append((p, 'decor/decor_net.bin')); D['decor']['net'] = {'fichier': 'decor/decor_net.bin', 'images': N['images'], 'vues': N['vues'], 'base': base}
     M = cartes_matieres()
     if M:                                                   # lues à la demande, une carte à la fois, sur une machine forte seulement (09_matieres_photo.js)
         D['matieres'] = {'ordre': M['ordre'], 'cartes': M['site']}

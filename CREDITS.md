@@ -25,7 +25,7 @@ ambiante précalculée, marquages peints (`outils/modeles/realiser_glb.py`, `out
 Les organes internes (servomoteur, réducteur harmonique, réducteur RV, vis à billes cannelée, rotules du Delta) et le robot Delta
 sont modélisés pour ce projet (`outils/modeles/interieurs_proceduraux.py`, `src/`).
 
-## Usine réelle (`glb_decor/decor.bin`)
+## Usine réelle (`glb_decor/decor.bin`, `decor_net.bin`)
 
 | Élément | Source | Licence |
 |---|---|---|
@@ -36,6 +36,7 @@ sont modélisés pour ce projet (`outils/modeles/interieurs_proceduraux.py`, `sr
 | Source de soudage DAIHEN Welbee P352L et dévidoir CM-7403 | catalogue [botrail](https://huggingface.co/datasets/botrail/botrail-catalog) | CC0 1.0 |
 
 Modèles Gazebo Fuel : © OpenRobotics, CC BY 4.0. Modifiés (géométrie simplifiée, textures réduites, conversion en millimètres).
+Panneau de sol de Poly Haven : texte anglais remplacé par sa version française.
 
 ## Illustration du README
 

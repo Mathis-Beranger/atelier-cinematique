@@ -6,9 +6,12 @@
 // sont lus : le décor lu avant la première image est posé tout de suite (une seule compilation des programmes d'ombrage, 09_chauffe.js) ; s'il
 // arrive après (site, réseau lent), la scène s'affiche d'abord avec ses textures dessinées, puis passe à la lumière et aux matières photo.
 // Sans le pack, ou sur un navigateur trop ancien, rien ne change.
+// Deux paquets (2026-12-24) : le léger, celui des deux livraisons, donne la première image ; le net (site), les mêmes images à la définition que l'écran demande, les
+// remplace une à une en tâche de fond (decorNet, decorNette).
 // Réglages → Décor : « Usine réelle » (fond photo, murs de la halle masqués) ou « Studio clair » (la halle dessinée, le brouillard) ;
 // la lumière HDRI et les matières photo restent dans les deux. ?decor=studio force le studio.
-const DECOR = { ok: false, photo: true, head: null, mats: {}, wait: [], props: [], models: {}, uC: { value: null }, uK: { value: 1 } };
+// tex : ses textures, { i : rang de leur image dans le paquet, t, doux, vide } ; net : avancement des images nettes ; octets : le paquet, gardé dans le fichier autonome (il ne s'y lit qu'une fois)
+const DECOR = { ok: false, photo: true, head: null, mats: {}, wait: [], props: [], models: {}, tex: [], net: null, octets: null, relit: null, uC: { value: null }, uK: { value: 1 } };
 { try { const s = localStorage.getItem('atelier2-decor'); if (s) DECOR.photo = s === 'photo'; } catch (e) {}
   const u = new URLSearchParams(location.search).get('decor'); if (u) DECOR.photo = u !== 'studio'; }
 // Réglages de la lumière, à l'œil sur captures (usine réelle) ; le studio garde ceux d'init3D
@@ -62,16 +65,24 @@ function uvWorld(g, tile, grain, off = 0) {
 }
 
 // ---------- Lecture du pack ----------
+// Une image décodée dans une texture du décor ; adoucie, elle passe par un canevas. rendre : appelée quand la texture n'a plus besoin de l'image (envoyée à la carte graphique)
+function decorPoser(e, im, rendre) {
+  const b = e.doux ? decorAdoucir(im) : im;
+  if (b === im) texPoser(e.t, im, e.vide, rendre); else { texPoser(e.t, b, e.vide, c => { c.width = c.height = 0; }); rendre(im); }
+}
+const decorImage = (buf, base, [o, l], mime, cote) => decoder('decImage', new Uint8Array(buf, base + o, l).slice(), mime, cote);
 async function decorLoad() {
   const J = decorHead(); if (!J || !T.renderer || typeof createImageBitmap === 'undefined') return;
   if (decorTard()) { await chauffeApresVue(); await donLibre(); }
-  const buf = await donnee(DONNEES.decor.fichier);
+  const buf = await donnee(DONNEES.decor.fichier); if (DONNEES.fichiers[DONNEES.decor.fichier].b64 !== undefined) DECOR.octets = buf;
   const view = i => new Uint8Array(buf, DECOR.base + J.vues[i][0], J.vues[i][1]), aniso = Math.min(8, (T.caps && T.caps.maxAniso) || 1);
   const cote = i => i === J.fond.image ? 0 : texCote();      // machine sans marge : matières réduites, le fond photo jamais (il couvre l'écran)
-  const bmp = {}, image = i => bmp[i] || (bmp[i] = decoder('decImage', view(J.images[i].vue).slice(), J.images[i].mime, cote(i)));
-  // Tout se décode hors du fil principal, dans le worker de 09_decodage.js, et part d'un coup (128 images, 54 maillages, la lumière) : les étapes
+  const bmp = {}, image = i => bmp[i] || (bmp[i] = decorImage(buf, DECOR.base, J.vues[J.images[i].vue], J.images[i].mime, cote(i)));
+  // Une image sert parfois à deux textures : elle est rendue quand la dernière est partie, et jamais avant que tout soit lu
+  const prises = []; let fini; const lu = new Promise(f => { fini = f; }), rendre = i => im => { if (--prises[i] === 0) lu.then(() => { if (!prises[i] && im.close) im.close(); }); };
+  // Tout se décode hors du fil principal, dans le worker de 09_decodage.js, et part d'un coup (127 images, 54 maillages, la lumière) : les étapes
   // ci-dessous ne s'attendent pas l'une l'autre.
-  const P = Object.values(J.modeles).flatMap(M => M.prims), gros = decoder('decDecor', buf, DECOR.base, J.vues, J.env, P); gros.catch(() => {});
+  const P = Object.values(J.modeles).flatMap(M => M.prims), gros = decoder('decDecor', buf, DECOR.base, J.vues, J.env, P, J.mailles); gros.catch(() => {});
   for (let i = 0; i < J.images.length; i++) { image(i).catch(() => {}); if (i % 16 === 15) await souffle(8); }
   const texCache = new Map();
   DECOR.ciel = view(J.env.vue).slice();                      // carte HDR gardée compressée (0,8 Mo) : l'image photographique en tire sa lumière (src/photo/photo.js), et le pack embarqué n'est lu qu'une fois
@@ -80,11 +91,13 @@ async function decorLoad() {
     const cl = !!o.clamp, nm = !!o.nomip, an = o.aniso ?? aniso;
     const key = `${i}|${srgb ? 1 : 0}|${cl ? 1 : 0}|${nm ? 1 : 0}|${an}|${o.doux ? 1 : 0}`;
     if (texCache.has(key)) return texCache.get(key);
+    prises[i] = (prises[i] || 0) + 1;
     const p = image(i).then(im => {
-      const t = new THREE.Texture(o.doux ? decorAdoucir(im) : im); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
+      const t = new THREE.Texture(); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
       t.wrapS = t.wrapT = cl ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = an;
       if (nm) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
-      t.needsUpdate = true; return t;
+      if (o.relief) Object.assign(t, texCanaux('pentes'));      // relief : deux canaux, le programme refait le troisième (09_scene.js)
+      const e = { i, t, doux: !!o.doux, vide: texVide(o.relief ? '#8080ff' : srgb ? '#808080' : '#ffff00') }; DECOR.tex.push(e); decorPoser(e, im, rendre(i)); return t;
     });
     texCache.set(key, p); return p;
   };
@@ -96,7 +109,7 @@ async function decorLoad() {
     const pm = para ? chauffeGenerateur() : new THREE.PMREMGenerator(T.renderer); if (!para) pm.compileEquirectangularShader();
     try { DECOR.env = pm.fromEquirectangular(t).texture; } finally { pm.dispose(); t.dispose(); if (para) chauffeRefletsFin(); } }
   // Matières répétables, grain des ateliers, fond
-  await Promise.all(Object.entries(J.matieres).map(async ([k, e]) => { DECOR.mats[k] = { map: await tex(e.map, true), normal: await tex(e.normal), arm: await tex(e.arm), metal: !!e.metal, taille: e.taille }; }));
+  await Promise.all(Object.entries(J.matieres).map(async ([k, e]) => { DECOR.mats[k] = { map: await tex(e.map, true), normal: await tex(e.normal, false, { relief: true }), arm: await tex(e.arm), metal: !!e.metal, taille: e.taille }; }));
   if (J.grain !== undefined) { const g = wkGrain(); g.image = await image(J.grain); g.flipY = false; g.needsUpdate = true; }
   DECOR.fondTex = await tex(J.fond.image, false, { clamp: false, nomip: true, aniso: 1 }); DECOR.fond = J.fond;
   // Modèles : un groupe de maillages par modèle (géométries et matières partagées entre les exemplaires)
@@ -104,7 +117,7 @@ async function decorLoad() {
     const mats = await Promise.all(M.mats.map(async e => {
       const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(e.c[0], e.c[1], e.c[2]), roughness: e.r, metalness: e.m });   // couleurs glTF : déjà linéaires
       if (DECOR_DOUX.has(nom) && !e.blend) { const g = m.color.r * 0.2126 + m.color.g * 0.7152 + m.color.b * 0.0722; m.color.lerp(new THREE.Color(g, g, g), 1 - DECOR_DOUCEUR); }
-      m.map = await tex(e.map, true, { doux: DECOR_DOUX.has(nom) && !e.alphaTest && !e.blend }); m.normalMap = await tex(e.normal);
+      m.map = await tex(e.map, true, { doux: DECOR_DOUX.has(nom) && !e.alphaTest && !e.blend }); m.normalMap = await tex(e.normal, false, { relief: true });
       const arm = await tex(e.arm); if (arm && e.mrOk) { m.roughnessMap = arm; m.metalnessMap = arm; }
       if (e.ao !== undefined) m.aoMap = await tex(e.ao); else if (arm && e.aoOk) m.aoMap = arm;
       if (e.alphaTest) m.alphaTest = e.alphaTest; if (e.blend) { m.transparent = true; m.depthWrite = false; } if (e.double) m.side = THREE.DoubleSide;
@@ -120,6 +133,7 @@ async function decorLoad() {
     }));
     DECOR.models[nom] = { parts, dim: M.dim };
   }));
+  fini(); TEX_RELIRE.add(() => { DECOR.relit = decorRelire().catch(e => console.warn('Décor non relu :', e)); });
   await DECOR.scene;                                        // la halle est construite (decorStart, à la fin d'init3D)
   // La main est rendue entre les étapes tant que rien ne se voit (tout est construit caché). Puis tout est posé d'un bloc : aucune image ne doit
   // montrer un décor à moitié appliqué.
@@ -149,6 +163,44 @@ async function decorLoad() {
   if (DECOR.propsG) DECOR.propsG.visible = true;
   if (CHAUFFE.depart) await pause();
   if (typeof postesReady === 'function') postesReady();      // modèles réels attendus par les postes (src/postes/stations.js)
+}
+
+// ---------- Images nettes (site) ----------
+// Le paquet léger montre des images de 128 à 1024 points : agrandies, cartons, fûts et chariot élévateur sont flous. Leurs images nettes (decor_net.bin, faire_decor.py)
+// sont lues en dernier par la tâche de fond (donFondSuite), donc après tout ce qui sert à travailler, et posées une à une, une par image dessinée. Pas sur une machine sans
+// marge (texCote), ni en rendu allégé, ni sur un téléphone (elles ne s'y verraient pas), ni si le navigateur économise les données. Puce intégrée : 1024 points au plus, sa mémoire est
+// celle de l'ordinateur. Rend le nom du fichier s'il reste des images à poser.
+function decorNet() {
+  const N = DONNEES.decor && DONNEES.decor.net, c = navigator.connection;
+  return N && DECOR.ok && !(DECOR.net && DECOR.net.fait) && !texCote() && !(T.qs && T.qs.leger) && !T.machine.mobile && !(c && c.saveData) ? N.fichier : null;
+}
+async function decorNette() {
+  const N = DONNEES.decor.net, D = DECOR.net || (DECOR.net = { n: 0, fait: false, av: null }), buf = DON.images.get(N.fichier), cote = T.machine.classe === 'forte' ? 0 : 1024;
+  if (T.perdu) { await new Promise(f => setTimeout(f, 500)); return; }
+  await DECOR.relit;
+  // La prochaine image plus nette que celle en place : { L : ses textures, p : l'image, en cours de décodage }
+  const suivante = () => {
+    for (let e; (e = N.images[D.n]); ) {
+      D.n++; const L = DECOR.tex.filter(x => x.i === e.i && x.t.cote < Math.min(e.cote, cote || e.cote));
+      if (L.length) { const p = decorImage(buf, N.base, N.vues[e.vue], e.mime, cote); p.catch(() => {}); return { L, p }; }
+    }
+    return null;
+  };
+  const S = D.av || suivante(); if (!S) { D.fait = true; DON.images.delete(N.fichier); return; }
+  D.av = suivante(); const im = await S.p; let n = S.L.length;
+  await donPasses(1);                                       // une par image dessinée : l'envoi d'une image de 2048 points prend quelques millisecondes
+  S.L.forEach(x => { decorPoser(x, im, () => { if (--n === 0 && im.close) im.close(); }); if (!T.perdu) T.renderer.initTexture(x.t); });
+  if (T.reg) T.reg.ign = Math.max(T.reg.ign, 2); REPOS.t = performance.now();
+}
+// Carte graphique perdue puis rendue : les images rendues sont relues dans le paquet (embarqué, ou gardé par le cache du navigateur), puis les nettes reprennent
+async function decorRelire() {
+  const J = DECOR.head, buf = DECOR.octets || await donnee(DONNEES.decor.fichier), R = new Map(); DECOR.tex.forEach(e => { if (!R.has(e.i)) R.set(e.i, []); R.get(e.i).push(e); });
+  for (const [i, L] of R) {
+    const im = await decorImage(buf, DECOR.base, J.vues[J.images[i].vue], J.images[i].mime, i === J.fond.image ? 0 : texCote()); let n = L.length;
+    L.forEach(e => decorPoser(e, im, () => { if (--n === 0 && im.close) im.close(); }));
+  }
+  REPOS.t = performance.now();
+  if (DECOR.net) { if (DECOR.net.fait) delete DON.F[DONNEES.decor.net.fichier]; DECOR.net = null; donneesFond(); }
 }
 
 // ---------- Lumière : la HDRI de l'entrepôt pour tout (décor par scene.environment, robots par leur envMap) ----------
@@ -341,7 +393,7 @@ function decorVis() {
   DECOR.props.forEach(p => { if (p.pile[0] !== p) return; const v = !p.pile.some(devant); p.pile.forEach(q => { q.g.visible = v; }); });
 }
 // Lecture du pack lancée par init3D dès que les modèles sont lus, pendant la construction des robots (sans la scène : decorLoad l'attend pour poser le décor)
-// Machine lente (rendu logiciel, petite carte graphique) : le décor réel (10 Mo, 128 images) n'est lu, décodé et posé qu'après la première image. La
+// Machine lente (rendu logiciel, petite carte graphique) : le décor réel (5,6 Mo, 127 images) n'est lu, décodé et posé qu'après la première image. La
 // halle dessinée en code est là en attendant, comme sur un réseau lent.
 const decorTard = () => !!T.machine && (T.machine.classe === 'logiciel' || T.machine.classe === 'faible');
 function decorAvance() {

@@ -101,7 +101,7 @@ class AtelierGlb(unittest.TestCase):
 SITE = os.path.join(RACINE, 'glb_site')
 DECOR = os.path.join(RACINE, 'glb_decor', 'decor.bin')
 SITE_FICHIER_MAX = 25e6          # un fichier du site (GitHub avertit à 50 Mo, refuse à 100 Mo)
-SITE_MODELES_MAX = 60e6          # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Ramené de 110 à 60 Mo le 2026-12-21 :
+SITE_MODELES_MAX = 60e6          # tous les modèles du site (glb_site/, versionné) ; le décor (5,6 Mo, et 9,6 Mo d'images nettes : test_decor.py) en plus. Ramené de 110 à 60 Mo le 2026-12-21 :
                                  # GLB compacts (glbio.compacter), 106,0 → 43,4 Mo. Avant eux, relevé de 60 à 75 Mo (2026-12-09) pour les organes du site seul (βiS □40, CSF-14 / 11 / 8 : ≈ 4 à 6 Mo chacun, niveau
                                  # « interieur », lus à la première ouverture de l'écorché), puis à 85 Mo pour la vis BNS 2020 (9,8 Mo)
                                  # et les FHA du 3R, puis à 95 Mo pour le 2R (CSF-8-50-2XH-F, en finesse 1 : 4,9 Mo), l'axe 3 du 3R

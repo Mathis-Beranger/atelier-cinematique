@@ -1,21 +1,29 @@
 """Pack « décor réaliste » de l'atelier (2026-12-07) : lumière d'une vraie usine (HDRI), fond photographié, matières photo PBR,
 modèles d'atelier (Poly Haven CC0, Gazebo Fuel). Tout vient de ressources/ (licences : ressources/manifeste.json).
 
-    py -3.12 outils/modeles/faire_decor.py            → glb_decor/decor.bin + glb_decor/decor.json (sommaire lisible : contenu, tailles)
-    py -3.12 outils/construire.py             → base64 dans atelier_autonome.html (bloc <script id="decor-atelier">)
+    outils/.venv/Scripts/python.exe outils/modeles/faire_decor.py     → glb_decor/decor.bin, decor_net.bin et decor.json (sommaire lisible : contenu, tailles)
+      [--ressources DOSSIER] : bibliothèque ressources/ d'un autre dossier de travail
+    py -3.12 outils/construire.py [--site]    → decor.bin en base64 dans atelier_autonome.html ; les deux paquets à côté de la page dans le site
 
-Format de decor.bin (lu par decorInit() dans la page) : 'DCR1', longueur du JSON (uint32), JSON (UTF-8, complété à 4), données.
-JSON : vues (tranches [début, longueur] des données), images (vue, type MIME), env (RGBE compressé zlib, déjà tourné pour une scène
-Z en haut), fond (photo équirectangulaire déjà passée par le tone mapping ACES de three.js, rangée du bas d'abord), matieres (cartes
-répétables + taille d'un carreau en mm), modeles (matières + primitives : positions int16, normales int8, uv uint16, indices ; zlib).
+Deux paquets (2026-12-24) :
+  decor.bin      léger, lu avant la première image par les deux livraisons : lumière, fond, maillages, images de 128 à 1024 points ;
+  decor_net.bin  site seul : les mêmes images, nettes (NET : la définition utile à l'écran), lues en tâche de fond après la première image,
+                 posées une à une à la place des légères (decorNet, src/decor/decor.js), et pas sur une machine lente.
+
+Format (lu par decorLoad() dans la page) : 'DCR1', longueur du JSON (uint32), JSON (UTF-8, complété à 4), données.
+JSON de decor.bin : vues (tranches [début, longueur] des données), images (vue, type MIME), env (RGBE compressé zlib, déjà tourné pour une
+scène Z en haut), fond (photo équirectangulaire déjà passée par le tone mapping ACES de three.js, rangée du bas d'abord), matieres (cartes
+répétables + taille d'un carreau en mm), modeles (matières + primitives), mailles (tous les maillages en un bloc zlib : coder_maille).
+JSON de decor_net.bin : vues, images (i : rang de l'image légère qu'elle remplace, vue, type MIME), dans l'ordre où les lire.
 Les images des matières répétables et du fond sont rangées du bas vers le haut (v = 0 en bas, comme une texture three.js) ;
 celles des modèles restent dans le sens glTF (v = 0 en haut, texture.flipY = false).
 """
 import io, json, os, struct, sys, zlib
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hdr
+from glbio import _apparition, _plans, _rangs, _voisinage, _zigzag
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 RAC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
@@ -30,6 +38,8 @@ FOND_W = 4096                      # fond photographié (4096 × 2048)
 EXPO_FOND = 1.0                    # exposition du fond (tone mapping ACES de three.js r128, comme la scène)
 HAUTEUR_PRISE = 1700               # mm : hauteur de l'appareil au-dessus du sol (projection du fond sur le sol)
 RAYON_FOND = 22000                 # mm : rayon du dôme (murs de l'entrepôt)
+
+Q_COULEUR, Q_DONNEES = 84, 88      # qualité WebP : écart aux images d'origine égal ou inférieur à celui des JPEG d'avant (82 et 88)
 
 # Matières répétables : dossier, taille de l'image, taille d'un carreau (mm)
 MATIERES = {
@@ -81,11 +91,22 @@ MODELES = {
 ZUP = {'chariot_elevateur', 'rack_palettes', 'palette', 'transpalette', 'soudage_source', 'soudage_devidoir'}     # modèles Gazebo : déjà Z en haut dans le glTF
 # Écartés (maillages trop lourds pour le fichier, pas d'outil de simplification ici) : perceuse à colonne (58 000 triangles), caisse plastique (22 000)
 
+# Images nettes du site : côté de la carte de couleur et du relief ; la rugosité est à moitié (elle varie moins vite, et ses trois canaux pèsent le double du relief en
+# mémoire). Définition utile mesurée dans les vues d'accueil des cinq robots, en 4K : un point d'image par point d'écran. Absent d'ici : l'image légère suffit.
+# L'ordre est celui de la lecture : ce qui couvre le plus d'écran d'abord.
+NET = {
+    'rack_palettes': 2048, 'chariot_elevateur': 2048, 'chariot_outils': 2048, 'etagere': 2048, 'palette': 2048,
+    'carton': 1024, 'fut_bleu': 1024, 'fut': 1024, 'bac': 1024, 'etagere_etroite': 1024, 'servante': 1024, 'poste_soudure': 1024, 'rack_use': 1024, 'armoire_elec': 1024,
+    'chariot': 1024, 'transpalette': 1024, 'diable': 1024, 'extincteur': 512, 'coffret': 512, 'panneau_sol': 512, 'burette': 512, 'visseuse': 256,
+}
+NET_MATIERES = {'beton': 2048, 'bois': 1024, 'carton': 1024}
+
 
 # ---------------------------------------------------------------- données
 class Pack:
     def __init__(self):
         self.morceaux, self.taille, self.vues, self.images = [], 0, [], []
+        self.nettes = {}                                              # rang de l'image → (image nette, qualité)
 
     def vue(self, data):
         while self.taille % 4:
@@ -93,11 +114,10 @@ class Pack:
         self.vues.append([self.taille, len(data)]); self.morceaux.append(data); self.taille += len(data)
         return len(self.vues) - 1
 
-    def image(self, im, qualite=82, png=False):
-        b = io.BytesIO()
-        if png: im.save(b, 'PNG', optimize=True)
-        else: im.convert('RGB').save(b, 'JPEG', quality=qualite, optimize=True, progressive=False)
-        self.images.append({'vue': self.vue(b.getvalue()), 'mime': 'image/png' if png else 'image/jpeg'})
+    def image(self, im, qualite=82, nette=None):
+        """Ajoute une image (WebP) ; nette : la même, en plus grand, pour decor_net.bin."""
+        self.images.append({'vue': self.vue(webp(im, qualite)), 'mime': 'image/webp'})
+        if nette is not None and max(nette.size) > max(im.size): self.nettes[len(self.images) - 1] = (nette, qualite)
         return len(self.images) - 1
 
     def ecrire(self, chemin, J):
@@ -107,6 +127,29 @@ class Pack:
         with open(chemin, 'wb') as f:
             f.write(b'DCR1'); f.write(struct.pack('<I', len(js))); f.write(js)
             for m in self.morceaux: f.write(m)
+
+
+def webp(im, qualite):
+    b = io.BytesIO(); im.save(b, 'WEBP', quality=qualite, method=6)
+    return b.getvalue()
+
+
+# ---------------------------------------------------------------- maillages
+def coder_maille(P, N, U, I, ordre_libre=True):
+    """Une primitive (positions int16, normales int8, uv uint16, indices), sans perte, en octets qui se compressent bien : sommets confondus réunis, triangles
+    rangés de proche en proche (ordre_libre), puis chaque indice compté depuis le premier sommet jamais vu et, colonne par colonne, l'écart de chaque
+    sommet au précédent ; plans d'octets séparés. Relu par decDecor (src/app/09_decodage.js). Rend (octets, nombre de sommets, nombre d'indices, indices sur 32 bits)."""
+    V = np.concatenate([P.astype(np.int64), N.astype(np.int64), U.astype(np.int64)], 1)
+    V, inv = np.unique(V, axis=0, return_inverse=True)
+    F = inv.reshape(-1)[I.astype(np.int64)].reshape(-1, 3)
+    mieux = None
+    for f in (F, _voisinage(F, np.unique(V[:, :3], axis=0, return_inverse=True)[1].reshape(-1), [(0, len(F))])) if ordre_libre else (F,):
+        x, vus = _apparition(f.reshape(-1), len(V)); d = np.diff(V[vus], axis=0, prepend=0); g = len(vus) >= 65536
+        b = _plans(_rangs(x), 3 if g else 2) + b''.join(_plans(_zigzag(d[:, a], 16), 2) for a in (0, 1, 2)) + b''.join(_plans(d[:, a] & 255, 1) for a in (3, 4, 5)) \
+            + b''.join(_plans(_zigzag(d[:, a], 16), 2) for a in (6, 7))
+        n = len(zlib.compress(b, 6))
+        if mieux is None or n < mieux[0]: mieux = n, b, len(vus), len(x), g
+    return mieux[1:]
 
 
 def carre(im, S):
@@ -161,17 +204,23 @@ def matieres(P, J):
         c, n, r, ao, m = (carte(d, s) for s in ('_Color.jpg', '_NormalGL.jpg', '_Roughness.jpg', '_AmbientOcclusion.jpg', '_Metalness.jpg'))
         haut = lambda im: im.transpose(Image.FLIP_TOP_BOTTOM)          # rangée du bas d'abord (v = 0 en bas)
         e = {'taille': carreau}
-        if c and nom != 'usure': e['map'] = P.image(haut(carre(Image.open(c).convert('RGB'), S)), 82)
-        if n: e['normal'] = P.image(haut(carre(Image.open(n).convert('RGB'), S)), 88)
+        S2 = NET_MATIERES.get(nom, 0)
+        deux = lambda faire, q, s2: P.image(haut(faire(S)), q, haut(faire(s2)) if s2 > S else None)      # l'image légère, et la nette
+        if c and nom != 'usure': e['map'] = deux(lambda s: carre(Image.open(c).convert('RGB'), s), Q_COULEUR, S2)
+        if n: e['normal'] = deux(lambda s: carre(Image.open(n).convert('RGB'), s), Q_DONNEES, S2)
         if nom == 'usure':                                                  # rugosité tirée des taches de la carte de couleur : de 0,62 à 1 × la rugosité de la matière
-            l = np.asarray(carre(Image.open(c).convert('L'), S), float); l = (l - np.percentile(l, 2)) / max(1, np.percentile(l, 98) - np.percentile(l, 2))
-            r_img = Image.fromarray((255 * (1 - 0.38 * np.clip(l, 0, 1))).astype(np.uint8))
-            e['arm'] = P.image(haut(Image.merge('RGB', (Image.new('L', r_img.size, 255), r_img, Image.new('L', r_img.size, 0)))), 90); e['metal'] = False
+            def taches(s):
+                l = np.asarray(carre(Image.open(c).convert('L'), s), float); l = (l - np.percentile(l, 2)) / max(1, np.percentile(l, 98) - np.percentile(l, 2))
+                g = Image.fromarray((255 * (1 - 0.38 * np.clip(l, 0, 1))).astype(np.uint8))
+                return Image.merge('RGB', (Image.new('L', g.size, 255), g, Image.new('L', g.size, 0)))
+            e['arm'] = deux(taches, Q_DONNEES, S2); e['metal'] = False
         elif r:                                                             # R = occlusion, G = rugosité, B = métal (comme glTF)
-            R_ = carre(Image.open(r).convert('L'), S)
-            A_ = carre(Image.open(ao).convert('L'), S) if ao else Image.new('L', R_.size, 255)
-            M_ = carre(Image.open(m).convert('L'), S) if m else Image.new('L', R_.size, 0)
-            e['arm'] = P.image(haut(Image.merge('RGB', (A_.resize(R_.size), R_, M_.resize(R_.size)))), 88)
+            def ordres(s):
+                R_ = carre(Image.open(r).convert('L'), s)
+                A_ = carre(Image.open(ao).convert('L'), s) if ao else Image.new('L', R_.size, 255)
+                M_ = carre(Image.open(m).convert('L'), s) if m else Image.new('L', R_.size, 0)
+                return Image.merge('RGB', (A_.resize(R_.size), R_, M_.resize(R_.size)))
+            e['arm'] = deux(ordres, Q_DONNEES, S2 // 2)
             e['metal'] = bool(m)
         J['matieres'][nom] = e
         print(f'matière {nom:12s} {S} px, carreau {carreau} mm')
@@ -233,10 +282,31 @@ def mat4(n):
     M[:3, 3] = n.get('translation', [0, 0, 0]); return M
 
 
+# Panneau de sol : le modèle (Poly Haven, CC0) est écrit en anglais. Les mots sont repeints en français, à la même place : (centre, hauteur des lettres, rotation, mot, longueur)
+PANNEAU_SOL = [((257, 1227), 63, 180, 'ATTENTION', 262), ((257, 825), 63, 180, 'SOL GLISSANT', 296), ((296, 1782), 63, 90, 'ATTENTION', 262), ((698, 1782), 63, 90, 'SOL GLISSANT', 296)]
+
+
+def franciser_panneau(im):
+    """Image de couleur du panneau (2048 × 2048) : l'ancien mot est couvert de la couleur du plastique, le nouveau écrit dans l'encre d'origine."""
+    im = im.convert('RGB'); assert im.size == (2048, 2048), im.size
+    fond, encre = im.getpixel((1500, 1000)), im.getpixel((257, 903))
+    for (x, y), h, rot, mot, long in PANNEAU_SOL:
+        demi = (160, 42) if rot == 180 else (42, 160)
+        im.paste(fond, (x - demi[0], y - demi[1], x + demi[0], y + demi[1]))
+        police = ImageFont.truetype('impact.ttf', 400); b = police.getbbox(mot)              # lettres étroites et grasses, comme l'original
+        t = Image.new('L', (b[2] - b[0], b[3] - b[1]), 0); ImageDraw.Draw(t).text((-b[0], -b[1]), mot, 255, police)
+        t = t.resize((long, h), Image.LANCZOS).rotate(rot, expand=True)
+        im.paste(encre, (x - t.width // 2, y - t.height // 2), t)
+    return im
+
+
+RETOUCHES = {('panneau_sol', True): franciser_panneau}      # (modèle, carte de couleur) → retouche de l'image d'origine
+
+
 YUP_ZUP = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)      # glTF (Y en haut, m) → atelier (Z en haut, mm)
 
 
-def modele(P, nom, rel, S, ech, zup=False):
+def modele(P, nom, rel, S, ech, zup, flux):
     chemin = os.path.join(RES, rel)
     if os.path.isdir(chemin): chemin = os.path.join(chemin, [f for f in os.listdir(chemin) if f.endswith('.gltf')][0])
     J, B, img = charger_gltf(chemin)
@@ -268,24 +338,26 @@ def modele(P, nom, rel, S, ech, zup=False):
         par_mat[k] = [((w @ Q.T) * 1000 * ech, n @ Q.T, uv, i) for w, n, uv, i in L]; allp += [x[0] for x in par_mat[k]]
     allp = np.concatenate(allp); lo, hi = allp.min(0), allp.max(0); org = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
     cache, mats, prims, octets = {}, [], [], 0
-    def tex(i, S, coul):
+    def tex(i, S, coul, S2):
         if i is None: return None
         key = (i, coul)
         if key not in cache:
             im = img(J['textures'][i]['source']); a = im.mode in ('RGBA', 'LA') and coul
-            im = carre(im.convert('RGBA' if a else 'RGB'), S)
-            if a and np.asarray(im)[..., 3].min() > 250: im = im.convert('RGB'); a = False
-            cache[key] = P.image(im, 82 if coul else 88, png=a)
+            if (nom, coul) in RETOUCHES: im = RETOUCHES[nom, coul](im); a = False
+            im = im.convert('RGBA' if a else 'RGB'); petite = carre(im, S)
+            if a and np.asarray(petite)[..., 3].min() > 250: im, petite = im.convert('RGB'), petite.convert('RGB')
+            cache[key] = P.image(petite, Q_COULEUR if coul else Q_DONNEES, carre(im, S2) if S2 > S else None)
         return cache[key]
+    S2 = NET.get(nom, 0)
     for k, L in par_mat.items():
         m = J['materials'][k] if k >= 0 else {}
         pb = m.get('pbrMetallicRoughness', {}); ti = lambda d: d['index'] if d else None
         e = {'nom': m.get('name', ''), 'c': pb.get('baseColorFactor', [1, 1, 1, 1]), 'r': pb.get('roughnessFactor', 1), 'm': pb.get('metallicFactor', 1),
-             'map': tex(ti(pb.get('baseColorTexture')), S, True), 'normal': tex(ti(m.get('normalTexture')), S, False)}
+             'map': tex(ti(pb.get('baseColorTexture')), S, True, S2), 'normal': tex(ti(m.get('normalTexture')), S, False, S2)}
         mr, oc = ti(pb.get('metallicRoughnessTexture')), ti(m.get('occlusionTexture'))
         if mr is not None and oc is not None and J['textures'][mr]['source'] != J['textures'][oc]['source']:
-            e['arm'] = tex(mr, S, False); e['ao'] = tex(oc, S, False)
-        else: e['arm'] = tex(mr if mr is not None else oc, S, False)
+            e['arm'] = tex(mr, S, False, S2 // 2); e['ao'] = tex(oc, S, False, S2 // 2)
+        else: e['arm'] = tex(mr if mr is not None else oc, S, False, S2 // 2)
         e['aoOk'] = oc is not None; e['mrOk'] = mr is not None
         if m.get('alphaMode') == 'MASK': e['alphaTest'] = m.get('alphaCutoff', 0.5)
         if m.get('alphaMode') == 'BLEND': e['blend'] = True
@@ -296,11 +368,8 @@ def modele(P, nom, rel, S, ech, zup=False):
         c = (w.min(0) + w.max(0)) / 2; h = np.maximum((w.max(0) - w.min(0)) / 2, 1e-3)
         qp = np.round((w - c) / h * 32767).astype(np.int16); qn = np.round(n * 127).astype(np.int8)
         u0 = uv.min(0); su = np.maximum(uv.max(0) - u0, 1e-6); qu = np.round((uv - u0) / su * 65535).astype(np.uint16)
-        qi = idx.astype(np.uint16 if len(w) < 65536 else np.uint32)
-        pad = lambda b: b + b'\0' * (-len(b) % 4)
-        data = pad(qp.tobytes()) + pad(qn.tobytes()) + qu.tobytes() + qi.tobytes()
-        z = zlib.compress(data, 9); octets += len(z)
-        prims.append({'mat': len(mats) - 1, 'vue': P.vue(z), 'nv': len(w), 'ni': len(qi), 'i32': len(w) >= 65536,
+        b, nv, ni, i32 = coder_maille(qp, qn, qu, idx, not e.get('blend')); flux.append(b); octets += len(zlib.compress(b, 9))      # verre : l'ordre de ses triangles se voit, il est gardé
+        prims.append({'mat': len(mats) - 1, 'nv': nv, 'ni': ni, 'i32': i32,
                       'c': [round(x, 3) for x in c], 'h': [round(x, 4) for x in h], 'u0': [float(x) for x in u0], 'su': [float(x) for x in su]})
     dim = hi - lo
     tri = sum(p['ni'] for p in prims) // 3
@@ -308,24 +377,45 @@ def modele(P, nom, rel, S, ech, zup=False):
     return {'mats': mats, 'prims': prims, 'dim': [round(x, 1) for x in dim], 'source': rel}
 
 
+def nettes(P, J):
+    """decor_net.bin : les images nettes, dans l'ordre de NET_MATIERES puis de NET."""
+    N, L, vus = Pack(), [], set()
+    rang = [(J['matieres'][k], 'map normal arm') for k in NET_MATIERES] + [(m, 'map normal arm ao') for k in NET for m in J['modeles'][k]['mats']]
+    for e, cartes in rang:
+        for i in (e.get(c) for c in cartes.split()):
+            if i is None or i in vus or i not in P.nettes: continue
+            vus.add(i); im, q = P.nettes[i]; L.append({'i': i, 'cote': max(im.size)} | {'vue': N.vue(webp(im, q)), 'mime': 'image/webp'})
+    assert vus == set(P.nettes), 'image nette sans ordre de lecture'
+    N.images = L; N.ecrire(os.path.join(SORTIE, 'decor_net.bin'), {'version': 1})
+    return N
+
+
 def main():
     os.makedirs(SORTIE, exist_ok=True)
-    P, J = Pack(), {'version': 1}
+    P, J, flux = Pack(), {'version': 2}, []
     lumiere(P, J)
     matieres(P, J)
     J['modeles'] = {}
     for nom, (rel, S, ech) in MODELES.items():
-        J['modeles'][nom] = modele(P, nom, rel, S, ech, nom in ZUP)
+        J['modeles'][nom] = modele(P, nom, rel, S, ech, nom in ZUP, flux)
+    flux = b''.join(flux); J['mailles'] = {'vue': P.vue(zlib.compress(flux, 9)), 'octets': len(flux)}
     chemin = os.path.join(SORTIE, 'decor.bin'); P.ecrire(chemin, J)
+    N = nettes(P, J)
     som = {k: v for k, v in J.items() if k not in ('vues', 'images')}
     for k, v in som.get('modeles', {}).items():
-        v = dict(v); v['octets'] = sum(P.vues[p['vue']][1] for p in v['prims']) + sum(P.vues[P.images[i]['vue']][1] for m in v['mats'] for i in {m.get(x) for x in ('map', 'normal', 'arm', 'ao')} if i is not None)
+        img = {m.get(x) for m in v['mats'] for x in ('map', 'normal', 'arm', 'ao')} - {None}
+        v = dict(v); v['octets_images'] = sum(P.vues[P.images[i]['vue']][1] for i in img)
+        v['octets_nettes'] = sum(N.vues[e['vue']][1] for e in N.images if e['i'] in img)
         v.pop('prims'); v.pop('mats'); som['modeles'][k] = v
+    som['nettes'] = {'images': len(N.images), 'octets': os.path.getsize(os.path.join(SORTIE, 'decor_net.bin'))}
     with open(os.path.join(SORTIE, 'decor.json'), 'w', encoding='utf-8', newline='\n') as fh:
         json.dump(som, fh, ensure_ascii=False, indent=1)
         fh.write('\n')
-    print(f'→ {chemin} : {os.path.getsize(chemin) / 1e6:.2f} Mo ({len(P.images)} images, {len(P.vues)} vues)')
+    mem = lambda T: sum(w * h * 4 / 3 * o for (w, h), o in T) / 1e6                       # mémoire graphique, niveaux de flou compris
+    print(f"→ {chemin} : {os.path.getsize(chemin) / 1e6:.2f} Mo ({len(P.images)} images, maillages {P.vues[J['mailles']['vue']][1] / 1e6:.2f} Mo)")
+    print(f"→ decor_net.bin : {som['nettes']['octets'] / 1e6:.2f} Mo ({len(N.images)} images, {mem([(P.nettes[e['i']][0].size, 4) for e in N.images]):.0f} Mo en mémoire sur quatre canaux)")
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == '--ressources': RES = os.path.abspath(sys.argv[2])      # bibliothèque rangée dans un autre dossier de travail (git worktree) ; glb/ est lu à côté
     main()

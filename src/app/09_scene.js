@@ -4039,7 +4039,7 @@ function qualityRenderer() {
   const nav = navigator, U = new URLSearchParams(location.search), sim = U.get('machine');
   const M = machineClass({ gpu, coeurs: nav.hardwareConcurrency, memoire: nav.deviceMemory, maxTex: r.capabilities.maxTextureSize, mobile: /Android|iPhone|iPad|Mobile/i.test(nav.userAgent) });
   if (MACHINE_CLASSES.includes(sim)) Object.assign(M, { classe: sim, budget: MACHINE_BUDGET[sim], pourquoi: 'classe simulée par ?machine=' + sim });
-  M.gpu = gpu;
+  M.gpu = gpu; M.mobile = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent);
   // le premier moteur est rendu après la première image (chauffeVue) : le libérer ici ferait attendre le pilote, page figée
   if (M.classe === 'logiciel') { try { const r2 = mk(false), r1 = r; CHAUFFE.rendre = () => { r1.dispose(); r1.forceContextLoss(); }; r = r2; } catch (e) {} }
   const aniso = r.capabilities.getMaxAnisotropy(), st = $('stage'), c = (U.get('charge') || '').split(',').map(Number);
@@ -4088,6 +4088,7 @@ function applyQuality() {
   // Rendu allégé : panneaux sans flou d'arrière-plan (classe « leger », 15_verre.css), accessoires du décor masqués, image refaite seulement quand quelque chose change (REPOS, aRendre)
   document.body.classList.toggle('leger', s.leger); REPOS.leger = s.leger; REPOS.img = s.leger ? 500 : 0; REPOS.duree = s.leger ? 700 : 2000;
   if (typeof DECOR !== 'undefined' && DECOR.propsG && (s.leger ? DECOR.propsG.visible : G.props)) { DECOR.propsG.visible = !s.leger; G.props = s.leger; }
+  if (old && old.leger && !s.leger && decorNet()) donneesFond();      // le rendu n'est plus allégé : les images nettes du décor peuvent venir
   G.ign = Math.max(G.ign, 3);
   const sel = $('quality');
   if (sel) {
@@ -4102,7 +4103,7 @@ function setQuality(level) {
   T.quality = level; T.qForced = false;
   try { localStorage.setItem('atelier2-quality', level); } catch (e) {}
   if (level === 'auto' && T.reg) { const E = T.reg.E; E.cal = true; E.t0 = -1; E.tGel = 0; T.qDone = false; }      // retour en Auto : le régulateur repart de son palier et se recale vite
-  applyQuality(); glbTexPleines();
+  applyQuality(); glbTexPleines(); if (decorNet()) donneesFond();
 }
 // Régulateur, côté atelier : appelé par frame au début de chaque image rendue (atelier, inspecteur, labos), il juge l'image précédente. Ne lui sont pas données
 // les images qui ne disent rien de la machine : onglet caché, repos (cadence réduite exprès), programmes d'ombrage en cours de compilation, changement de palier.

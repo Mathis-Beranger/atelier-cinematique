@@ -221,17 +221,20 @@ async function decImage(u8, type, cote) {
   const k = cote / Math.max(i.width, i.height), r = await createImageBitmap(i, Object.assign({ resizeWidth: Math.round(i.width * k), resizeHeight: Math.round(i.height * k), resizeQuality: 'medium' }, o));
   i.close(); return r;
 }
-// Maillages et lumière du pack du décor (faire_decor.py ; vues, E, prims : son en-tête) : { env : pixels RGBE, prims : [{ pos, nor, uv, ix, sphere }] }
-async function decDecor(buf, base, vues, E, prims) {
+// Maillages et lumière du pack du décor (faire_decor.py ; vues, E, prims, mailles : son en-tête) : { env : pixels RGBE, prims : [{ pos, nor, uv, ix, sphere }] }
+// Maillages : un seul bloc ; par primitive, chaque indice compté depuis le premier sommet jamais vu, puis, colonne par colonne (position, normale, uv), l'écart de
+// chaque sommet au précédent, en plans d'octets (coder_maille)
+async function decDecor(buf, base, vues, E, prims, mailles) {
   const vue = i => new Uint8Array(buf, base + vues[i][0], vues[i][1]), n = E.w * E.h, raw = await decGonfler(vue(E.vue), 4 * n), env = new Uint8Array(4 * n), R = [];
   for (let i = 0; i < n; i++) { env[4 * i] = raw[i]; env[4 * i + 1] = raw[n + i]; env[4 * i + 2] = raw[2 * n + i]; env[4 * i + 3] = raw[3 * n + i]; }
+  const b = await decGonfler(vue(mailles.vue), mailles.octets); let o = 0;
+  const plans = (n, g) => { const U = new Uint32Array(n); for (let k = 0; k < g; k++) for (let i = 0; i < n; i++) U[i] |= b[o++] << 8 * k; return U; };
   for (const p of prims) {
-    const nv = p.nv, pad = x => (x + 3) & ~3, d = await decGonfler(vue(p.vue), pad(6 * nv) + pad(3 * nv) + 4 * nv + p.ni * (p.i32 ? 4 : 2)), b = d.buffer; let o = 0;
-    const qp = new Int16Array(b, o, nv * 3); o += pad(nv * 6); const nor = new Int8Array(b, o, nv * 3).slice(); o += pad(nv * 3);
-    const qu = new Uint16Array(b, o, nv * 2); o += nv * 4; const ix = (p.i32 ? new Uint32Array(b, o, p.ni) : new Uint16Array(b, o, p.ni)).slice();
-    const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-    for (let i = 0; i < nv * 3; i++) { const a = i % 3; pos[i] = p.c[a] + qp[i] / 32767 * p.h[a]; }
-    for (let i = 0; i < nv * 2; i++) { const a = i & 1; uv[i] = p.u0[a] + qu[i] / 65535 * p.su[a]; }
+    const nv = p.nv, X = plans(p.ni, p.i32 ? 3 : 2), ix = new (p.i32 ? Uint32Array : Uint16Array)(p.ni), pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 3), uv = new Float32Array(nv * 2);
+    for (let i = 0, h = 0; i < p.ni; i++) { ix[i] = h - X[i]; if (!X[i]) h++; }
+    for (let a = 0; a < 3; a++) { const U = plans(nv, 2); for (let i = 0, v = 0; i < nv; i++) { v = v + (U[i] >>> 1 ^ -(U[i] & 1)) << 16 >> 16; pos[3 * i + a] = p.c[a] + v / 32767 * p.h[a]; } }
+    for (let a = 0; a < 3; a++) for (let i = 0, v = 0; i < nv; i++) { v = v + b[o++] << 24 >> 24; nor[3 * i + a] = v; }
+    for (let a = 0; a < 2; a++) { const U = plans(nv, 2); for (let i = 0, v = 0; i < nv; i++) { v = v + (U[i] >>> 1 ^ -(U[i] & 1)) & 65535; uv[2 * i + a] = p.u0[a] + v / 65535 * p.su[a]; } }
     R.push({ pos, nor, uv, ix, sphere: decSphere(pos) });
   }
   return { env, prims: R };

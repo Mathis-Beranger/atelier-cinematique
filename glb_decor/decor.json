@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "env": {
   "vue": 0,
   "w": 768,
@@ -60,12 +60,12 @@
   },
   "usure": {
    "taille": 900,
-   "normal": 20,
-   "arm": 21,
+   "normal": 19,
+   "arm": 20,
    "metal": false
   }
  },
- "grain": 22,
+ "grain": 21,
  "modeles": {
   "etagere": {
    "dim": [
@@ -74,7 +74,8 @@
     2311.8
    ],
    "source": "atelier_polyhaven/rangement/steel_frame_shelves_03",
-   "octets": 319471
+   "octets_images": 144604,
+   "octets_nettes": 1572380
   },
   "etagere_etroite": {
    "dim": [
@@ -83,7 +84,8 @@
     2141.6
    ],
    "source": "atelier_polyhaven/rangement/steel_frame_shelves_02",
-   "octets": 157994
+   "octets_images": 69794,
+   "octets_nettes": 98428
   },
   "rack_use": {
    "dim": [
@@ -92,7 +94,8 @@
     1900.0
    ],
    "source": "atelier_polyhaven/rangement/worn_metal_rack",
-   "octets": 192476
+   "octets_images": 87190,
+   "octets_nettes": 149918
   },
   "servante": {
    "dim": [
@@ -101,7 +104,8 @@
     651.8
    ],
    "source": "atelier_polyhaven/rangement/metal_tool_chest",
-   "octets": 294398
+   "octets_images": 109202,
+   "octets_nettes": 171592
   },
   "chariot_outils": {
    "dim": [
@@ -110,7 +114,8 @@
     964.6
    ],
    "source": "atelier_polyhaven/rangement/tool_cart",
-   "octets": 451159
+   "octets_images": 131356,
+   "octets_nettes": 1576816
   },
   "chariot": {
    "dim": [
@@ -119,7 +124,8 @@
     1377.4
    ],
    "source": "atelier_polyhaven/rangement/industrial_storage_cart",
-   "octets": 274727
+   "octets_images": 91230,
+   "octets_nettes": 131130
   },
   "fut_bleu": {
    "dim": [
@@ -128,7 +134,8 @@
     880.0
    ],
    "source": "atelier_polyhaven/rangement/Barrel_01",
-   "octets": 81986
+   "octets_images": 43472,
+   "octets_nettes": 329262
   },
   "fut": {
    "dim": [
@@ -137,7 +144,8 @@
     880.0
    ],
    "source": "atelier_polyhaven/rangement/Barrel_02",
-   "octets": 67468
+   "octets_images": 27188,
+   "octets_nettes": 141058
   },
   "bac": {
    "dim": [
@@ -146,7 +154,8 @@
     418.8
    ],
    "source": "atelier_polyhaven/rangement/industrial_pastic_container",
-   "octets": 125659
+   "octets_images": 30314,
+   "octets_nettes": 136274
   },
   "carton": {
    "dim": [
@@ -155,7 +164,8 @@
     341.8
    ],
    "source": "atelier_polyhaven/rangement/cardboard_box_01",
-   "octets": 224713
+   "octets_images": 32368,
+   "octets_nettes": 297680
   },
   "diable": {
    "dim": [
@@ -164,7 +174,8 @@
     1402.5
    ],
    "source": "atelier_polyhaven/rangement/hand_truck",
-   "octets": 181951
+   "octets_images": 46354,
+   "octets_nettes": 526386
   },
   "coffret": {
    "dim": [
@@ -173,7 +184,8 @@
     503.1
    ],
    "source": "atelier_polyhaven/equipement/power_box_01",
-   "octets": 215968
+   "octets_images": 32760,
+   "octets_nettes": 49298
   },
   "armoire_elec": {
    "dim": [
@@ -182,7 +194,8 @@
     1120.3
    ],
    "source": "atelier_polyhaven/equipement/utility_box_02",
-   "octets": 205013
+   "octets_images": 92106,
+   "octets_nettes": 143600
   },
   "etau": {
    "dim": [
@@ -191,7 +204,8 @@
     285.1
    ],
    "source": "atelier_polyhaven/equipement/bench_vice_01",
-   "octets": 86297
+   "octets_images": 43272,
+   "octets_nettes": 0
   },
   "poste_soudure": {
    "dim": [
@@ -200,7 +214,8 @@
     1563.2
    ],
    "source": "atelier_polyhaven/equipement/portable_welding_cart",
-   "octets": 575655
+   "octets_images": 211964,
+   "octets_nettes": 335196
   },
   "extincteur": {
    "dim": [
@@ -209,7 +224,8 @@
     659.3
    ],
    "source": "atelier_polyhaven/batiment/korean_fire_extinguisher_01",
-   "octets": 207374
+   "octets_images": 71284,
+   "octets_nettes": 137344
   },
   "alarme": {
    "dim": [
@@ -218,7 +234,8 @@
     143.6
    ],
    "source": "atelier_polyhaven/batiment/fire_alarm",
-   "octets": 50519
+   "octets_images": 13800,
+   "octets_nettes": 0
   },
   "panneau_sol": {
    "dim": [
@@ -227,7 +244,8 @@
     629.5
    ],
    "source": "atelier_polyhaven/batiment/WetFloorSign_01",
-   "octets": 34449
+   "octets_images": 21982,
+   "octets_nettes": 26614
   },
   "cle": {
    "dim": [
@@ -236,7 +254,8 @@
     254.1
    ],
    "source": "atelier_polyhaven/outillage/adjustable_wrench",
-   "octets": 84158
+   "octets_images": 15580,
+   "octets_nettes": 0
   },
   "pince": {
    "dim": [
@@ -245,7 +264,8 @@
     179.8
    ],
    "source": "atelier_polyhaven/outillage/pliers",
-   "octets": 68752
+   "octets_images": 12854,
+   "octets_nettes": 0
   },
   "tournevis": {
    "dim": [
@@ -254,7 +274,8 @@
     209.0
    ],
    "source": "atelier_polyhaven/outillage/screwdriver",
-   "octets": 46730
+   "octets_images": 8860,
+   "octets_nettes": 0
   },
   "metre": {
    "dim": [
@@ -263,7 +284,8 @@
     73.4
    ],
    "source": "atelier_polyhaven/outillage/measuring_tape_01",
-   "octets": 47553
+   "octets_images": 11040,
+   "octets_nettes": 0
   },
   "bloc_notes": {
    "dim": [
@@ -272,7 +294,8 @@
     42.0
    ],
    "source": "atelier_polyhaven/outillage/clipboard",
-   "octets": 97348
+   "octets_images": 22832,
+   "octets_nettes": 0
   },
   "burette": {
    "dim": [
@@ -281,7 +304,8 @@
     205.4
    ],
    "source": "atelier_polyhaven/outillage/oil_tin",
-   "octets": 46032
+   "octets_images": 10154,
+   "octets_nettes": 89706
   },
   "visseuse": {
    "dim": [
@@ -290,7 +314,8 @@
     185.1
    ],
    "source": "atelier_polyhaven/outillage/Drill_01",
-   "octets": 50963
+   "octets_images": 13060,
+   "octets_nettes": 20360
   },
   "multimetre": {
    "dim": [
@@ -299,7 +324,8 @@
     278.6
    ],
    "source": "atelier_polyhaven/outillage/retro_multimeter",
-   "octets": 156766
+   "octets_images": 38440,
+   "octets_nettes": 0
   },
   "chariot_elevateur": {
    "dim": [
@@ -308,7 +334,8 @@
     2145.9
    ],
    "source": "atelier_gazebo/Forklift/base_visual.glb",
-   "octets": 311535
+   "octets_images": 88754,
+   "octets_nettes": 520002
   },
   "rack_palettes": {
    "dim": [
@@ -317,7 +344,8 @@
     3059.5
    ],
    "source": "atelier_gazebo/Pallet_Rack/base_visual.glb",
-   "octets": 52046
+   "octets_images": 16948,
+   "octets_nettes": 71196
   },
   "palette": {
    "dim": [
@@ -326,7 +354,8 @@
     145.0
    ],
    "source": "atelier_gazebo/Pallet_Standard/base_visual.glb",
-   "octets": 42987
+   "octets_images": 29842,
+   "octets_nettes": 1068744
   },
   "transpalette": {
    "dim": [
@@ -335,7 +364,8 @@
     1187.8
    ],
    "source": "atelier_gazebo/Pallet_Jack/base_visual.glb",
-   "octets": 100990
+   "octets_images": 46814,
+   "octets_nettes": 201142
   },
   "soudage_source": {
    "dim": [
@@ -344,7 +374,8 @@
     646.5
    ],
    "source": "../glb/postes/soudage/daihen_wb-p352l-r2.glb",
-   "octets": 772846
+   "octets_images": 0,
+   "octets_nettes": 0
   },
   "soudage_devidoir": {
    "dim": [
@@ -353,7 +384,16 @@
     393.0
    ],
    "source": "../glb/postes/soudage/daihen_cm-7403-r2.glb",
-   "octets": 1674063
+   "octets_images": 0,
+   "octets_nettes": 0
   }
+ },
+ "mailles": {
+  "vue": 128,
+  "octets": 5856911
+ },
+ "nettes": {
+  "images": 71,
+  "octets": 9579356
  }
 }

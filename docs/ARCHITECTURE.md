@@ -2,7 +2,7 @@
 
 ## Principe
 
-L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, 37 Mo) : il s'ouvre en double-clic, sans
+L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, 30 Mo) : il s'ouvre en double-clic, sans
 serveur ni connexion, sur n'importe quel ordinateur de salle de classe. Tout y est embarqué : bibliothèque 3D, polices, modèles
 des robots, décor photographié.
 
@@ -77,6 +77,18 @@ posent quand elles arrivent (`chauffeDepart`).
 
 **Un fichier qui n'arrive pas** (site). Trois essais (`donLire`), puis un message avec « Réessayer » (`donPanne`) ; le robot reste caché tant
 que ses modèles manquent. La lecture reprend aussi d'elle-même au retour du réseau, et toutes les 20 s, dix fois au plus.
+
+**Textures en mémoire** (`glbTex`, `texPoser`, `texCanaux` dans `09_scene.js` ; `src/decor/decor.js`). Une image compressée occupe quatre
+octets par point une fois envoyée à la carte graphique, et autant dans la page tant que son image décodée est gardée. En WebGL 2, les pentes
+cuites et le relief du décor tiennent sur deux canaux (RG8) et l'occlusion sur un (R8) ; le programme d'ombrage refait le troisième
+canal (1 pour une pente, `PENTES` ; la longueur qui manque pour une vraie normale). L'image décodée est rendue dès l'envoi ; si la carte graphique est
+perdue, tout est relu (`texRelire`). Relevé, page et carte graphique, au départ du 6 axes, sur une puce intégrée : 3,3 → 2,5 Go, 3,0 avec les images nettes du décor. L'image
+est la même : l'écart est celui de deux ouvertures d'une même version.
+
+**Images nettes du décor** (site : `decorNet`, `decorNette`). Le paquet léger donne la première image. Quand tout ce qui sert à travailler est lu, la
+tâche de fond lit `decor_net.bin` et pose ses images une à une, une par image dessinée : 2048 points au plus sur une carte dédiée, 1024
+sur une puce intégrée. Rien de cela sur une machine sans marge, en rendu allégé, sur un téléphone, ou si le navigateur économise les
+données. Tests : `test_decor.py` (sans navigateur), `test_decor_scene.py`.
 
 **Décodage hors de la page** (`09_decodage.js`). Un worker déplie les GLB, décode les images et met en forme les maillages du décor. Son
 code est celui des fonctions `dec*`, recopié dans un `Blob` : il marche aussi en `file://`, sans fichier à part. Sans worker, les mêmes
@@ -154,7 +166,8 @@ lecture, de construction ni de compilation, organes internes compris, et l'image
 | Fichier | Fabriqué par | Contenu |
 |---|---|---|
 | `glb_atelier/atelier_modeles.glb` (10,5 Mo, compact) | `outils/modeles/faire_atelier_glb.py` + `cuisson.py` (Blender) | FANUC LR Mate 200iD et SR-3iA étirés aux cotes des leçons, organes internes ; normales en int8, occlusion ambiante des sommets dans le 4ᵉ octet ; par modèle, un atlas cuit (carte de normales des arêtes arrondies, occlusion fine) en WebP, coordonnées en uint16 |
-| `glb_decor/decor.bin` (10,6 Mo) | `outils/modeles/faire_decor.py` | pack `DCR1` : HDRI, fond photographié, 7 matières, 32 modèles d'atelier ; sommaire lisible dans `decor.json` |
+| `glb_decor/decor.bin` (5,6 Mo) | `outils/modeles/faire_decor.py` | pack `DCR1` : HDRI, fond photographié, 7 matières, 32 modèles d'atelier (maillages compacts, sans perte), images de 128 à 1024 points ; sommaire lisible dans `decor.json` |
+| `glb_decor/decor_net.bin` (9,6 Mo, site seul) | le même passage de `faire_decor.py` | 71 de ces images à la définition utile à l'écran (512 à 2048 points), lues en tâche de fond |
 
 Les cotes de l'atelier sont fixées par les leçons et la cinématique : **ce sont les modèles qu'on déforme**, jamais les cotes.
 `faire_atelier_glb.py` allonge chaque segment par une application affine par morceaux qui garde les moyeux ronds, et transforme
@@ -200,7 +213,7 @@ modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (ser
 modeles/faire_organes_blender.py   ──▶  glb/interieurs/proceduraux/   (Blender, cotes des catalogues : réducteur harmonique CSF-20)
 modeles/matieres_photo.py  ──▶  glb_site/matieres/ + glb_atelier/matieres.bin   (cartes des matières photo, calculées, non versionnées)
 modeles/specs/<nom>.json  ──modeles/faire_composant.py──▶  glb/interieurs/composants/   (Blender ; + _controle.md, _integration.md)
-Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin
+Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin, decor_net.bin
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
 ```
 

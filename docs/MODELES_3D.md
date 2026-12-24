@@ -240,12 +240,12 @@ vues larges, écorché, schéma, studio clair, thème sombre, vue opérateur, in
 Refaire :
 
 ```
-py -3.12 outils/modeles/faire_decor.py           (ressources/ → glb_decor/decor.bin + decor.json, ~10 s)
+py -3.12 outils/modeles/faire_decor.py           (ressources/ → glb_decor/decor.bin, decor_net.bin, decor.json, ~40 s ; --ressources DOSSIER)
 py -3.12 outils/construire.py
 py -3.12 outils/captures/capvue.py [--ui] [--sombre] sortie prefixe r6:0 delta:0 "r6:0:x,y,z,cx,cy,cz"   (captures plein cadre)
 ```
 
-Réglages : HDRI, orientation (`LACET`), hauteur de prise, résolutions, matières et modèles en tête de `outils/modeles/faire_decor.py` ;
+Réglages : HDRI, orientation (`LACET`), hauteur de prise, résolutions, matières, modèles et taille des images nettes du site (`NET`) en tête de `outils/modeles/faire_decor.py` ;
 intensités des lumières en tête de `src/decor/decor.js` (`DECOR_LUM`).
 
 Licences : Poly Haven et ambientCG en CC0. Chariot élévateur, rack à palettes, palette, transpalette : OpenRobotics, Gazebo Fuel,

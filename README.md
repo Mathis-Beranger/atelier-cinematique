@@ -68,7 +68,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 
 ## Réalisation
 
-- **Un fichier autonome de 37 Mo.** Le code (23 500 lignes de JavaScript, 1 400 de CSS, sans framework), three.js, les polices,
+- **Un fichier autonome de 30 Mo.** Le code (23 500 lignes de JavaScript, 1 400 de CSS, sans framework), three.js, les polices,
   les modèles des robots et l'usine photographiée sont embarqués. Le fichier fonctionne hors ligne, sur un poste de salle de
   classe.
 - **Des sources lisibles, un fichier construit.** Le code vit dans `src/`, découpé par sujet. Un script Python,
@@ -117,8 +117,8 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 ## Deux versions
 
 - **En ligne** (GitHub Pages) : le site, avec les modèles en pleine qualité ; les organes internes ne sont chargés qu'à la
-  première ouverture de l'écorché ou de l'inspecteur.
-- **Hors ligne** : `atelier_autonome.html`, un seul fichier (37 Mo, modèles allégés) qui s'ouvre en double-clic, sans
+  première ouverture de l'écorché ou de l'inspecteur, et les images nettes du décor qu'après la première image.
+- **Hors ligne** : `atelier_autonome.html`, un seul fichier (30 Mo, modèles allégés) qui s'ouvre en double-clic, sans
   serveur ni connexion. Il est refait à chaque envoi, en même temps que le site.
 
 Les deux sont construites depuis les mêmes sources (`src/`) et vérifiées par les mêmes contrôles.

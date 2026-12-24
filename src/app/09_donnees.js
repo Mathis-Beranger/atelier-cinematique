@@ -7,9 +7,10 @@
 //    légers, déjà comprimés : la compression du serveur n'y gagne plus rien) ; un worker les déplie, eux et les images (09_decodage.js).
 // Sommaire window.DONNEES (écrit par construire.py) :
 //   { livraison: 'autonome' | 'site',
-//     fichiers: { nom: { niveau, genre: 'glb' | 'image' | 'decor', octets, url? (site), b64? (autonome),
+//     fichiers: { nom: { niveau, genre: 'glb' | 'image' | 'decor' | 'nettes', octets, url? (site), b64? (autonome),
 //                        groupes?: ['modèle/groupe', …] } },
-//     decor: { fichier: nom, entete: { … }, base } }        // en-tête du pack DCR1 du décor, lu dès la construction des ateliers
+//     decor: { fichier: nom, entete: { … }, base,           // en-tête du pack DCR1 du décor, lu dès la construction des ateliers
+//              net?: { fichier: nom, images, vues, base } } }      // site : ses images nettes, lues en tâche de fond (decorNet, src/decor/decor.js)
 // Niveaux : « atelier » (robots, organes de l'atelier) et « interieur » (pièces que seuls l'écorché et l'inspecteur montrent). Le fichier
 // autonome n'a qu'un GLB, lu avant de construire la scène. Site, robot par robot (2026-12-18) :
 //  - au départ, seuls les modèles que le robot affiché montre (DON_VISIBLES) sont lus, puis la scène est construite avec ce seul robot ;
@@ -110,7 +111,7 @@ function donLancer(k, E, fond) {
   E.etat = 1; donTravail(1); if (!fond) DON.vites++;
   return donnee(k, c && c.ctl ? c.ctl.signal : undefined).then(b => {
     const f = DONNEES.fichiers[k];
-    if (f.genre === 'image') DON.images.set(f.url ? donUrl(k) : k, b);
+    if (f.genre === 'image') DON.images.set(f.url ? donUrl(k) : k, b); else if (f.genre === 'nettes') DON.images.set(k, b);
     if (c && DON.cours === c) DON.cours = null;                        // arrivé : plus rien à interrompre pendant qu'il est déplié
     return f.genre === 'glb' ? DON.classe.then(() => decoder('decGlb', b, !!T.machine && T.machine.classe === 'forte')).then(d => { DON.tampons.push({ d, f, nom: k }); }) : null;
   }).then(() => { E.etat = 2; DON.att = null; E.ok(); }, e => {
@@ -246,7 +247,8 @@ function donChauffe(maintenant) {
 //  2. les autres robots dans l'ordre des leçons à partir de lui : leurs modèles, puis les organes du niveau « atelier » que leur écorché
 //     montre (R.caches, connus une fois le robot construit) ;
 //  3. ce qui reste du niveau « atelier » ;
-//  4. les fichiers de détail que seul l'inspecteur du robot affiché demande.
+//  4. les fichiers de détail que seul l'inspecteur du robot affiché demande ;
+//  5. les images nettes du décor (decorNet) : leur fichier, puis { net } : les poser, une à la fois.
 // Relu après chaque fichier : si le robot affiché change, c'est le nouveau qui est servi, et les organes des autres ne sont pas lus pour rien
 // (le niveau « interieur » pèse 26 Mo : on ne lit que celui des robots qu'on regarde). Un fichier illisible (DON.rates) est laissé, et le
 // robot qui l'attend avec : ils seront redemandés si on choisit ce robot ou si on ouvre son écorché.
@@ -258,8 +260,8 @@ function donFondSuite() {
     if (k) return { k };
     if (L.every(donLu) && (!R.construit || R.manque.length || plus.length)) return { R };
   }
-  const k = donNoms('atelier').find(k => donGlb(k) && reste(k)) || donInspecteur(cur).find(reste);
-  return k ? { k } : null;
+  const n = decorNet(), k = donNoms('atelier').find(k => donGlb(k) && reste(k)) || donInspecteur(cur).find(reste) || (n && reste(n) ? n : null);
+  return k ? { k } : n && donLu(n) ? { net: true } : null;
 }
 // Tâche de fond, lancée par init3D, puis relancée à chaque robot choisi (robotMontrer) : après la première image et le décor réel, elle fait
 // ce que dit donFondSuite, un fichier à la fois (les lectures pressées passent devant : donFichier), chaque robot construit ou reconstruit
@@ -274,12 +276,13 @@ async function donneesFond() {
     for (let S; (S = donFondSuite());) {
       try {
         if (S.k) { await donFichier(S.k, 'fond'); continue; }
+        if (S.net) { await decorNette(); continue; }
         await donDecoder(true); await donLibre(); await robotAvance(S.R, 40); await donLibre();
         const R = S.R, S2 = donFondSuite(); if (!S2 || S2.R !== R) continue;      // entre-temps : robot choisi et servi (robotPret), ou un autre robot affiché
         if (!R.construit) robotConstruire(R); else rebuildBody(R);
         DON.batis++; donChauffe();
         if (R.manque.length && donRobot(R.id).every(donLu)) console.warn(`DON_VISIBLES.${R.id} (09_donnees.js) est périmée : le robot montre aussi ${R.manque.join(', ')}`);
-      } catch (e) { console.error(S.k ? 'Modèle illisible' : 'Robot impossible à construire', e); DON.rates.add(S.k || S.R); }
+      } catch (e) { console.error(S.k ? 'Fichier illisible : ' + S.k : S.net ? 'Image nette du décor illisible' : 'Robot impossible à construire', e); if (!S.net) DON.rates.add(S.k || S.R); }
     }
     await donDecoder(true);                                              // fichiers lus d'avance sans construction derrière : décodés au calme
     while (DON.pompe) await new Promise(r => setTimeout(r, 50));      // les dernières cartes cuites
