@@ -684,7 +684,8 @@ coques du site vient toujours de la CAO : organes, vis et audits n'ont pas boug�
 
 **SR-3iA et Plan 3R** (`fonderie_sr3ia.py`) : semelle, fût et bossage d'une seule fonte, coffret et sa plaque séparés par une rainure de joint, capot, bras 1, corps du bras 2, couvercle de l'axe 2. Le capot
 rehaussé du site est refait depuis le contour et le profil relevés sur la CAO (congé de 14 mm) : la rehausse écrasait l'ancien congé en un pli près de la vis. Congés du 3R × 0,75. Trois étiquettes du manuel
-B-84024EN/08, § 5, et le bouchon de la prise d'outil (site seul). Manque : la marque moulée du boîtier des piles (fig. 7.3.1 (a)), qui appartient à l'organe `piles4c`.
+B-84024EN/08, § 5, et le bouchon de la prise d'outil (site seul). La marque moulée du capuchon des piles, « FANUC » en relief de 0,3 mm
+(fig. 7.3.1 (a), p. 75), est dans la fiche de l'organe `piles4c` : contour relevé sur la figure, voir `docs/INTERIEURS.md`, « SR-3iA : boîtier à piles et plaque arrière ».
 
 **Fichier autonome** : mêmes pièces, moins de triangles (`TRIANGLES`). **PC faible** : rien de plus à demander ; il reçoit la même peau (les peaux coulées ne sont plus recoupées à la lecture, même sur une machine
 forte : `extras.courbe` à 9 mm, le recoupage les bombait au bord des congés), et l'atlas de 4096 px du site

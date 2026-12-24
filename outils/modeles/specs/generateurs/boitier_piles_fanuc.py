@@ -19,8 +19,16 @@ Vis. La vue A (fig. 5.2 (b)) montre QUATRE vis à six pans creux aux quatre coin
 pièces à part, n'en montre que deux sur la bride et sur le capuchon : le modèle en porte quatre (deux sur la bride, deux dans les
 oreilles du capuchon, qui le tiennent), plus les deux vis fendues des côtés.
 
+Marque du capuchon (2026-12-24) : le logotype « FANUC », en bas à droite du dessus plat, lu robot debout, vu de derrière
+(fig. 7.3.1 (a), p. 75, vue de face et vue en perspective ; fig. 5.2 (b), p. 57, vue A). Contour des lettres relevé sur le
+tracé vectoriel. En RELIEF, déduit d'une mesure : la vue en perspective, calée sur les rives et le pied des ailes du capuchon
+(0,386 pt/mm), dessine les lettres 0,15 à 0,2 mm au-dessus du dessus plat (écart des traits : 0,021 pt pour un relief, 0,032 pt au
+mieux pour un creux) ; le tracé est arrondi à 0,06 pt, soit 0,16 mm : le relief est le plus vraisemblable, pas certain.
+
 Repère : axe du boîtier = z, face arrière de la bride (appui sur le panneau du socle) en z = 0, capuchon vers +z, corps et piles
-dans le socle vers −z ; x horizontal, y vers le haut de la figure.
+dans le socle vers −z ; x horizontal, y vers le haut de la figure. L'atelier pose l'organe tourné d'un demi-tour autour de z
+(`organ(…, { roll: 90 })` : bornier dans la fenêtre du socle, en haut). Le capuchon est le même après un demi-tour, sauf la marque :
+elle est donc tracée ici à l'envers (x et y de la figure changés de signe), et se lit à l'endroit sur le robot.
 
 Usage : py -3.12 outils/modeles/specs/generateurs/boitier_piles_fanuc.py
 """
@@ -60,6 +68,35 @@ PAN = 'p. 1, « Industry Standard Dimensions », ligne '
 # échelle de la plaque arrière (relevés sur les tracés vectoriels des pages 16, 17, 69 et 72 du PDF, en points de page, 1 pt = 1/72 in)
 F12A = 'p. 4, fig. 1.2 (a) (SR-3iA, page 16 du PDF), vue de côté : '
 F12B = 'p. 5, fig. 1.2 (b) (SR-6iA, page 17 du PDF), vue de côté : '
+
+# Marque du capuchon : contour des lettres, en points, depuis le centre du capuchon, x et y dans le sens de la figure (relevés au pas du
+# tracé, 0,06 pt ; les facettes du U et du C sont rendues par des congés). Par lettre : contour extérieur, puis trou.
+MARQUE_PT = [
+    [[(15.18, -18.0), (15.18, -24.18), (15.66, -24.18), (15.66, -21.0), (17.7, -21.0), (17.7, -20.58), (15.66, -20.58), (15.66, -18.48),
+      (17.82, -18.48), (17.82, -18.0)]],
+    [[(19.74, -18.0), (18.18, -24.18), (18.6, -24.18), (19.08, -22.32), (20.58, -22.32), (21.0, -24.18), (21.48, -24.18), (19.98, -18.0)],
+     [(19.86, -19.14), (19.2, -21.84), (20.46, -21.84)]],
+    [[(22.02, -18.0), (22.02, -24.18), (22.5, -24.18), (22.5, -19.44), (24.54, -24.18), (24.9, -24.18), (24.9, -18.0), (24.36, -18.0),
+      (24.36, -22.8), (22.38, -18.0)]],
+    [[(25.74, -18.0), (25.74, -24.18, 1.26), (28.62, -24.18, 1.26), (28.62, -18.0), (28.14, -18.0), (28.14, -23.7, 0.78), (26.22, -23.7, 0.78),
+      (26.22, -18.0)]],
+    [[(32.04, -18.0), (29.46, -18.0, 0.72), (29.46, -24.18, 0.72), (32.04, -24.18), (32.04, -23.7), (29.94, -23.7, 0.3), (29.94, -18.48, 0.3),
+      (32.04, -18.48)]],
+]
+
+
+def noms_marque():
+    """{(lettre ou '', axe, valeur absolue en points): nom de la cote} : une cote par abscisse de chaque lettre, par ordonnée (communes aux cinq lettres) et par congé."""
+    N = {}
+    for nom, L in zip(('f', 'a', 'n', 'u', 'c'), MARQUE_PT):
+        P = [p for c in L for p in c]
+        N.update({(nom, 'x', x): f'mq_{nom}{i}' for i, x in enumerate(sorted({p[0] for p in P}), 1)})
+        N.update({(nom, 'r', r): f'mq_r{nom}{i}' for i, r in enumerate(sorted({p[2] for p in P if len(p) > 2}), 1)})
+    N.update({('', 'y', y): f'mq_y{i}' for i, y in enumerate(sorted({-p[1] for L in MARQUE_PT for c in L for p in c}), 1)})
+    return N
+
+
+NOMS_MQ = noms_marque()
 
 
 def s(v, u, ou, src=S1):
@@ -176,6 +213,8 @@ def cotes():
         'f_vc_pt': pt(1.26, 'fente des têtes, 1,26 pt, verticale'),
         'l_rain_pt': pt(48.24, 'rainure horizontale du dessus du capuchon, x 370,33 … 418,57'),
         'w_rain_pt': pt(1.26, 'largeur de la rainure (y 681,90 … 683,16)'),
+        **{nom: pt(v, 'capuchon, marque « FANUC » : ' + {'x': f'lettre {l.upper()}, abscisse à droite de l’axe', 'y': 'ordonnée sous l’axe',
+                                                         'r': f'lettre {l.upper()}, congé (tracé en facettes)'}[axe]) for (l, axe, v), nom in NOMS_MQ.items()},
         # couvercle intérieur et tige
         'e_t_pt': pt(8.67, 'tige : losange extérieur de 17,34 pt (x 177,01 … 194,35)'),
         'e_i_pt': pt(6.21, 'tige : losange intérieur de 12,42 pt (dessus)'),
@@ -213,6 +252,8 @@ def cotes():
         'f_vc': d(mm('f_vc_pt'), 'mm', 'fente des vis du capuchon'),
         'l_rain': d(mm('l_rain_pt'), 'mm', 'rainure du capuchon'),
         'w_rain': d(mm('w_rain_pt'), 'mm', 'largeur de la rainure'),
+        'x_mq': d(mm(NOMS_MQ['c', 'x', 32.04]), 'mm', 'marque : bord droit (largeur 14,5 mm, capitales de 5,3 mm, trait de 0,4 mm)'),
+        'y_mq': d(mm(NOMS_MQ['', 'y', 24.18]), 'mm', 'marque : pied des lettres'),
         'e_t': d(mm('e_t_pt'), 'mm', 'demi-diagonale de la tige'),
         'e_i': d(mm('e_i_pt'), 'mm', 'demi-diagonale du dessus de la tige'),
         'f_t': d(mm('f_t_pt'), 'mm', 'méplats de la tige'),
@@ -230,6 +271,8 @@ def cotes():
         'h_bord': d(3.5, 'mm', 'hauteur du capuchon à ses bords haut et bas : bandes en pente de la fig. 7.3.1 (a) (traits à '
                     '± y_band), pente non cotée'),
         'p_rain': d(0.6, 'mm', 'profondeur de la rainure (non cotée)'),
+        'h_mq': d(0.3, 'mm', 'saillie de la marque « FANUC », non cotée : 0,15 à 0,2 mm mesurés sur la vue en perspective de la fig. 7.3.1 (a), à 0,1 mm '
+                  'près (pas du tracé) ; haut de cette plage, pour que la marque reste lisible'),
         'jeu_cap': d(0.3, 'mm', 'jeu entre le capuchon et le rebord, la tige'),
         'e_c': d(2, 'mm', 'épaisseur du couvercle intérieur (« lid of battery box », non coté)'),
         'jeu_l': d(0.2, 'mm', 'jeu du couvercle dans le logement (ses côtés sont sur ceux du logement dans la figure)'),
@@ -360,6 +403,15 @@ def pieces():
                                                       [f'{sy} * (H_b / 2 + 1)', 'z_top + 1'],
                                                       [f'{sy} * y_band', 'z_top + 1']]}],
                            'couches': [{'z': '-W_b / 2 - 1'}, {'z': 'W_b / 2 + 1'}]}}
+
+    def lettre(nom, contours):
+        # lettre de la marque, en relief sur le dessus plat : x et y de la figure changés de signe, demi-tour de la pose (voir en tête)
+        pt_mq = lambda x, y, r=0: ['-' + mm(NOMS_MQ[nom, 'x', x]), mm(NOMS_MQ['', 'y', -y])] + ([{'conge': mm(NOMS_MQ[nom, 'r', r])}] if r else [])
+        return {'prisme': {'contours': [{'polygone': [pt_mq(*p) for p in c]} for c in contours], 'couches': [{'z': 'z_top - e_joint'}, {'z': 'z_top + h_mq'}]}}
+
+    # moulée avec le capuchon, mais pièce à part : hors de l'atlas (« sans_atlas » du registre), dont le texel (0,4 mm) brouillait des traits de 0,4 mm ;
+    # unie au capuchon, elle y accrochait aussi de longs triangles, et l'ombre du pied des lettres s'étalait en coin sur le dessus plat
+    marque = [{'fusion': [lettre(nom, L) for nom, L in zip(('f', 'a', 'n', 'u', 'c'), MARQUE_PT)]}]
 
     capuchon = [
         {'prisme': {'contours': [rrect('W_b', 'H_b', 'r_b')], 'couches': [{'z': 'e_b'}, {'z': 'z_top'}]}},
@@ -492,6 +544,8 @@ def pieces():
         P('capuchon', 'piles4c', 'peinture_noire', PN,
           'capuchon (« Case cap ») : on le retire pour changer les piles (fig. 7.3.1 (a)) ; un coup de maillet en plastique sur '
           'le côté s’il colle', 8.5, 'boite_piles', capuchon, carter=True),
+        P('capuchon_marque', 'piles4c', 'peinture_noire', 'moulée avec le capuchon : même matière, même teinte',
+          'marque « FANUC » moulée en relief sur le capuchon, en bas à droite (fig. 7.3.1 (a))', 8.5, 'boite_piles', marque, carter=True),
         P('vis_capuchon', 'piles4c', 'acier', 'vis en acier (finition non publiée)',
           'deux vis à tête fendue M{M_vc} qui tiennent le capuchon, dans les échancrures des côtés', 9.5, 'piles_vis', vis_capuchon),
         P('vis_fixation', 'piles4c', 'acier_phosphate', 'vis CHC en acier noirci (ISO 4762, finition non publiée)',
@@ -580,7 +634,10 @@ def fiche():
              'comparaison': 'inferieur'},
             {'titre': 'Têtes M4 dans les trous du capuchon', 'a': 'dk_M4', 'b': 'd_lam', 'tol': 0, 'comparaison': 'inferieur'},
             {'titre': 'La tête d’une vis d’oreille (4 mm de haut) ne dépasse pas le dessus du capuchon',
-             'a': 'e_b + t_e + 4', 'b': 'z_top', 'tol': 0, 'comparaison': 'inferieur'}],
+             'a': 'e_b + t_e + 4', 'b': 'z_top', 'tol': 0, 'comparaison': 'inferieur'},
+            {'titre': 'La marque tient sur le dessus plat du capuchon, au-dessus de la bande en pente', 'a': 'y_mq', 'b': 'y_band', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'La marque s’arrête avant l’échancrure de droite', 'a': 'x_mq', 'b': 'W_b / 2 - x_n', 'tol': 0, 'comparaison': 'inferieur'}],
         'groupes': [{'nom': 'piles4c', 'parent': None, 'role': 'boîtier, capuchon, vis et borniers : fixes sur le socle'},
                     {'nom': 'piles4c_piles', 'parent': 'piles4c', 'role': 'couvercle, tige, plateau et piles : ce qu’on sort pour '
                                                                           'changer les piles'}],
@@ -601,12 +658,13 @@ def fiche():
                               {'boite': [-400, -400, 400, 'p_c / 2', -400, 400],
                                'vues': [{'nom': 'coupe_piles', 'cible': [0, 'p_c / 2', -15], 'azimut': -60, 'elevation': 20,
                                          'distance': 0.2, 'focale': 50}]}]},
-        'controle': {'tolerance': 0.05, 'contacts_serres': [['piles_texte', 'piles_etiquette'], ['vis_capuchon', 'boitier'], ['vis_capuchon_filet', 'boitier'], ['vis_bornier', 'bornier'], ['vis_bornier', 'bornier_plages'], ['vis_fixation', 'boitier'],
+        'controle': {'tolerance': 0.05, 'contacts_serres': [['piles_texte', 'piles_etiquette'], ['capuchon_marque', 'capuchon'], ['vis_capuchon', 'boitier'], ['vis_capuchon_filet', 'boitier'], ['vis_bornier', 'bornier'], ['vis_bornier', 'bornier_plages'], ['vis_fixation', 'boitier'],
                                                              ['bornier_cosses', 'bornier_fils_rouge'], ['bornier_cosses', 'bornier_fils_noir']],
-                     'boite': {'x_min': '-W_b / 2', 'x_max': 'W_b / 2', 'y_max': 'H_b / 2', 'z_max': 'z_top'},
+                     'boite': {'x_min': '-W_b / 2', 'x_max': 'W_b / 2', 'y_max': 'H_b / 2', 'z_max': 'z_top + h_mq'},
                      'mesures': [{'piece': 'piles', 'composantes': 'n_piles', 'z_min': 'z_pl', 'z_max': 'z_ct'},
                                  {'piece': 'bornier_plages', 'composantes': 'n_bo'},
                                  {'piece': 'capuchon', 'z_min': 'e_b', 'z_max': 'z_top'},
+                                 {'piece': 'capuchon_marque', 'composantes': 5, 'z_max': 'z_top + h_mq'},
                                  {'piece': 'tige_extraction', 'z_max': 'e_b + h_t'}],
                      'masse': {'attendu': 'n_piles * m_pile / 1000', 'tol': 0.05, 'exclure': autres,
                                'masses_volumiques': {'acier': 'rho_pile'}}},

@@ -756,7 +756,7 @@ Tout est fait en code (`buildScara`, `build3R`, `visSemelle` dans `src/app/09_sc
 Le boîtier à piles (`piles4c`) traverse la plaque arrière du SR-3iA par une **fenêtre percée à sa taille** ; il est monté dans la plaque, visible en vue normale, et son capuchon noir
 remplace le couvercle noir de la CAO. Site seul : le fichier autonome garde la plaque pleine et son couvercle de CAO, sans boîtier.
 
-- **Ce que montre [FANUC-SR]** (§ 7.3.1, fig. 7.3.1 (a), p. 75, PDF p. 87 ; fig. 5.2 (b), p. 55, vue A) : le boîtier (« battery case ») est un cadre rectangulaire à **quatre vis d'angle** (six pans creux)
+- **Ce que montre [FANUC-SR]** (§ 7.3.1, fig. 7.3.1 (a), p. 75, PDF p. 87 ; fig. 5.2 (b), p. 57, PDF p. 69, vue A) : le boîtier (« battery case ») est un cadre rectangulaire à **quatre vis d'angle** (six pans creux)
   et deux vis fendues latérales, avec une cuvette à coins arrondis pour les quatre piles C en 2 × 2 (on les sort en tirant un bâtonnet central) et un joint dans une gorge. Son capuchon (« case cap »)
   est de la taille du cadre et se pose à fleur de la plaque (procédure : ôter le capuchon, desserrer la vis, soulever le couvercle du boîtier). La plaque est donc ouverte à la taille du cadre.
 - **Cotes de la figure** (rien n'est coté sur le dessin : tout est **déduit** par une chaîne d'échelles, ±1,5 mm) : plaque de 168,9 mm de haut (fig. 1.2 (a)) → vue A (fig. 5.2 (b)) →
@@ -769,6 +769,19 @@ remplace le couvercle noir de la CAO. Site seul : le fichier autonome garde la p
 - **Fenêtre** : carré de **72,4** (corps de 71,74 + 0,66 de jeu), coins arrondis de r 4,9, percé de part en part (`fenetre_traversante` dans `faire_atelier_glb.py` : `percer_forme` sur les deux faces, puis
   chant en bande de triangles entre les deux boucles, normales vers l'axe ; plaque étanche, volume retiré conforme à 0,001 %). La face arrière de la plaque est ensuite recoupée en arêtes d'au plus 10 mm (`subdiviser`, `PLAQUE_PILES['maille']`) : sa triangulation de CAO, en triangles de 150 mm, ne laissait à l'occlusion par sommet que des traînées d'ombre sur toute la face dès que le couvercle noir, qui la rendait dense, avait disparu. Le couvercle noir de la CAO (`noir_mat`) est retiré de la plaque du SR-3iA seul :
   le capuchon du boîtier prend sa place. Le 3R (codeurs incrémentaux, pas de piles) n'est pas touché (`PLAQUE_PILES` : SR-3iA ; `piles=None` au 3R).
+- **Marque du capuchon** (2026-12-24) : le logotype « **FANUC** », en bas à droite du dessus plat, à l'horizontale, lu à l'endroit robot debout, vu de derrière ; le même sur la vue de face et la vue
+  en perspective de la fig. 7.3.1 (a), et sur la vue A de la fig. 5.2 (b).
+  - **Relevé** sur le tracé vectoriel de la fig. 7.3.1 (a), à l'échelle ci-dessus : contour des cinq lettres, 14,5 × 5,3 mm (un sixième de la largeur du capuchon), trait de 0,41 mm, bord droit à 27,6 mm de
+    l'axe et pied des lettres à 20,9 mm sous lui.
+  - **En relief, déduit d'une mesure** (le manuel ne le dit pas) : une fois la vue en perspective calée sur les rives et le pied des ailes du capuchon (0,386 pt/mm), les lettres y sont dessinées 0,15 à 0,2 mm au-dessus du
+    dessus plat ; leurs traits retombent à 0,021 pt près pour un relief, à 0,032 pt au mieux pour un creux. Le tracé est arrondi à 0,06 pt (0,16 mm) : le relief est le plus vraisemblable, pas certain, et sa
+    hauteur est connue à 0,1 mm près. Retenu : **0,3 mm**, le haut de cette plage, pour que la marque reste lisible (à 0,2 mm, elle s'effaçait).
+  - **Déduit** : congés du U et du C (la figure les trace en facettes), même noir mat que le capuchon, sans peinture.
+  - L'organe est monté tourné d'un demi-tour (`roll 90`, bornier en haut) : la fiche trace la marque à l'envers, elle se lit à l'endroit sur le robot. C'est la pièce
+    `capuchon_marque`, moulée avec le capuchon : même matière, mêmes mouvements, vitrée avec lui dans l'inspecteur. Elle est à part pour rester hors de l'atlas (`sans_atlas` du registre), dont le texel
+    de 0,4 mm brouillait ses traits, de la même largeur.
+- **À revoir** (vu en mesurant la marque, non corrigé) : sur la même vue en perspective, les deux ailes latérales qui portent les vis fendues sont **en saillie** de 3 mm sur le dessus plat, et le trait central
+  est une **nervure** de 0,4 à 0,5 mm. Notre capuchon a des échancrures et une rainure à leur place.
 - **Matière** : boîtier et capuchon **noir mat** (« peinture_noire »), comme dans la CAO de FANUC. Choix **déduit** de la CAO : le manuel ne donne pas la couleur. Une version claire (plastique) tient en une ligne
   du générateur (`boitier_piles_fanuc.py`, les deux `P(...)` du boîtier et du capuchon).
 - **Montage** (`src/app/09_scene.js`, `buildScara`) : `organ(K, M, 'piles4c', plaqueAr || root, { pos: [-132, 0, 262], dir: [-1, 0, 0], roll: 90, detail: true })`, porté par la plaque

@@ -5613,7 +5613,8 @@
    "mobiles": {},
    "carters": [
     "boitier",
-    "capuchon"
+    "capuchon",
+    "capuchon_marque"
    ],
    "retires": [
     "^vis_fixation_filets",
@@ -5653,14 +5654,15 @@
     "vis_",
     "bornier_",
     "piles_etiquette",
-    "piles_bande"
+    "piles_bande",
+    "capuchon_marque"
    ],
    "normales_faces": true,
    "js": {
     "ref": "A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a)",
     "z": [
      -74.48,
-     14.0
+     14.3
     ],
     "r": 56.87,
     "eu": 10.0,
@@ -5668,6 +5670,7 @@
     "fi": {
      "boitier": "boite_piles",
      "capuchon": "boite_piles",
+     "capuchon_marque": "boite_piles",
      "vis_capuchon": "piles_vis",
      "vis_fixation": "piles_vis",
      "vis_fixation_filets": "piles_vis",
@@ -5693,6 +5696,9 @@
       0.0
      ],
      "capuchon": [
+      8.5
+     ],
+     "capuchon_marque": [
       8.5
      ],
      "vis_capuchon": [
@@ -5771,7 +5777,7 @@
       "t": "Boîtier à piles",
       "cat": "energie",
       "r": "Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige.",
-      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|vis_fixation_filets|vis_oreilles|vis_oreilles_filets|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier|bornier_plages|bornier_cosses|bornier_fils_rouge|bornier_fils_noir|piles_etiquette|piles_bande|piles_texte|vis_capuchon_filet)$"
+      "re": "^(boitier|capuchon|capuchon_marque|vis_capuchon|vis_fixation|vis_fixation_filets|vis_oreilles|vis_oreilles_filets|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier|bornier_plages|bornier_cosses|bornier_fils_rouge|bornier_fils_noir|piles_etiquette|piles_bande|piles_texte|vis_capuchon_filet)$"
      }
     ],
     "l1": [
