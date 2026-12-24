@@ -23,7 +23,7 @@ Cinq écrans, un par question : **Piloter** (tourner un moteur ou placer l'outil
 
 | | |
 |---|---|
-| ![Écran Piloter : les moteurs à gauche, la pose de l'outil à droite, les repères et les cotes sur le robot](docs/images/08_piloter.jpg) | ![Écran Courbes : MoveJ et MoveL entre les mêmes points A et B, écart à la droite, durées et longueurs](docs/images/09_courbes.jpg) |
+| ![Écran Piloter : les moteurs à gauche, la pose de l'outil à droite, les cotes sur le robot](docs/images/08_piloter.jpg) | ![Écran Courbes : MoveJ et MoveL entre les mêmes points A et B, écart à la droite, durées et longueurs](docs/images/09_courbes.jpg) |
 
 **Comprendre la cinématique.** Pour chaque robot (plan 2R, plan 3R redondant, SCARA 4 axes, 6 axes à poignet rotulé, Delta
 parallèle à 3 bras), l'atelier montre en direct le **modèle géométrique direct** (angles → pose de l'outil) et le **modèle
@@ -46,7 +46,7 @@ les points, on enchaîne les actions de l'outil, et on mesure le temps de cycle.
 
 **Voir à l'intérieur.** Le mode Écorché coupe les carters des cinq robots le long de leur axe, du côté de la caméra : on voit la paroi de chaque carter et, dedans, le servomoteur et le réducteur de chaque axe (sous le capot du Delta, les trois blocs moteur + réducteur de l'ABB IRB 360 ; dans ses bras, le tube de carbone collé sur ses embouts). Ils tournent avec le robot : rotors, réducteurs, courroies, renvoi conique (rapports affichés ralentis pour rester lisibles), et les deux étages d'engrenages droits des blocs du Delta, à leurs rapports vrais pour que les dentures restent en prise.
 L'écran Intérieur démonte chacun des cinq robots pièce par pièce : vue éclatée, pelure, coupes, et une fiche pour chaque
-pièce (plus de 600 pour le LR Mate). Les carters sont montés comme sur les robots réels, d'après les manuels FANUC et ABB :
+pièce (plus de 800 pour le LR Mate). Les carters sont montés comme sur les robots réels, d'après les manuels FANUC et ABB :
 coques de fonderie creuses, couvercles vissés qui sortent après leurs vis, joints, bouchons, butées mécaniques, repères de
 calage, vis de fixation du robot.
 
@@ -62,18 +62,20 @@ Robot entier : répétabilité contre exactitude (ISO 9283), dynamique du bras 2
 défaut d'inversion, dérive de la pseudo-inverse sur le bras redondant. Les valeurs viennent de catalogues et d'articles relevés
 dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annoncé comme ordre de grandeur dans le labo.
 
-![Labo du réducteur harmonique : modèle 3D en coupe, onde de déformation, hystérésis et erreur cinématique](docs/images/07_labo_harmonic_drive.jpg)
+| | |
+|---|---|
+| ![Servomoteur FANUC de l'axe 1 en coupe : stator bobiné, rotor, frein, codeur et ses trois câbles](docs/images/06_servomoteur.jpg) | ![Labo du réducteur harmonique : modèle 3D en coupe, onde de déformation, hystérésis et erreur cinématique](docs/images/07_labo_harmonic_drive.jpg) |
 
 ## Réalisation
 
-- **Un fichier autonome de 37 Mo.** Le code (24 500 lignes de JavaScript, 1 400 de CSS, sans framework), three.js, les polices,
+- **Un fichier autonome de 37 Mo.** Le code (23 500 lignes de JavaScript, 1 400 de CSS, sans framework), three.js, les polices,
   les modèles des robots et l'usine photographiée sont embarqués. Le fichier fonctionne hors ligne, sur un poste de salle de
   classe.
 - **Des sources lisibles, un fichier construit.** Le code vit dans `src/`, découpé par sujet. Un script Python,
   sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
 - **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
   3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
-  239 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
+  239 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions), avec les tests Python de la chaîne 3D.
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
@@ -116,8 +118,8 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 
 - **En ligne** (GitHub Pages) : le site, avec les modèles en pleine qualité ; les organes internes ne sont chargés qu'à la
   première ouverture de l'écorché ou de l'inspecteur.
-- **Hors ligne** : `atelier_autonome.html`, un seul fichier (moins de 50 Mo, modèles allégés) qui s'ouvre en double-clic, sans
-  serveur ni connexion.
+- **Hors ligne** : `atelier_autonome.html`, un seul fichier (37 Mo, modèles allégés) qui s'ouvre en double-clic, sans
+  serveur ni connexion. Il est refait à chaque envoi, en même temps que le site.
 
 Les deux sont construites depuis les mêmes sources (`src/`) et vérifiées par les mêmes contrôles.
 
