@@ -4,22 +4,24 @@
 #                         tous les GLB de la bibliothèque), puis outils/verifier.py (reconstruit le fichier autonome et
 #                         le site, lance ?debug&test dans Chromium sur les deux : 239 tests, écart nœud outil / MGD,
 #                         erreurs console ; site : chargement à la demande des organes internes)
-#   ./check.sh <filtre>   seulement les tests Python dont le nom contient <filtre> (unittest -k), sans le navigateur
+#   ./check.sh <filtre>   seulement les tests Python dont le nom contient <filtre> (unittest -k), sans verifier.py
+#   ./check.sh --sans-navigateur   seulement les fichiers de tests Python qui n'ouvrent pas de navigateur (intégration continue)
+# PYTHON=<interpréteur> : à la place de outils/.venv (paquets de outils/requirements.txt).
 # Code de sortie : 0 si tout passe, 1 sinon.
 set -u
 cd "$(dirname "$0")" || exit 1
 
-VENV=outils/.venv/Scripts/python.exe                                # Windows
-[ -x "$VENV" ] || VENV=outils/.venv/bin/python                      # Linux
-if [ ! -x "$VENV" ]; then
+VENV=${PYTHON:-outils/.venv/Scripts/python.exe}                      # Windows
+command -v "$VENV" >/dev/null 2>&1 || VENV=outils/.venv/bin/python                      # Linux
+if ! command -v "$VENV" >/dev/null 2>&1; then
   echo "ÉCHEC : environnement outils/.venv introuvable (voir outils/requirements.txt)"
   exit 1
 fi
 if command -v py >/dev/null 2>&1; then PY312=(py -3.12); else PY312=(python3); fi
 
 echec=0
-filtre=()
-[ $# -gt 0 ] && filtre=(-k "$1")
+filtre=() sans_navigateur=
+if [ "${1:-}" = --sans-navigateur ]; then sans_navigateur=1; elif [ $# -gt 0 ]; then filtre=(-k "$1"); fi
 
 journal=$(mktemp)
 trap 'rm -f "$journal"' EXIT
@@ -41,6 +43,15 @@ etape() {
     echec=1
   fi
 }
+
+if [ -n "$sans_navigateur" ]; then
+  for f in $(find outils -path outils/.venv -prune -o -name 'test_*.py' -print | sort | xargs grep -LE 'playwright|pilote_chromium'); do
+    etape "$f" "$VENV" -B -m unittest discover -s "$(dirname "$f")" -p "$(basename "$f")"
+  done
+  echo
+  if [ $echec -eq 0 ]; then echo "check.sh : TOUT EST VERT"; else echo "check.sh : ÉCHEC"; fi
+  exit $echec
+fi
 
 # Tests Python : un dossier d'outils à la fois (chaque fichier de test ajoute son dossier au chemin d'import).
 for d in $(find outils -path outils/.venv -prune -o -name 'test_*.py' -print | xargs -n1 dirname | sort -u); do

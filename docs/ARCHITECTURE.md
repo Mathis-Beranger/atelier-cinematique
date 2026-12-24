@@ -274,10 +274,12 @@ La consigne `R.q` (calculs, courbes, tests) est distincte de la posture dessiné
   (`src/…:ligne`).
 
 L'intégration continue (`.github/workflows/publier.yml`) lance la même vérification en rendu logiciel (`--logiciel`) à chaque
-envoi, puis publie la page sur GitHub Pages.
+envoi, puis publie la page sur GitHub Pages et remplace le fichier autonome de la dernière version (celui que le README propose au
+téléchargement). À côté, elle lance les tests Python de la chaîne 3D qui n'ouvrent pas de navigateur (`check.sh --sans-navigateur`,
+une minute) ; les tests de scène demandent une carte graphique et se lancent à la main (`check.sh`).
 
 Les tests ne jugent pas l'image. Les captures (`outils/captures/`) servent à regarder le rendu : modes normal, Schéma, Écorché,
-thème sombre, inspecteur, labos.
+thème sombre, inspecteur, labos. `outils/captures/images_readme.py` refait celles du README.
 
 ## Paramètres d'URL
 

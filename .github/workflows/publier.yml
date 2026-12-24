@@ -1,5 +1,6 @@
 # Construit les deux livraisons de l'atelier depuis src/, les vérifie (MGD ↔ modèle 3D, 239 tests intégrés, console ; site : chargement
-# à la demande), publie le site sur GitHub Pages et garde le fichier autonome en artefact (atelier_autonome.html, s'ouvre en double-clic).
+# à la demande), publie le site sur GitHub Pages et remplace le fichier autonome de la dernière version (atelier_autonome.html, celui que le
+# README propose au téléchargement). À part : les tests Python de la chaîne 3D qui n'ouvrent pas de navigateur.
 name: Vérifier et publier
 
 on:
@@ -12,6 +13,21 @@ permissions:
   contents: read
 
 jobs:
+  outils:
+    name: Tests Python des outils (sans navigateur)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: outils/requirements.txt
+      - run: python -m pip install -r outils/requirements.txt
+      - run: bash check.sh --sans-navigateur
+        env:
+          PYTHON: python
+
   verifier:
     runs-on: ubuntu-latest
     steps:
@@ -52,3 +68,29 @@ jobs:
     steps:
       - id: deploiement
         uses: actions/deploy-pages@v4
+
+  # Le lien « télécharger » du README vise la dernière version : son fichier suit le site, à chaque envoi vérifié sur main.
+  fichier:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verifier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: fichier-hors-ligne
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: atelier_autonome
+      - name: Remplacer le fichier autonome de la dernière version
+        run: |
+          version=$(gh release view --json tagName --jq .tagName)
+          gh release upload "$version" atelier_autonome.html --clobber
+          printf '%s\n\n%s\n' \
+            "Fichier autonome : le télécharger puis l'ouvrir en double-clic, sans installation ni connexion." \
+            "Refait à chaque envoi, comme le site. État actuel : ${GITHUB_SHA::7}, $(date -u +%Y-%m-%d)." > notes.md
+          gh release edit "$version" --notes-file notes.md
