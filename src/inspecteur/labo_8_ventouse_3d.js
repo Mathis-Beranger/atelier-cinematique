@@ -28,7 +28,7 @@ PHYS_LABS.ventouse.m3 = {
     // Vis de fixation du corps
     l3Semis(l3Vis(0.045), V('acier_brunit', '#3A414A'), gr, [[-0.66, E + 0.21, 0.235], [0.66, E - 0.225, 0.235]]);
     // Arrivée d'air comprimé : raccord instantané (six pans, collet noir), tuyau bleu ; silencieux : manchon poreux dans une cage de plastique cannelée
-    { const hx = new THREE.Shape(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; k ? hx.lineTo(0.165 * Math.cos(a), 0.165 * Math.sin(a)) : hx.moveTo(0.165, 0); } pose(l3Extr(l3Holes(hx, [[0, 0, 0.1]]), -0.87, -0.8, 20, 1, 0.008).rotateY(Math.PI / 2), lai); }
+    { const hx = new THREE.Shape(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; k ? hx.lineTo(0.165 * Math.cos(a), 0.165 * Math.sin(a)) : hx.moveTo(0.165, 0); } pose(l3Extr(l3Holes(hx, [[0, 0, 0.1]]), -0.87, -0.8, 20, 1, 0.008).rotateY(Math.PI / 2), lai); }
     rx([[0.1, -0.985], [0.145, -0.985], [0.15, -0.97], [0.15, -0.94], [0.143, -0.93], [0.15, -0.92], [0.15, -0.87], [0.1, -0.87]], lai); rx([[0.1, -1.02], [0.125, -1.02], [0.125, -0.985], [0.1, -0.985]], noir);
     rx([[0.07, -1.75], [0.098, -1.75], [0.098, -0.8], [0.07, -0.8]], Object.assign(V('silicone', LB.out, { c: '#1D5FA6' }), { roughness: 0.36 }));
     { const P = [[0.175, 0.8]]; for (let k = 0; k < 9; k++) { const x = 0.83 + k * 0.05; P.push([0.24, x], [0.24, x + 0.028], [0.226, x + 0.032], [0.226, x + 0.046]); } P.push([0.24, 1.285], [0.232, 1.3], [0.175, 1.3]); P.splice(1, 0, [0.24, 0.8]); rx(P, noir, 56, 0.003); }
@@ -64,12 +64,12 @@ PHYS_LABS.ventouse.m3 = {
     const y0 = hp + 0.36 * sq, y1 = E - 0.3; G.hose.position.y = G.nip.position.y = y0; G.hose.scale.y = y1 - y0;
     const held = K.held, py = held ? gy : S.st === 'chute' && v ? S.zf * 1.1 : 0, ppx = held ? gx : S.st === 'chute' && !v ? (S.zf - 0.5) * 1.5 : 0;
     G.piece.scale.set(wp, hp, 0.9); G.piece.position.set(px + ppx, py + hp / 2, 0);
-    // Air comprimé : vitesse selon la pression ; il se resserre dans la buse puis s'élargit dans le diffuseur
-    const air = !!S.show.air, on = S.vac === 'on' && S.ps > 0.05, half = x => x < -0.45 ? 0.07 : x < -0.25 ? 0.07 - 0.055 * (x + 0.45) / 0.2 : x < 0.2 ? 0.035 : 0.035 + 0.08 * (x - 0.2) / 0.6;
+    // Air comprimé : vitesse selon la pression ; il se resserre dans la buse (billes plus petites, elles passent le col) puis s'élargit dans le diffuseur
+    const air = !!S.show.air, on = S.vac === 'on' && S.ps > 0.05, half = x => x < -0.45 ? 0.07 : x < -0.25 ? 0.07 - 0.068 * (x + 0.45) / 0.2 : x < -0.05 ? 0.002 + 0.033 * (x + 0.25) / 0.2 : x < 0.2 ? 0.035 : 0.035 + 0.08 * (x - 0.2) / 0.6;
     G.airA.visible = air && on;
     if (G.airA.visible && (dt > 0 || !G._aInit)) {
       G._aInit = true; G.fa = (G.fa + dt * (0.25 + 0.12 * S.ps)) % 1;
-      for (let i = 0; i < G.NA; i++) { const s = (i / G.NA + G.fa) % 1, x = -1.7 + 3.0 * s; P.set(x, E + G.rnd[i] * half(x), -0.02 + 0.03 * G.rnd[i + 30]); Sc.setScalar(1); M4.compose(P, Q.identity(), Sc); G.airA.setMatrixAt(i, M4); }
+      for (let i = 0; i < G.NA; i++) { const s = (i / G.NA + G.fa) % 1, x = -1.7 + 3.0 * s; P.set(x, E + G.rnd[i] * half(x), -0.02 + 0.03 * G.rnd[i + 30]); Sc.setScalar(x > -0.4 && x < 0 ? 0.75 : 1); M4.compose(P, Q.identity(), Sc); G.airA.setMatrixAt(i, M4); }
       G.airA.instanceMatrix.needsUpdate = true;
     }
     const q = on ? clamp((S.Qs || 0) / Math.max(vtQ0(S.ps), 1e-6), 0, 1) : 0; G.airB.visible = air && q > 0.02;
@@ -81,8 +81,8 @@ PHYS_LABS.ventouse.m3 = {
         P.set(x, y, 0.0); Sc.setScalar(0.9); M4.compose(P, Q.identity(), Sc); G.airB.setMatrixAt(i, M4); }
       G.airB.instanceMatrix.needsUpdate = true;
     }
-    // Forces, à la même échelle
-    const f = S.show.f, ref = Math.max(S.F || 0, S.need || 0, 15), LT = 0.95 * (S.F || 0) / ref, LN = 0.95 * (S.need || 0) / ref, X = px + ppx, Y = py + hp;
+    // Forces, à la même échelle : celle où la flèche rouge s'arrête au-dessus de la table (sinon sa pointe y disparaît)
+    const f = S.show.f, need = S.need || 0, k = Math.min(0.95 / Math.max(S.F || 0, need, 15), (hp - 0.04) / Math.max(need, 1)), LT = k * (S.F || 0), LN = k * need, X = px + ppx, Y = py + hp;
     if (f && held && LT > 0.03) l3Aim(G.fT, X + wp / 2 + 0.12, Y, 0, X + wp / 2 + 0.12, Y + LT, 0); else G.fT.visible = false;
     if (f && LN > 0.03 && S.st !== 'pose') { const sx = !v && mv ? -Math.sign(S.acc || 0) * 0.35 : 0; l3Aim(G.fN, X + wp / 2 + 0.3, Y, 0, X + wp / 2 + 0.3 + sx * LN, Y - LN * (sx ? 0.94 : 1), 0); } else G.fN.visible = false;
   },
