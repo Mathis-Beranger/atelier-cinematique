@@ -138,7 +138,7 @@ plus jeu perdu. `RV = { Np: 40, e: 1.3, Zs: 34, Zp: 30, N: 36.3, K: 49, lm: 0.5,
 | « Un harmonique de même couple se tordrait environ sept fois plus » ; courbe T / 7,3 (`:86`, `:105`) | Harmoniques de couple nominal comparable (137 N·m) : CSF-32 (rapports 80 et plus) K1 · K2 · K3 = 19,5 · 32 · 35 N·m/′ ; CSF-40-50 : 29 · 41 · 52 N·m/′ [HD tableaux 42-43, converti]. Le RV-20E : 49. Écart réel : **1 à 2,5 fois**, pas 7. 7,3 N·m/′ est la raideur d’un taille 25. | faux | Courbe de comparaison : `T1 = 29, T2 = 108, K = [19.5, 32, 34.9]` (CSF-32-100) plus ± 0,5′ d’hystérésis. Texte : « environ deux fois plus aux petits couples ». Le vrai avantage du RV est ailleurs : roulements principaux intégrés (372 N·m/′ en basculement contre 157 pour le roulement croisé d’un CSF-32 [HD tableau 30]), 5 fois le nominal en choc, et des tailles jusqu’à plusieurs milliers de N·m. |
 | « La moitié des broches chargées », F_i proportionnelle au bras de levier (`:4`, `:104`) | Hypothèse classique des corps rigides sans jeu (Malhotra & Parameswaran 1983 ; Blanche & Yang 1989 [nv]). Nabtesco : « almost half of the cams of each disk are in constant contact » [NAB-P]. Avec les retouches de profil réelles, moins de broches portent : le labo le dit (`:106`). | juste | — |
 | « Les forces radiales des deux disques s’annulent, le réducteur ne vibre pas » (`:98`) | Deux disques à 180° annulent la résultante mais laissent un **couple de basculement** (les disques ne sont pas dans le même plan) [déduit] ; c’est pourquoi certains cycloïdaux ont trois disques à 120° [nv]. | acceptable | « … s’annulent presque : il reste un petit couple de basculement, repris par les roulements. » |
-| « Le RV est lourd. Au poignet … des harmoniques » (`:109`) | RV-20E : 4,7 kg [NAB] ; jeu de composants CSF-32 : 0,89 kg [HD tableau 8] | juste | Donner ces deux masses. |
+| « Le RV est lourd. Au poignet … des harmoniques » (`:109`) | RV-20E complet, roulement compris : 4,7 kg [NAB] ; unité complète CSF-32-2UH : 3,2 kg ; ses trois pièces nues : 0,89 kg [HD-M] | juste | Comparer deux ensembles complets : 4,7 et 3,2 kg, soit 1,5 fois (§ 1.12, n° 7). |
 | « C’est le réducteur des axes qui portent : base, épaule, coude des robots 6 axes » (`:107`) | Vrai des robots moyens et gros. **Faux pour le LR Mate 200iD** de l’atelier (graisse Harmonic 4B No.2 sur J1 à J6 [FANUC-MAN]). | faux (dans ce contexte) | « … des robots 6 axes de 10 kg de charge et plus. Les petits robots, comme le LR Mate 200iD, ont six réducteurs harmoniques. » L’écorché du 6 axes est déjà en harmoniques : rien à changer en 3D. |
 | η ≈ 85 % (`:6`, `:110`) | Ordre de grandeur des courbes Nabtesco [nv : graphes non relus] | acceptable | — |
 | « Graisse à renouveler tous les 3 à 4 ans », teneur en fer (`:111`) | Pratique de maintenance Nabtesco (seuil de fer dans la graisse) [nv] | acceptable | — |
@@ -187,7 +187,7 @@ loi de degré 5. `VB = { d: 0.02075, belt: 2.5, Kt: 0.2, m0: 0.4 }`, pas par dé
 | Tige de 20 mm, pas de 16 mm (`:5-6`, `:93`) | THK BNS : **1616** (Ø 16, pas 16, d_p 16,65 mm, C_a 3,9 kN, 4 200 tr/min), **2020** (Ø 20, pas 20, d_p 20,75 mm, C_a 6,1 kN, 3 370 tr/min), 2525… : le pas vaut le diamètre. Tiges **creuses** (Ø intérieur 11 et 14 mm). Version compacte BNS-V : 5 000 et 4 810 tr/min [THK] | corrigé (2026-12-09) | Pris : **BNS 2020** (tige Ø 20, pas 20, `d: 0.02075`), la vis du modèle (`ECO.pas` 20, `labo_5_vis.js`, fiches). La réduction de l'axe 3 (16 → 40) reste à reprendre (ligne suivante). |
 | Poulies 16 → 40 dents (× 2,5) sur les deux axes (`:2`, `:6`, `:92`) | SR-3iA : J3 à **1 800 mm/s**, J4 à **3 000 °/s** [FANUC-SR]. Avec un pas de 16 mm, 1 800 mm/s demande 6 750 tr/min à l’écrou, et 16 900 tr/min au moteur avec une réduction de 2,5 : impossible [déduit]. | faux (pour un SR-3iA) | Réduction de l’axe 3 proche de 1 (par exemple 24 → 30 dents) et pas d’au moins 20 mm [déduit, hypothèse] ; l’axe 4, lui, est réduit d’environ 12 (500 tr/min à la tige pour 6 000 au moteur) : courroie à deux étages ou petit réducteur [hypothèse]. Voir § 4.2. |
 | μ ≈ 0,005 pour des billes ; « de 0,1 à 0,2 pour acier sur bronze » ; rendement > 90 % (`:25`, `:96`) | Ordres de grandeur des catalogues de vis à billes (μ de 0,003 à 0,01) [nv] | juste | — |
-| « Le moteur 3 consomme même à l’arrêt : il porte le poids » ; « il faut un frein sur le moteur 3 » (`:91`, `:96`) | Vis réversible : exact | juste | — |
+| « Le moteur 3 consomme même à l’arrêt : il porte le poids » ; « il faut un frein sur le moteur 3 » (`:91`, `:96`) | Vis réversible : exact. Le moteur 4 consomme alors autant, en sens inverse : la cannelure retient tout le couple de l’écrou [déduit] | juste | § 1.12, n° 5 |
 | « Cycle type 25 / 300 / 25 mm en moins d’une demi-seconde » (`:101`) | Cycle normalisé 25 / 305 / 25 mm ; IRB 360-1/1130 : 0,30 s à 0,1 kg, 0,36 s à 1 kg [ABB-360] ; valeur du SR-3iA non relue | acceptable | Écrire « 25 / 305 / 25 mm » comme dans la leçon du Delta. |
 | « Le courant du moteur 3 est une mesure de l’effort d’insertion » (`:102`) | SR-3iA : force de poussée 150 N [FANUC-SR] ; à l’écrou, F·p/2π = 0,38 N·m pour un pas de 16 mm [déduit] | juste | Ajouter ces deux chiffres. |
 
@@ -234,9 +234,9 @@ isotherme d’un volume, F = Δp·A, cas de charge vertical et horizontal. `VT =
 | Lever : m·(g + a) ; déplacer de côté : m·(g + a/μ) (`:4`, `:8`, `:95`) | Schmalz, cas I : F = m·(g + a)·S ; cas II : F = m·(g + a/μ)·S [SCH] | juste | — |
 | Absent : ventouse verticale | Schmalz, cas III : F = (m/μ)·(g + a)·S [SCH] | manque | Ajouter le mode « ventouse sur le côté » (cas III) : c’est le plus exigeant. |
 | μ = 0,5 « bien moins sur une pièce huileuse » (`:6`, `:95`) | 0,5 : bois, métal, verre, pierre ; 0,6 : surfaces rugueuses ; 0,2 à 0,3 : surfaces mouillées ; 0,1 à 0,3 : surfaces huilées [SCH] | juste | Proposer ces quatre valeurs en préréglages. |
-| « Au moins 1,5 pour une pièce lisse et sèche, 2 si elle est poreuse ou grasse, jusqu’à 4 quand la ventouse travaille à la verticale » (`:5`, `:96`) | Schmalz : S ≥ 1,5 (pièce lisse et étanche) ; S ≥ 2 (pièce critique, hétérogène, poreuse, rugueuse ou huilée) ; 2,5 et plus pour un pivotement [SCH]. Le « 4 » (et 8 à la verticale) vient bien de SMC : t ≥ 4 en levage horizontal, t ≥ 8 en levage vertical, dans W = P·S·0,1/t [SMC-ZP] p. 13-11-70 (relu le 2026-12-07). | acceptable | « 1,5 au minimum (pièce lisse et étanche), 2 et plus (poreuse, rugueuse, huilée), 2,5 et plus si la pièce est retournée. » |
+| « Au moins 1,5 pour une pièce lisse et sèche, 2 si elle est poreuse ou grasse, jusqu’à 4 quand la ventouse travaille à la verticale » (`:5`, `:96`) | Schmalz : S ≥ 1,5 (pièce lisse et étanche) ; S ≥ 2 (pièce critique, hétérogène, poreuse, rugueuse ou huilée) ; 2,5 et plus pour un pivotement [SCH]. Le « 4 » (et 8 à la verticale) vient bien de SMC : t ≥ 4 en levage horizontal, t ≥ 8 en levage vertical, dans W = P·S·0,1/t [SMC-ZP] p. 13-11-70 (relu le 2026-12-07 et le 2026-12-24) : le « 4 » est donc celui de l’horizontale. | faux (« 4 » à la verticale), corrigé le 2026-12-24 : § 1.12, n° 8 | « 1,5 au minimum (pièce lisse et étanche), 2 et plus (poreuse, rugueuse, huilée), 2,5 et plus si la pièce est retournée. » |
 | Vide maximal ≈ 88 kPa à 4,5 bar, plafonnement au-delà (`:7`, `:93`) | SMC ZH07 (buse de 0,7 mm) : − 88 kPa, 12 L/min aspirés ; variante grand débit : − 48 kPa, 20 L/min ; **air consommé 23 L/min** à 0,45 MPa [SMC-ZH] p. 239 (catalogue relu le 2026-12-07 ; le labo prend 16,5 L/min aspirés et 27,5 L/min consommés). ABB IRB 360 : alimentation 7 bar maxi, **vide maxi 0,75 bar** [ABB-360] | juste | — |
-| Débit aspiré 16,5 L/min, consommation 27,5 L/min à 4,5 bar (`:7`) | 12 L/min aspirés [SMC] ; consommation non relue | acceptable | `vtQ0` : 0,2 L/s au lieu de 0,275. |
+| Débit aspiré 16,5 L/min, consommation 27,5 L/min à 4,5 bar (`:7`) | 12 L/min aspirés [SMC] ; consommation non relue. Le débit aspiré ne croît pas avec la pression : il plafonne dès 2 à 3 bar [SMC-ZH] p. 240 | corrigé le 2026-12-24 | `vtQ0` : 0,2 L/s, plafonné (§ 1.12, n° 3). |
 | F = Δp · A avec le diamètre nominal (`:8`, `:94`) | Sous vide, la lèvre se rétracte : le diamètre utile est plus petit que le nominal, et les catalogues donnent une force inférieure à Δp·A [nv] | acceptable | Appliquer un coefficient de 0,6 à 0,9 sur la surface, ou le dire. |
 | Tenue calculée au vide maximal (≈ 88 kPa) | Le dimensionnement se fait d’habitude à un vide de travail d’environ 60 kPa (pièces étanches) et 20 à 40 kPa (pièces poreuses) : au-delà, le temps et l’air consommé montent vite pour peu de force [nv] | acceptable | Afficher le vide de travail conseillé (trait à 60 kPa) et le temps pour l’atteindre. |
 | « Un Delta accélère à plus de 10 g » (`:101`) | Non écrit dans la fiche ABB. Cohérent : 0,30 s pour l’aller-retour 25 / 305 / 25 mm impose au moins 6 g avec un profil triangulaire, si ce temps couvre bien l’aller et le retour [ABB-360, déduit] | acceptable | « … de l’ordre de 10 g (0,30 s pour le cycle 25 / 305 / 25 d’un IRB 360). » |
@@ -269,7 +269,7 @@ Chaque point a été recalculé avant correction. Un test intégré garde chaque
 | 2 | Vis | couple de l’écrou de cannelure de signe faux | équilibre de la tige : l’écrou de vis lui transmet T_r, la cannelure doit rendre −T_r. En rotation pure à vitesse constante, la puissance totale est alors nulle | T_c = −T_r + J·q̈₄ ; moteur 4 : −0,15 A au lieu de +0,15 A |
 | 3 | Ellipses | « couples pour tenir la force appliquée » = Jᵀ·F | travaux virtuels : τ = Jᵀ·F fait exercer F par la pointe ; pour résister à F_ext, τ = −Jᵀ·F_ext [MR, § 5.2] | convention unique, écrite à l’écran : la flèche est la **poussée du robot** |
 | 4 | Capteur de couple | vitesse admissible donnée pour le visage | contact non permis avec le visage, le crâne, le front [ISO15066] | « contact interdit », aucune vitesse |
-| 5 | Frottement | « 150 % : trop compensé » | avec τ_s = 1,45·τ_c, 150 % tombe sur le décollement : 4 µm d’écart contre 26 avec la valeur exacte | l’excès est montré à 200 % : 31 µm, bosses de signe opposé aux quatre inversions |
+| 5 | Frottement | « 150 % : trop compensé » | avec τ_s = 1,45·τ_c, 150 % tombe sur le décollement : 4 µm d’écart contre 26 avec la valeur exacte | l’excès est montré à 200 % : 37 µm (31 affichés jusqu’au 2026-12-24 : § 1.12, n° 11), bosses de signe opposé aux quatre inversions |
 | 6 | Pince par forme | l’épaulement retenait dans les deux sens | il ne pousse que vers le haut : tenue si a ≤ g + μ·F / m au freinage en haut | 13,8 m/s² pour l’essai (4 kg, μ = 0,05) ; au-delà, la pièce se soulève |
 | 7, 8 | Codeur | sens de A et B inversé ; cellules et courbes décalées de 45° | lumière en a : cos N·(a − θ) ; A en π/2 − p/8, B en π/2 + p/8 | φ = N·(θ − π/2) + π/4 : A devant B dans le sens + ; cellules et courbes identiques |
 | 9, 10, 11, 20 | Asservissement | alerte jamais montrée ; maximum sur 0,6 s ; « bien réglé » à 30 Hz au-dessus de l’antirésonance ; charge à 400 mm | racines du polynôme caractéristique (degré 6) de la boucle fermée | amortissement calculé et affiché, alerte sous 0,15 ; maximum sur 1,6 s ; départ : 16 Hz, Kp 25, K = 30 kN·m/rad (CSF-25 [HD]), antirésonance 33 Hz ; charge à 500 mm |
@@ -285,6 +285,25 @@ Chaque point a été recalculé avant correction. Un test intégré garde chaque
 
 Point douteux tranché : la perte par hystérésis d’un catalogue est la **largeur totale** de la boucle (§ 1.2). Le labo du capteur de couple l’appliquait des deux
 côtés ; 1′ y vaut maintenant ± 0,5′, soit ± 2,3 N·m.
+
+### 1.12 Contrôle du physicien, 2026-12-24 : corrections
+
+Chaque constat a été recalculé à part (Python) et sa source relue avant correction. Un test intégré garde chaque changement de comportement (`src/inspecteur/labos.js`).
+
+| N° | Labo | Erreur | Démonstration et source | Correction |
+|---|---|---|---|---|
+| 1 | Dynamique du 2R | PUMA 560 : « presque neuf fois plus » | 0,539 kg·m² est l’inertie du segment 2 autour de son **propre centre de gravité** ([ARMSTRONG] p. 514). Vu de l’axe 2, le bras compte pour 6,79 − 4,71 ± 0,744, soit 1,3 à 2,8 kg·m² (tableau A4, p. 517) ; Huygens donne le même milieu : 0,539 + 17,4 × 0,068² + 0,212 + 6,04 × (0,4318² + 0,143²) = 2,08. Axe 1 : moteur 1,14, bras 1,4 à 3,9 | rapport 1,7 à 3,5 sur l’axe 2 ; l’inverse sur l’axe 1, dont l’inertie totale va de 2,57 à 4,99 |
+| 2 | Frein | l’arrêt d’urgence ne montrait que le bras qui **monte** | Q = J·n²/182,4 × M_N / (M_N ± M_L), le signe − pour une charge freinée en descente [MAYR-SEC] p. 4. À 3 000 tr/min, 1 N·m : 4,2 J et 0,9 tour en montée ; 25,3 J et 2,45 tours en descente (serrage à 3 640 tr/min) | deux essais, « Arrêt d’urgence en montée » et « en descente », vitesse voulue de − 3 000 à 3 000 tr/min, bilan écrit à l’arrêt |
+| 3 | Ventouse | plus ça fuyait, plus la prise était rapide ; 6 bar : 21 % plus rapide que 4,5 | le seuil de départ dépendait de la fuite. Seuil fixe : 152 ms sans fuite, 184 à 4 %, 247 à 8 %, 320 à 10 %, jamais dès 12 %. Débit aspiré d’un ZH07-S : 7,5 L/min à 1 bar, 10,5 à 2, 11,4 à 3, 10,8 à 6 [SMC-ZH] p. 240 | vacuostat à 60 kPa (bas de la plage des surfaces étanches, 60 à 80 kPa ; carton : 20 à 40 [SCH-V]) ; `vtQ0` plafonné à 12 L/min ; essai « Ventouse plus grande » à 12 m/s² au lieu de 20 (sinon le robot partirait avant le vide nécessaire) |
+| 4 | Asservissement | « le codeur n’en voit presque rien », quelle que soit la vibration | rapport des transferts moteur et charge : 1 − (f / f_a)² [ARAAKE] éq. (5) à (8). 12 % (vitesse trop nerveuse), 67 % (Kp trop fort), 54 % (réducteur souple) ; vecteurs propres : 14, 68 et 56 %. Avec un réducteur rigide, Kp = 190 oscille encore (amortissement 0,20 à 21 Hz) | la note écrit la part vue, et la cause : le ressort, ou Kp |
+| 5 | Vis | « le moteur 4 consomme un peu » | équilibre de la tige à l’arrêt : ± 0,152 A sur les deux moteurs | textes |
+| 6 | Répétabilité | « le jeu ne se voit que si tu arrives des deux côtés » | du même côté, 3′ de jeu portent AP de 1 à 174 µm (aucune autre erreur), RP reste à 18 µm. L’arrivée du même côté réduit l’effet du jeu sur la **répétabilité** [NUBIOLA] p. 1 | « déplace » du même côté, « dédouble » des deux |
+| 7 | RV | 4,7 kg contre « moins d’un kilo » | unité complète contre pièces nues | 4,7 contre 3,2 kg (0,9 sans carter ni roulement) |
+| 8 | Ventouse | coefficient « jusqu’à 4 à la verticale » | SMC : 4 à plat, 8 à la verticale, « basically avoid this use » [SMC-ZP] p. 13-11-70 et 71. Schmalz : F = (m/μ)·(g + a)·S, S déjà après μ [SCH] | les deux façons de compter, nommées |
+| 9 | Variateur | au plafond, « ce que voit le moteur » était la tension **demandée** ; rôle des diodes oublié | moyenne des créneaux : 165 V reçus pour 171 demandés (5 500 tr/min, 8 A), 181 pour 228 (6 000 tr/min, 12 A). Courant de sens contraire : la diode conduit [ONSEMI] fig. 5, p. 75 | la courbe est la moyenne reçue, la tension demandée est en pointillé ; une phrase sur la diode |
+| 10 | Répétabilité | « 8 à 15 mm » attribués à la cellule | « between a virtual robot and a real robot », par les tolérances mécaniques et la flexion du robot [ABB-AA] p. 2 | « sans étalonnage du robot » |
+| 11 | Frottement | le plus grand écart ratait la pointe (un point par degré) | trop compensé : 31 µm affichés, 37 sur la courbe | maximum de chaque degré |
+| 12 à 17 | Ventouse, 2R, frein, moteur, rouleaux croisés | « une centaine de watts » ; labo vertical ouvert depuis une leçon à plat ; arbre à 46 000 tr/min ; force « sur les encoches » ; « garder toute la précision » ; « déflux » | 0,15 à 0,24 kW par CFM à 7 bar [ACEEE] p. 2, soit 146 à 233 W ; 7 et plus : « better service life and other aspects of dynamic performance » [THK-C] p. A18-10 | textes ; le labo s’ouvre à plat depuis sa leçon ; l’essai s’arrête à 6 000 tr/min |
 
 ## 2. Audit des fiches de l’inspecteur et des leçons
 
@@ -1004,8 +1023,8 @@ mélange sort par un silencieux. La pièce est tenue par la différence de press
 
 **Correction (2026-12-07).** Le « 4 » et le « 8 » attribués à SMC sont **confirmés dans le catalogue** : ce sont des
 coefficients sur la force théorique (ils englobent frottement et dynamique), à ne pas mélanger avec les S de Schmalz, qui
-s’appliquent après μ. Le labo 8 (`labo_8_ventouse.js`, `vtQ0` = 0,275 L/s, soit 16,5 L/min aspirés et 27,5 L/min consommés)
-s’écarte du ZH07 : 12 L/min aspirés et 23 L/min consommés à 0,45 MPa. Schmalz SBP et Piab : fiches non cherchées.
+s’appliquent après μ. Le labo 8 (`labo_8_ventouse.js`) aspire 12 L/min comme le ZH07 depuis le 2026-12-24 (`vtQ0`, 16,5 avant), mais consomme 27,5 L/min
+au lieu de 23 à 0,45 MPa. Schmalz SBP et Piab : fiches non cherchées.
 | ABB IRB 360, vide intégré | alimentation maxi · vide maxi | 7 bar · 0,75 bar | [ABB-360] |
 
 **Défauts réels.** Fuites (pièces poreuses, lèvre abîmée) ; temps d’établissement du vide (volume des tuyaux) ; consommation
@@ -1022,7 +1041,7 @@ optimale 4,5 bar, vide maximal 85 %).
 | Débit aspiré maximal (L/min) | 8 | 16 | 37,7 | 71 | 127 | 215 |
 | Air consommé (L/min) | 13,5 | 22 | 48 | 105 | 197 | 311 |
 
-Source : [SCHMALZ-SBP]. Remarque pour l’audit du labo 8 : `vtQ0` ≈ 16 L/min aspirés correspond exactement à un Schmalz
+Source : [SCHMALZ-SBP]. Remarque pour l’audit du labo 8 : `vtQ0` ≈ 16 L/min aspirés (jusqu’au 2026-12-24 ; 12 depuis) correspondait exactement à un Schmalz
 SBP 07 (tuyère de 0,7 mm : 16 L/min aspirés, 22 L/min consommés, vide de 85 %), et non à un SMC ZH07 (12 L/min) ; `vtQc` =
 27,5 L/min ne correspond ni à l’un (22) ni à l’autre (23).
 
@@ -1305,7 +1324,9 @@ Khalil & Dombre refuse les accès automatiques, encore le 2026-12-08) [nv].
 
 **Paramètres d’inertie de robots réels, relus le 2026-12-08** (détail au § 9.7) : PUMA 560 mesuré pièce par pièce
 [ARMSTRONG] et UR5e publié par le fabricant [UR-DH]. Sur le PUMA 560, l’inertie des moteurs ramenée à l’axe 2
-(4,71 kg·m²) vaut environ neuf fois l’inertie propre du bras (0,539 kg·m²) : c’est la mesure qui justifie le curseur
+(4,71 kg·m²) vaut 1,7 à 3,5 fois celle du bras vu du même axe (1,3 à 2,8 kg·m² selon la posture ; tableau A4) ; sur l’axe 1,
+c’est l’inverse (1,14 contre 1,4 à 3,9). Ne pas comparer à 0,539 kg·m², l’inertie du segment 2 autour de son centre de
+gravité (correction du 2026-12-24). C’est la mesure qui justifie le curseur
 « rapport de réduction » de la manip ci-dessous.
 
 **Manip.** Sur le 2R : pendant un MoveJ, tracer τ1 et τ2 décomposés en trois couleurs (inertie, centrifuge et Coriolis,
@@ -1474,8 +1495,9 @@ millimètre en exactitude avant étalonnage : **relu**, tableau ci-dessous.
 | FANUC LR Mate 200iC | RP mesurée | ± 0,009 à ± 0,016 mm | [KURIC] tableau 1 |
 
 Deux ordres de grandeur à ne pas confondre [déduit] : « ≈ 1 mm » est l’erreur du **robot seul** dans son repère de base
-(Nubiola) ; « 8 à 15 mm » est l’écart entre une cellule simulée et la cellule réelle (ABB), qui ajoute la pose du robot, de
-l’outil et des pièces.
+(Nubiola), mesurée sur un petit robot ; « 8 à 15 mm » est l’écart typique entre un robot simulé et le vrai (ABB), dû à ses tolérances
+mécaniques et à la flexion de sa structure, dans une brochure qui couvre toute une gamme (correction du 2026-12-24 : ce n’est pas
+la pose du robot, de l’outil ou des pièces dans la cellule).
 
 **Étalonnage.** On mesure des poses (laser de poursuite), on écrit Δx = J_π(q)·Δπ où π regroupe les paramètres géométriques,
 et on résout au sens des moindres carrés sur de nombreuses postures. Pour deux axes presque parallèles, les paramètres de
@@ -1620,7 +1642,7 @@ dans le noyau (rappel vers une posture de référence) : la dérive disparaît. 
 | 8 | `src/inspecteur/labo_5_vis.js:6`, `:25`, `fiches.js:67-68`, `:116`, `:120` | Ø 20 au pas de 16 n’existe pas (pas = diamètre) ; la réduction × 2,5 est incompatible avec 1 800 mm/s. Prendre BNS 1616 (d_p 16,65 mm) et une courroie proche de 1 : 1 sur l’axe 3. | § 1.6 |
 | 9 | `labo_2_rv.js:97`, `fiches.js:219`, `:222`, `meca.js:131` | 1/39 ou 1/40 de tour : dire le repère, une seule formulation. | § 1.3 |
 | 10 | `fiches.js:18` | Graisse : appoint de 2 à 3 ml par axe (Harmonic 4B No.2), pas un renouvellement. | § 2.1 |
-| 11 | `src/inspecteur/labo_8_ventouse.js:96` | Coefficients Schmalz : 1,5 · 2 · 2,5 (pivotement) ; ajouter le cas III (ventouse verticale). Débit `vtQ0` : 12 L/min. | § 1.9 |
+| 11 | `src/inspecteur/labo_8_ventouse.js:96` | Coefficients Schmalz : 1,5 · 2 · 2,5 (pivotement) ; ajouter le cas III (ventouse verticale). Débit `vtQ0` : 12 L/min. Fait le 2026-12-24 (texte et débit ; pas de mode vertical). | § 1.9, § 1.12 |
 | 12 | `src/inspecteur/labo_3_frein.js:114` | Reformuler l’exigence de la norme ; citer ISO 13855 ; ajouter les arrêts réels du LR Mate (0,28 à 0,35 s, 43 à 82°) et les 500 arrêts d’urgence d’un frein réel. | § 1.4 |
 | 13 | `src/inspecteur/labo_6_variateur.js:101` | STO ne freine pas : arrêt de catégorie 1 (freinage commandé, puis coupure). | § 1.7 |
 | 14 | `labo_1_hd.js:5` (`h`), `:92` | Hystérésis : 1′ (rapport 50) ou 3′ (rapport 30), pas 2′. | § 1.2 |
@@ -1848,7 +1870,7 @@ servi par un tiers, l’URL du fabricant étant introuvable ou morte) :
 | [GATES-M] | Gates Mectrol, *Belt Sizing Guide* (10/06) | https://gates.com/content/dam/documents-library/installation-guides/BeltSizingGuide.pdf | PDF, p. 5-7 (remplace l’extrait [GATES]) | T_mou = 0,1 à 0,3·T_e, tension de pose, raideur d’un positionneur ; le tableau des raideurs spécifiques c_sp n’est pas dans ce PDF |
 | [THK-C] | THK, catalogue général 510E, *Cross-Roller Ring* | https://cdn.shopify.com/s/files/1/1148/4670/files/Cross_Roller_Ring_-_Catalog.pdf (copie d’un distributeur ; tech.thk.com répond 404 sur ces pages) | PDF, p. A18-3 à A18-22 | Formules de durée de vie et de charge équivalente, sécurités, faux-rond, couples de démarrage, dimensions et charges RU et RB, diagramme de rigidité |
 | [KHK] | KHK (Kohara Gear Industry), *Gear Technical Reference* | https://khkgears.us/media/izojpong/gear_guide1.pdf | PDF, p. 3 et 56-57 | Rendement des engrenages coniques, relations et exemples de jeu |
-| [SMC-ZH] | SMC, catalogue *Vacuum Ejector ZH* | https://content2.smcetech.com/pdf/ZH.pdf | PDF, p. 239 | Vide, débit aspiré, air consommé des ZH05 à ZH20 |
+| [SMC-ZH] | SMC, catalogue *Vacuum Ejector ZH* | https://content2.smcetech.com/pdf/ZH.pdf | PDF, p. 239 et 240 (courbes, 2026-12-24) | Vide, débit aspiré, air consommé des ZH05 à ZH20, selon la pression |
 | [SMC-ZP] | SMC, catalogue *Vacuum Pad ZP* | https://content2.smcetech.com/pdf/ZP.pdf | PDF, p. 13-11-70 et 71 | W = P·S·0,1/t ; t ≥ 4 et t ≥ 8 |
 | [SMC-MHZ] | SMC, catalogue *Parallel Type Air Gripper MHZ* | https://content2.smcetech.com/pdf/MHZ.pdf | PDF, p. 386 | Force de serrage 10 à 20 fois le poids, marge a = 4 |
 | [ROB-M] | Robotiq, *2F-85 & 2F-140 Instruction Manual* (2021-06-23) | https://blog.robotiq.com/hubfs/support-files/2F-85_2F-140_General_PDF_20210623.pdf | PDF, § 5.2, p. 78-80 (remplace l’extrait [ROB]) | Tableau 5-1, formule W = 2·F·μ/S_f, charges |
@@ -1896,6 +1918,12 @@ reconnaissance de caractères puis contrôlé sur l’image des pages citées) :
 | [KUKA-IIWA] | KUKA, brochure *LBR iiwa* (3 pages) | https://howtorobot.com/sites/default/files/2023-03/KUKA_LBR_iiwa_brochure_EN.pdf (copie d’un site tiers ; le centre de téléchargement de kuka.com ne sert pas le PDF directement) | PDF, p. 2 | Capteurs de couple dans les 7 axes, ± 2 % du couple maximal, charge, rayon, répétabilité, masse |
 | [FRANKA] | Franka Emika, fiche technique *Panda* (mai 2018, 3 pages) | https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf (copie d’un distributeur) | PDF, p. 1 | Capteurs de couple, charge, rayon, répétabilité, vitesses, main |
 | [FRANKA-F] | Franka Emika et NVIDIA, *Franka Emika AI platform main specifications* (atelier ICRA 2019) | https://www.ce.cit.tum.de/fileadmin/w00cgn/rsi/Files/ICRA19_workshop/fact_sheet_franka_emika.pdf (hébergé par l’Université technique de Munich) | PDF, 1 page | Capteurs par articulation, signaux et modèle fournis à 1 kHz |
+| [SCH-V] | Schmalz, page *Energy required for vacuum generation* | https://www.schmalz.com/en/support/know-how/vacuum-knowledge/basic-knowledge/energy-required-for-vacuum-generation | Page (2026-12-24) | Vide de travail : 60 à 80 kPa (surfaces étanches), 20 à 40 kPa (carton, aggloméré) |
+| [HD-M] | Harmonic Drive, catalogue *CSF/CSG*, tableaux de masses | https://www.slideshare.net/Electromate/harmonic-csf-csgcatalog | Page, texte du catalogue (2026-12-24) | CSF-32-2UH : 3,2 kg ; jeu de composants CSF-32 : 0,89 kg |
+| [MAYR-SEC] | Mayr, catalogue *ROBA-secustop*, P.8020.V02.EN | https://hvhindustrial.com/pdfs/Mayr-ROBA-secustop.pdf | PDF, p. 4 (2026-12-24) | Travail de friction d’un freinage, signe de la charge en descente |
+| [ARAAKE] | K. Araake, S. Sakaino, T. Tsuji, *Design of Resonance Ratio Control with Relative Position Information for Two-inertia System* | https://ar5iv.labs.arxiv.org/html/1909.08813 | Page, § II (2026-12-24) | Transferts moteur et charge, résonance et antirésonance |
+| [ONSEMI] | ON Semiconductor, note AND9088/D, recueil HBD871/D | https://www.onsemi.com/pub/collateral/hbd871-d.pdf | PDF, p. 75 (2026-12-24) | Transistor ou diode selon le sens du courant |
+| [ACEEE] | M. D’Antonio et al., *Compressed Air Load Reduction Approaches and Innovations*, ACEEE 2001 | https://www.aceee.org/files/proceedings/2001/data/papers/SS01_Panel2_Paper28.pdf | PDF, p. 2 (2026-12-24) | 0,15 à 0,24 kW par CFM d’air comprimé |
 | [SCHMALZ-SBP] | Schmalz, page *Basic ejectors SBP* | https://www.schmalz.com/en-us/products/automation-743270/vacuum-generators-307617/pneumatic-vacuum-generators-739752/basic-ejectors-307659/basic-ejectors-sbp-307660 | Page (six références) | Tuyère, vide maximal, débit aspiré, air consommé à 4,5 bar |
 | [SCHUNK-EGP] | Schunk, page produit *EGP 40-N-N-B* (réf. 310940) | https://schunk.com/us/en/gripping-systems/parallel-gripper/egp/egp-40-n-n-b/p/000000000000310940 | Page, tableau technique | Course, forces, temps, masse, courants, moments admissibles |
 | [ABB-DS2] | ABB, fiche *IRB 360 FlexPicker*, ROB0082EN (2 pages, version à quatre variantes) | PDF téléchargé à la deuxième passe dans la bibliothèque ABB ; URL non consignée alors | PDF, p. 1-2 | Cycles 25/305/25 et 90/400/90, répétabilités, suivi de convoyeur, masse, puissance |
@@ -2191,7 +2219,7 @@ connue par un document qui la cite). Une ligne « introuvable » dit ce qui manq
 | Répétabilité multidirectionnelle | jusqu’à 2 fois l’unidirectionnelle, ou pire | — | — | [NUBIOLA] introduction |
 | Répétabilité annoncée · mesurée (X, Y, Z) | ± 0,02 · ± 0,016, ± 0,009, ± 0,012 | mm | FANUC LR Mate 200iC | [KURIC] tableau 1 |
 | Exactitude AP · répétabilité RP (0,1 kg, 0,8 m/s) | 0,01 · 0,10 | mm | ABB IRB 360-1/1130 | [ABB-PS] § 1.6.2 |
-| Écart robot simulé – robot réel sans étalonnage de cellule | 8 à 15 | mm | ABB | [ABB-AA] |
+| Écart robot simulé – robot réel sans étalonnage du robot | 8 à 15 | mm | ABB | [ABB-AA] |
 | Exactitude avec l’option d’étalonnage | ≈ 0,5 (IRB 140 : 0,35 en moyenne, 0,75 au maximum) | mm | ABB Absolute Accuracy | [ABB-AA] |
 | Répétabilité annoncée | ± 0,03 | mm | Universal Robots UR5e | [UR5E] |
 
@@ -2221,7 +2249,8 @@ connue par un document qui la cite). Une ligne « introuvable » dit ce qui manq
 | Inertie des moteurs ramenée à l’articulation, axes 1 à 6 (2026-12-08) | 1,14 · 4,71 · 0,83 · 0,200 · 0,179 · 0,193 | kg·m² | Unimation PUMA 560 | [ARMSTRONG] tableau 6 |
 | Rapports de réduction, axes 1 à 6 (2026-12-08) | 62,61 · 107,36 · 53,69 · 76,01 · 71,91 · 76,73 | — | Unimation PUMA 560 | [ARMSTRONG] tableau 7 |
 | Couples maximaux, axes 1 à 6 (2026-12-08) | 97,6 · 186,4 · 89,4 · 24,2 · 20,1 · 21,3 | N·m | Unimation PUMA 560 | [ARMSTRONG] tableau 7 |
-| Enseignement chiffré (2026-12-08) | sur l’axe 2, l’inertie du rotor vue de l’articulation (4,71) vaut près de 9 fois l’inertie propre du segment (0,539) | — | Unimation PUMA 560 | [déduit] de [ARMSTRONG] tableau 6 |
+| Inertie du bras seul, vue de l’axe 1 · de l’axe 2, selon la posture (2026-12-24) | 1,4 à 3,9 · 1,3 à 2,8 | kg·m² | Unimation PUMA 560 | [déduit] de [ARMSTRONG] tableau A4 (a₁₁, a₂₂), moteurs du tableau 6 retranchés |
+| Enseignement chiffré (2026-12-24) | moteur / bras : 1,7 à 3,5 sur l’axe 2, 0,3 à 0,8 sur l’axe 1 | — | Unimation PUMA 560 | [déduit], même source |
 
 ### 9.8 Ellipses de vitesse et de force (labo F.3)
 
