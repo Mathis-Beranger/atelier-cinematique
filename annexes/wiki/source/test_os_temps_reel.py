@@ -68,6 +68,14 @@ class OsTempsReel(PageDuGlossaire, unittest.TestCase):
             g.focus('#bau'); g.keyboard.press(touche); self.assertEqual(g.evaluate('S.O.T.urgence.demandes.length'), n + k + 1); self.assertFalse(g.evaluate('T.marche'))
             d = g.evaluate('(d => [d.d - d.a, d.f - d.a])(appui())'); self.assertLessEqual(d[0], 62 + 1e-6); self.assertAlmostEqual(nombre(self.lis(g, '#v-att')), d[0], delta=.51)
 
+    def test_phrases_vraies_dans_les_cas_rares(self):
+        """Appui à la toute fin d'une tranche en OS normal : pas la phrase du RTOS. Cinq tâches : l'accord, et la part de 20 % seulement quand l'arrêt d'urgence est sorti du calcul."""
+        g = self.ouvre(); g.click('#lecture'); g.evaluate("() => { regle('sys', 'tour'); regle('n', 0); regle('q', 5); S.O.avance(S.O.t + 60); let t = S.O.t; while (!(S.O.coeur && S.O.coeur.k === 'affichage' && S.O.coeur.q < .03 && S.O.T.moteurs.etat !== 'prete')) S.O.avance(S.O.t + .01); S.O.reveille('urgence'); S.O.avance(S.O.t + 1); rafraichir(); }"); g.wait_for_timeout(100)
+        self.assertIn('≈ 0', self.lis(g, '#v-att')); self.assertNotIn('plus prioritaire', g.inner_text('#mot')); self.assertIn('Coup de chance', g.inner_text('#mot'))
+        g.click('#e-cinq'); g.evaluate("() => { regle('q', 20); S.O.avance(S.O.t + 300); S.O.reveille('urgence'); S.O.avance(servie(S.O).f + 70); rafraichir(); }"); g.wait_for_timeout(100)
+        self.assertRegex(g.inner_text('#mot'), r'5 tâches sont passées avant'); g.evaluate("() => { S.O.avance(S.O.t + 40); rafraichir(); }"); g.wait_for_timeout(100); self.assertIn('= 20 %', self.lis(g, '#mot'))
+        self.assertEqual([round(p, 6) for p in g.evaluate("[1, 2, 3, 4, 5].map(i => part('tache' + i))")], [20] * 5)
+
     def test_quarante_appuis(self):
         g = self.pause(); vus = set()
         for _ in range(8):

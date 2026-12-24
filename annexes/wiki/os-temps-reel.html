@@ -177,11 +177,11 @@ main,.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
         <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
           <ul><li>Un vrai ordonnanceur est simulé : une file de tâches prêtes, des tranches, des priorités. Rien n’est dessiné à la main.</li>
           <li>Tranche de 20 ms : ordre de grandeur donné par Microsoft pour Windows.</li>
-          <li>RTOS : la tâche prête la plus prioritaire a toujours le cœur. Une tâche mise de côté garde sa place et le reste de sa tranche (FreeRTOS ; Linux, sched(7)).</li>
-          <li>Valeurs choisies pour l’animation : arrêt d’urgence 2 ms, commande des moteurs 2 ms toutes les 10 ms, robot à 1 m/s. L’affichage ne s’arrête jamais ; chaque programme travaille 30 ms, toutes les 150 à 300 ms.</li>
-          <li>Non compté : le changement de tâche, quelques microsecondes (223 cycles mesurés pour FreeRTOS sur un STM32F429, soit 2 µs à 100 MHz).</li>
-          <li>Simplification : « chacun son tour » au sens strict. Un vrai Windows avantage un peu une tâche qui se réveille. Elle attend souvent moins, mais sans garantie.</li>
-          <li>Sur une vraie machine, l’arrêt d’urgence passe par un circuit de sécurité (relais, module ou automate de sécurité), pas par une simple tâche.</li></ul>
+          <li>RTOS : la tâche prête la plus prioritaire a toujours le cœur (livre du noyau FreeRTOS, 4.5). Une tâche mise de côté garde sa place et le reste de sa tranche, comme avec SCHED_RR sous Linux (sched(7)) ; FreeRTOS, lui, passe à la suivante de même priorité.</li>
+          <li>Valeurs choisies pour l’animation : arrêt d’urgence 2 ms, commande des moteurs 2 ms toutes les 10 ms, robot à 1 m/s. L’affichage ne s’arrête jamais ; chaque programme travaille 30 ms, toutes les 150 à 300 ms. Une commande des moteurs en retard est perdue, pas rattrapée.</li>
+          <li>Non compté : le changement de tâche, quelques microsecondes (223 cycles mesurés par UL pour FreeRTOS sur un STM32F429, soit environ 2 µs si la puce tourne à 100 MHz).</li>
+          <li>Simplification : « chacun son tour » au sens strict. Un vrai Windows ou Linux a aussi des priorités, et une tâche qui se réveille passe souvent devant. Mais le pire cas n’est pas garanti.</li>
+          <li>Sur une vraie machine, l’arrêt d’urgence passe par un circuit de sécurité (relais, module ou automate de sécurité), pas par une simple tâche. Et le bouton reste enfoncé jusqu’à ce qu’on le déverrouille ; ici il se relève seul, pour recommencer (INERIS, DRA-18-172833-07285B).</li></ul>
           <p>Bouton : « Emergency Stop Button », Miljan Bojovic, CC BY 4.0.</p>
         </div></details>
       </div>
@@ -213,12 +213,12 @@ main,.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
         </section>
         <section class="carte bloc" aria-label="Pourquoi">
           <h3>Pourquoi</h3>
-          <p class="mot" style="margin:0">Une ressource (par exemple une liaison série) ne sert qu’à une tâche à la fois. Le mutex sait qui la tient et lui prête la priorité de celle qui attend : la moyenne ne peut plus passer devant.</p>
+          <p class="mot" style="margin:0">Une ressource (par exemple une liaison série) ne sert qu’à une tâche à la fois. Dans un RTOS, le mutex sait qui la tient et lui prête la priorité de celle qui attend : la moyenne ne peut plus passer devant.</p>
         </section>
         <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
           <ul><li>Un RTOS, un seul cœur : les deux frises sortent du même ordonnanceur que le premier onglet. Une seule différence, l’héritage.</li>
           <li>Scénario choisi pour l’animation : la basse part à 0 et prend la ressource à 3 ms, pour 8 ms de travail. La haute arrive à 6 ms et la demande à 8 ms. La moyenne arrive à 9 ms.</li>
-          <li>Attente avec le sémaphore : durée de la moyenne + 5 ms. Avec le mutex : 5 ms, le travail qui restait à la basse.</li>
+          <li>Attente avec le sémaphore : durée de la moyenne + 5 ms. Avec le mutex : 5 ms, le travail qui restait à la basse avant de rendre la ressource.</li>
           <li>Le mutex ne supprime pas l’attente, il la borne (livre du noyau FreeRTOS, 8.3.3). La priorité est rendue en même temps que la ressource (Zephyr, « Mutexes »).</li></ul>
         </div></details>
       </div>
@@ -541,7 +541,7 @@ function frise(dt) {
     R.forEach((r, i) => {
       const y = h0 + H * (i + .5), la = O.coeur && r.k.includes(O.coeur.k), dort = r.k.every(k => O.T[k].etat === 'dort');
       if (S.cinq && i) { texte(x, `${fr(part(r.k[0]))} %`, w - 4, y, { al: 'right', t: 17, g: 700 }); return; }
-      const pl = r.k.length > 1 ? 's' : ''; texte(x, la ? 'en exécution' : dort ? 'bloquée' + pl : 'prête' + pl, w - 2, y - (H > 40 ? 8 : 0), { al: 'right', t: 13, g: la ? 700 : 600, c: la ? C.n : C.n2 });
+      const pl = (dort ? r.k.length : r.k.filter(k => O.T[k].etat === 'prete').length) > 1 ? 's' : ''; texte(x, la ? 'en exécution' : dort ? 'bloquée' + pl : 'prête' + pl, w - 2, y - (H > 40 ? 8 : 0), { al: 'right', t: 13, g: la ? 700 : 600, c: la ? C.n : C.n2 });
       if (H > 40) texte(x, la ? 'a le cœur' : dort ? (r.k[0] === 'urgence' ? 'attend l’appui' : r.k[0] === 'moteurs' ? 'attend son heure' : 'rien à faire') : pl ? 'attendent' : 'attend', w - 2, y + 8, { al: 'right', t: 12, g: 400, c: C.n2 });
     });
   }
@@ -588,7 +588,7 @@ function points() {
 function devant(d) {
   const K = [...new Set(S.O.bandes().filter(s => s.e === 'execution' && s.k !== 'urgence' && s.a < d.d - EPS && s.b > d.a + EPS).map(s => s.k))], n = K.filter(k => /^prog/.test(k)).length, m = K.filter(k => /^tache/.test(k)).length, Q = [];
   if (K.includes('affichage')) Q.push('l’affichage'); if (n) Q.push(n > 1 ? n + ' programmes' : 'un programme'); if (m) Q.push(m > 1 ? m + ' tâches' : 'une tâche'); if (K.includes('moteurs')) Q.push('les moteurs');
-  return (Q.length > 1 ? Q.slice(0, -1).join(', ') + ' et ' : '') + Q[Q.length - 1] + (K.length > 1 || K[0] === 'moteurs' ? ' sont passés' : m ? ' est passée' : ' est passé');
+  return (Q.length > 1 ? Q.slice(0, -1).join(', ') + ' et ' : '') + Q[Q.length - 1] + (m > 1 && m === K.length ? ' sont passées' : K.length > 1 || K[0] === 'moteurs' ? ' sont passés' : m ? ' est passée' : ' est passé');
 }
 function valeurs1() {
   const d = appui(), O = S.O, rt = S.mode === 'prio', att = d ? (d.d === null ? O.t : d.d) - d.a : null, att0 = att !== null && att < .05, enc = d && d.d === null && att >= .05;
@@ -601,8 +601,9 @@ function valeurs1() {
   ecris('v-prio', 'presque 0 <span class="calc">quels que soient les réglages</span>');
   ecris('leg', `<span style="--c:var(--sombre)">a le cœur</span><span class="trait" style="--c:var(--acier2)">prête, attend le cœur</span>${S.cinq ? '' : '<span class="sans ecr">l’affichage se remplit à mesure qu’il redessine l’écran</span>'}`);
   let t;
-  if (S.cinq && (!d || O.t - d.f > 60)) t = '5 tâches travaillent à fond sur un seul cœur : 100 / 5 = 20 % du temps chacune.';
+  if (S.cinq && (!d || O.t - d.f > 5 * S.q)) t = '5 tâches travaillent à fond sur un seul cœur : 100 / 5 = 20 % du temps chacune.';
   else if (enc) t = 'Appui ! La tâche d’urgence est prête, mais le cœur est pris : elle attend son tour comme les autres.';
+  else if (att0 && !rt) t = 'Coup de chance : l’appui est tombé à la fin d’une tranche, juste quand venait le tour de la tâche d’urgence.';
   else if (att0) t = 'La tâche d’urgence est la plus prioritaire : elle retire le cœur à la tâche en cours, qui reprend ensuite là où elle en était.';
   else t = `L’arrêt d’urgence a attendu ${fr(att)} ms : ${devant(d)} avant lui.`;
   ecris('mot', t);
@@ -663,7 +664,7 @@ function frise2(K, F, sem) {
 function valeurs2() {
   ecris('v-sem', `${fr(V.sem.attente)} <small>ms</small>`); ecris('v-mut', `${fr(V.mut.attente)} <small>ms</small>`);
   for (const [id, F] of [['r-sem', V.sem], ['r-mut', V.mut]]) { let i = -1; F.E.forEach((e, j) => { if (e[0] <= V.t + EPS) i = j; }); ecris(id, i < 0 ? '<i></i><span>La basse travaille seule.</span>' : `<i>${i + 1}</i><span>${F.E[i][1]}</span>`); }
-  ecris('mot2', !V.m ? 'Sans tâche moyenne, les deux se valent : la haute attend 5 ms, le temps que la basse finisse.'
+  ecris('mot2', !V.m ? 'Sans tâche moyenne, les deux se valent : la haute attend 5 ms, le temps que la basse rende la ressource.'
     : `Sémaphore : ${V.m} ms de tâche moyenne + 5 ms = ${fr(V.sem.attente)} ms d’attente. Mutex : ${fr(V.mut.attente)} ms, quelle que soit la moyenne.`);
 }
 // Pas à pas : les instants où il se passe quelque chose dans l'une ou l'autre frise
