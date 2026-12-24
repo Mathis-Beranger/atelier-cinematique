@@ -34,8 +34,8 @@
 .tete{display:flex;align-items:center;gap:6px 18px;margin-bottom:6px} .tete h3{margin:0} .chiffres{display:flex;gap:2px 18px;margin:0 0 0 auto} .chiffres div{display:flex;align-items:baseline;gap:6px;white-space:nowrap} .chiffres dt{font-size:12.5px;color:var(--n2)} .chiffres dd{margin:0;font-size:15px;font-weight:650} .chiffres small{font-weight:400;font-size:12.5px;color:var(--n2)}
 .cote-ligne{margin:0 0 4px;font-size:13px;line-height:1.3;color:var(--n2)} .cote-ligne b{font-weight:650;color:var(--ot)} .ec canvas{cursor:ew-resize} .ec canvas:focus-visible{outline-offset:-2px;border-radius:12px} .circuit canvas,.lo canvas{border-radius:12px}
 .essais.trois{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto)} .essais.trois button{min-height:34px;padding:5px 8px;font-size:13px} #p-ligne .cote .bloc{padding:10px 14px} #p-ligne .cote .bloc.prog{padding-bottom:5px} #p-ligne .mot{min-height:5.35em;margin-top:8px;padding:7px 11px;font-size:13px;line-height:1.35}
-.prog h3{margin-bottom:4px} .prog h3 small{font-weight:400} #code{overflow-x:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px} #code code{font:12px/16px Consolas,'Cascadia Mono',ui-monospace,Menlo,monospace;white-space:pre;color:var(--n)}
-.lc{display:flex;align-items:center;min-height:16px;border-left:3px solid transparent;margin-left:-4px;padding-left:4px} .lc output{margin-left:auto;padding-left:8px;font-size:13px;font-weight:650;line-height:16px;white-space:nowrap} .lc output small{font-weight:400;font-size:12px;color:var(--n2)} #code .com,#code .com code{color:var(--n2)}
+.prog h3{margin-bottom:4px} .prog h3 small{font-weight:400} #code{overflow-x:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px} #code code{font:12px/15px Consolas,'Cascadia Mono',ui-monospace,Menlo,monospace;white-space:pre;color:var(--n)}
+.lc{display:flex;align-items:center;min-height:15px;border-left:3px solid transparent;margin-left:-4px;padding-left:4px} .lc output{margin-left:auto;padding-left:8px;font-size:13px;font-weight:650;line-height:15px;white-space:nowrap} .lc output small{font-weight:400;font-size:12px;color:var(--n2)} #code .com,#code .com code{color:var(--n2)}
 .lc.P,.lc.Kp{border-color:var(--o)} .lc.I,.lc.Ki{border-color:var(--b)} .lc.D,.lc.Kd{border-color:var(--v)} .lc.P output{color:var(--ot)} .lc.I output{color:var(--bt)} .lc.D output{color:var(--vt)}
 .lc.g{min-height:24px;gap:4px;--c:var(--n)} .lc.Kp{--c:var(--o)} .lc.Ki{--c:var(--b)} .lc.Kd{--c:var(--v)} .lc.g .com{width:116px;flex:none}
 .lc input[type=text]{flex:none;width:54px;height:22px;padding:0 5px;border:1.5px solid var(--c);border-radius:7px;background:var(--bg2);color:var(--n);font:600 13px Consolas,'Cascadia Mono',ui-monospace,monospace;text-align:right}
@@ -48,7 +48,7 @@
 @media (max-width:999px){
   .page{--hv:276px;--hs:230px} #p-axe .corps{display:grid;grid-template-columns:minmax(0,.74fr) minmax(0,1fr)} .cote,.suite{grid-column:1/-1} .panneau{gap:8px;flex:none}
   .haut .onglets{order:3;width:100%;margin:0}
-  .circuit{height:236px} .ec{position:sticky;top:238px;z-index:4;order:0;height:150px} .ec h3 small{display:none} .lo{height:280px} .tete{flex-wrap:wrap;margin-bottom:4px} .tete .avant{display:inline-block;margin-left:8px} .chiffres{margin:0;gap:14px} .chiffres div{gap:4px} .chiffres dd{font-size:13.5px} .chiffres dt{font-size:12px}
+  .circuit{height:236px} .ec{position:sticky;top:238px;z-index:4;order:0;height:150px} .ec h3 small{display:none} .lo{height:280px} .tete{flex-wrap:wrap;margin-bottom:4px} .tete .avant{display:inline-block;margin-left:8px} .chiffres{margin:0;gap:14px} .chiffres div{gap:4px} .chiffres dd{font-size:13.5px} .chiffres dt{font-size:12px} .chiffres .loin{display:none}
   .lc input[type=text]{font-size:16px;height:30px;width:60px} .lc.g{min-height:34px} .lc.g .com{width:auto} .lc.g{gap:2px} #code .lc:not(.g) code{white-space:pre-wrap;padding-left:4ch;text-indent:-4ch} .lc output small{display:none} .lc output{padding-left:4px} .essais.trois{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto)} .essais.trois button{min-height:38px}
   .bras,.pos{padding:8px 8px 6px} .bras::after{content:"";position:absolute;left:100%;top:0;width:8px;height:100%;background:var(--bg2)} .eps{font-size:12px;line-height:1.35;white-space:nowrap} .eps .loin{display:none} .pos h3{padding:0} .pos h3 small,.bras h3 small{display:none} .rejoue{display:none} .avant{display:block;margin:0}
 }
@@ -107,12 +107,12 @@
         <table class="tab"><thead><tr><th>Plus de…</th><th>Rapidité</th><th>Dépasse</th><th>Erreur finale</th><th>Stabilité</th></tr></thead><tbody>
           <tr><th class="c-o">Kp</th><td>plus rapide</td><td>plus</td><td>baisse, mais reste</td><td>baisse</td></tr>
           <tr><th class="c-b">Ki</th><td>un peu plus rapide</td><td>plus</td><td>disparaît</td><td>baisse</td></tr>
-          <tr><th class="c-v">Kd</th><td>presque pareil</td><td>moins</td><td>pas d’effet</td><td>monte, si le signal n’est pas trop bruité</td></tr></tbody></table>
+          <tr><th class="c-v">Kd</th><td>presque pareil, plus lent si Kd est grand</td><td>moins, jusqu’à un certain point</td><td>pas d’effet</td><td>monte, si le signal n’est pas trop bruité</td></tr></tbody></table>
       </div></details>
       <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
         <ul><li>Loi : <span class="m">u</span> = <span class="m">K<sub>p</sub></span>·<span class="m">ε</span> + <span class="m">K<sub>i</sub></span>·∫<span class="m">ε</span> d<span class="m">t</span> + <span class="m">K<sub>d</sub></span>·d<span class="m">ε</span>/d<span class="m">t</span>, calculée toutes les millisecondes comme dans Åström et Murray, <i>Feedback Systems</i>, chap. 10 (p. 293 et 311).</li>
         <li>Charge : 4,6 kg sur une poulie de 0,1 m de rayon, soit 4,6 × 9,81 × 0,1 = 4,5 N·m à tous les angles. Le contrepoids équilibre le bras.</li>
-        <li>Axe : inertie 0,25 kg·m², frottement 1,9 N·m par rad/s, moteur limité à ± 40 N·m. Valeurs choisies pour l’animation : elles redonnent les courbes de l’article.</li>
+        <li>Axe : inertie 0,25 kg·m² (dont 0,046 pour les 4,6 kg pendus), frottement 1,9 N·m par rad/s, moteur limité à ± 40 N·m. Valeurs choisies pour l’animation : elles redonnent les courbes de l’article.</li>
         <li>D regarde la mesure seule : la consigne ne bouge plus après le départ, et son saut ne donne pas d’à-coup.</li>
         <li>Bruit du capteur : environ 0,1°, valeur choisie. Filtre de D : 10 ms, soit <span class="m">K<sub>d</sub></span>/<span class="m">K<sub>p</sub></span> divisé par 8 (le livre conseille de 2 à 20, p. 308).</li>
         <li>Anti-windup : quand le moteur est à sa limite, l’intégrale est ramenée en arrière.</li>
@@ -128,11 +128,11 @@
     <div class="scene">
       <section class="carte vue vedette circuit" aria-label="Le circuit">
         <div class="tete"><h3>Le circuit <small>vu de dessus</small><span class="avant" id="l-avant" hidden></span></h3>
-          <dl class="chiffres"><div><dt>écart moyen</dt><dd id="l-moyen"></dd></div><div><dt>écart maximal</dt><dd id="l-max"></dd></div><div><dt>tour</dt><dd id="l-tour"></dd></div></dl></div>
+          <dl class="chiffres"><div><dt>écart moyen</dt><dd id="l-moyen"></dd></div><div><dt><span class="loin">écart </span>maximal</dt><dd id="l-max"></dd></div><div><dt>tour</dt><dd id="l-tour"></dd></div></dl></div>
         <div class="boite"><canvas id="circuit" role="img" aria-label="Circuit vu de dessus : une ligne noire au sol, le robot à deux roues qui la suit et le chemin de ses capteurs"></canvas></div>
       </section>
       <section class="carte vue suite ec" aria-label="Écart à la ligne">
-        <h3>Écart à la ligne <small>en mm, sous les capteurs (+ : ligne à gauche)</small></h3>
+        <h3>Écart à la ligne <small>en mm, distance au milieu des capteurs (+ : ligne à gauche)</small></h3>
         <div class="boite"><canvas id="ecart" tabindex="0" role="slider" aria-label="Instant regardé sur la courbe d’écart à la ligne" aria-valuemin="0"></canvas></div>
       </section>
       <section class="carte vue fin lo" aria-label="Ce que voit le robot">
@@ -152,14 +152,16 @@
       <section class="carte bloc prog" aria-label="Le programme du robot">
         <h3>Le programme du robot <small>(exécuté tel quel : tape tes gains dedans)</small></h3>
         <div id="code"></div>
-        <button type="button" class="bascule" id="l-roue75" aria-pressed="false" style="--c:var(--r)"><i></i>Panne : la roue gauche ne donne que 75 %</button>
+        <button type="button" class="bascule" id="l-roue75" aria-pressed="false" style="--c:var(--r)"><i></i>Panne : la roue gauche ne donne que 60 %</button>
       </section>
       <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
         <ul><li>Programme : PID à pas fixe d’Åström et Murray, <i>Feedback Systems</i> (p. 311 et 312), avec une somme bornée. Position de la ligne : moyenne pondérée des cellules, comme la bibliothèque QTR de Pololu.</li>
-        <li>Ligne perdue : le robot garde le dernier côté vu. Après 0,5 s sans ligne, il s’arrête.</li>
+        <li>Ligne perdue : le robot garde le dernier côté vu. Après 0,5 s sans ligne, c’est le programme qui l’arrête.</li>
         <li>Robot : deux roues motrices, <span class="m">v</span> = (<span class="m">v<sub>d</sub></span> + <span class="m">v<sub>g</sub></span>) / 2 et <span class="m">ω</span> = (<span class="m">v<sub>d</sub></span> − <span class="m">v<sub>g</sub></span>) / <span class="m">L</span> (cours CS W4733, université Columbia, éq. 3).</li>
-        <li>Virage de rayon <span class="m">R</span>, P seul ou P + D : pour tourner il faut une commande <span class="m">V</span>·<span class="m">L</span> / (2·<span class="m">R</span>), donc un écart <span class="m">V</span>·<span class="m">L</span> / (2·<span class="m">R</span>·<span class="m">K<sub>p</sub></span>). Grand virage : 400 × 130 / (2 × 380 × 6) = 11 mm.</li>
-        <li>Valeurs choisies pour l’animation : <span class="m">L</span> = 130 mm entre les roues, barrette de 8 cellules à 70 mm devant l’essieu, moteurs qui répondent en 0,15 s, 1 m/s au plus par roue, ligne de 19 mm. Le vrai Pololu 3pi, du même type, atteint 1 m/s.</li>
+        <li>Virage de rayon <span class="m">R</span> sans I : pour tourner il faut une commande <span class="m">V</span>·<span class="m">L</span> / (2·<span class="m">R</span>), donc un écart <span class="m">V</span>·<span class="m">L</span> / (2·<span class="m">R</span>·<span class="m">K<sub>p</sub></span>). Grand virage : 400 × 130 / (2 × 330 × 10) = 8 mm.</li>
+        <li>P trop fort : les moteurs mettent 0,10 s à répondre et la commande leur arrive 0,03 s après la mesure. À 400 mm/s, le calcul de stabilité donne une limite <span class="m">K<sub>p</sub></span> = 7,6 avec P seul ; avec <span class="m">K<sub>d</sub></span> = 0,6, elle passe à 25.</li>
+        <li>Valeurs choisies pour l’animation : <span class="m">L</span> = 130 mm entre les roues, barrette de 8 cellules à 70 mm devant l’essieu, 1 m/s au plus par roue, ligne de 19 mm, robot posé à 15 mm de la ligne. Le vrai Pololu 3pi, du même type, atteint 1 m/s.</li>
+        <li>Écart : distance entre le milieu de la barrette et la ligne. Au-delà de 56 mm, plus aucune cellule ne la voit. La moyenne s’arrête quand le robot s’arrête.</li>
         <li>Simplifications : roues sans glissement, sol plat, bruit de cellule de ± 2 %.</li>
         <li>Robot dessiné pour cette page. Sol : Concrete034, ambientCG (CC0).</li></ul>
       </div></details>
@@ -182,11 +184,11 @@
 // @base64 CALE annexes/wiki/source/images/correcteur-pid/cale.webp
 
 // ---------- L'axe et son correcteur : calcul pur, sans affichage ----------
-// J·θ'' = u − b·θ' − C, avec C = m·g·r (masse au bout du câble). J et b choisis pour retrouver l'article : PI vers 78°, P seul vers 51-52°.
-const AXE = { J: .25, b: 1.9, r: .1, g: 9.81, disque: 2.3, umax: 40, bas: 0, haut: 110 * RAD };
+// J·θ'' = u − b·θ' − C, avec C = m·g·r (masse m au bout du câble) et J = J0 + m·r². J0 et b choisis pour retrouver l'article : PI vers 78°, P seul vers 51-52°.
+const AXE = { J0: .204, b: 1.9, r: .1, g: 9.81, disque: 2.3, umax: 40, bas: 0, haut: 110 * RAD };
 const TE = 1e-3, SOUS = 4, CONSIGNE = 60, TF = .01, BRUIT = .1 * RAD, KT = 20;      // KT : retour anti-windup (1/s)
 const T_CALE = 1.5, T_AJOUT = 2, AJOUT = 2, DUREE = { '': 3, bruit: 3, bloque: 5.5, charge: 5 };
-const couple = disques => disques * AXE.disque * AXE.g * AXE.r;                       // couple de la charge, N·m
+const couple = disques => disques * AXE.disque * AXE.g * AXE.r, inertie = disques => AXE.J0 + disques * AXE.disque * AXE.r ** 2;      // couple de la charge, N·m ; inertie totale, 0,25 kg·m² avec deux disques
 
 // Un essai complet. S : actions P, I, D (0 ou 1), gains Kp, Ki, Kd, disques, cas ('', 'bruit', 'bloque', 'charge'), filtre et limite (0 ou 1).
 // Algorithme d'Åström et Murray, p. 311-312 : P sur l'erreur, D sur la mesure (filtrée ou non), puis limite du moteur, puis mise à jour de l'intégrale.
@@ -202,20 +204,21 @@ function simule(S, T = DUREE[S.cas]) {
     R.th[k] = th / RAD; R.w[k] = w; R.P[k] = P; R.I[k] = I; R.D[k] = D; R.v[k] = v; R.u[k] = u;
     I += Ki * TE * (c - y) + (S.limite && Ki ? KT * TE * (u - v) : 0);
     if (S.cas === 'bloque' && t < T_CALE) continue;                                   // la cale tient l'axe : le correcteur, lui, continue de calculer
-    const C = couple(S.disques + (S.cas === 'charge' && t >= T_AJOUT ? AJOUT : 0));
+    const nd = S.disques + (S.cas === 'charge' && t >= T_AJOUT ? AJOUT : 0), C = couple(nd), J = inertie(nd);
     for (let i = 0; i < SOUS; i++) {
-      w += (u - AXE.b * w - C) / AXE.J * h; th += w * h;
+      w += (u - AXE.b * w - C) / J * h; th += w * h;
       if (th < AXE.bas) { th = AXE.bas; w = Math.max(0, w); } else if (th > AXE.haut) { th = AXE.haut; w = Math.min(0, w); }
     }
   }
   return mesures(R);
 }
-// Ce qu'on lit sur la courbe : pic, dépassement, erreur finale (moyenne des 0,3 dernières secondes), oscillation qui reste, temps pour faire 90 % du chemin
+// Ce qu'on lit sur la courbe : pic, dépassement, erreur finale (moyenne des 0,3 dernières secondes), oscillation qui reste, temps pour faire 90 % du chemin,
+// et tremblement de la commande dû au bruit : demi-amplitude, sur la dernière seconde, de l'écart avec le même essai sans bruit
 function mesures(R) {
   const { th, u, I, n } = R, d = s => Math.max(0, n - Math.round(s / TE)), ext = (A, a) => { let m = Infinity, M = -Infinity; for (let k = a; k <= n; k++) { m = Math.min(m, A[k]); M = Math.max(M, A[k]); } return [m, M]; };
   let s = 0, k90 = -1; R.kpic = 0; for (let k = 0; k <= n; k++) { if (th[k] > th[R.kpic]) R.kpic = k; if (k90 < 0 && th[k] >= .9 * CONSIGNE) k90 = k; if (k >= d(.3)) s += th[k]; }
   R.pic = th[R.kpic]; R.fin = s / (n - d(.3) + 1); R.depasse = Math.max(0, R.pic - CONSIGNE); R.erreur = CONSIGNE - R.fin; R.montee = k90 < 0 ? null : k90 * TE;
-  const o = ext(th, d(.6)), U = ext(u, d(1)); R.oscille = o[1] - o[0]; R.tremble = (U[1] - U[0]) / 2; R.imax = ext(I, 0)[1]; R.creux = R.S.cas === 'charge' ? Math.min(...th.slice(Math.round(T_AJOUT / TE))) : 0; 
+  const o = ext(th, d(.6)), U = R.S.cas === 'bruit' ? ext(simule({ ...R.S, cas: '' }, R.T).u.map((v, k) => u[k] - v), d(1)) : [0, 0]; R.oscille = o[1] - o[0]; R.tremble = (U[1] - U[0]) / 2; R.loin = Math.max(...ext(th, d(.3)).map(v => Math.abs(v - CONSIGNE))); R.imax = ext(I, 0)[1]; R.creux = R.S.cas === 'charge' ? Math.min(...th.slice(Math.round(T_AJOUT / TE))) : 0; 
   R.vmin = Math.min(ext(R.P, 0)[0], ext(R.I, 0)[0], ext(R.D, 0)[0], ext(u, 0)[0]); R.vmax = Math.max(ext(R.P, 0)[1], R.imax, ext(R.D, 0)[1], ext(u, 0)[1]);
   return R;
 }
@@ -248,35 +251,48 @@ const rejoue = () => { E.t = 0; E.attente = 0; };
 // ---------- La phrase : ce qui vient de se passer et pourquoi, avec les nombres calculés ----------
 const typo = s => s.replace(/ ([:;»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (mm|s|kg|N·m)(?!\w)/g, '$1\u00a0$2');      // une unité ou un deux-points ne passe jamais seul à la ligne
 const deg = x => fr(x, 1) + '°', nm = (x, d = 1) => fr(x, d) + ' N·m';
+const kg = (n, u = '') => `<span class="m">K<sub>${n}</sub></span>${u}`;
+// Autour de la consigne : J·s³ + (b + Kd)·s² + Kp·s + Ki = 0. Routh : stable si Ki < (b + Kd)·Kp / J.
+const kiLimite = S => (AXE.b + (S.D ? S.Kd : 0)) * (S.P ? S.Kp : 0) / inertie(S.disques + (S.cas === 'charge' ? AJOUT : 0));
+// Chaque affirmation vient du calcul : de l'essai lui-même, du critère ci-dessus, ou du même essai refait sans l'action dont on parle. Un gain à 0 est une action coupée.
 function phrase(R, A, geste) {
-  const { S } = R, C = couple(S.disques), nul = Math.abs(R.erreur) < .7;
+  const S = R.S, I = S.I && S.Ki > 0, D = S.D && S.Kd > 0, C = couple(S.disques), sans = o => simule({ ...S, ...o }, R.T), arrive = Math.abs(R.erreur) < 1 && R.loin < 1.5, reste = R.oscille > 2 ? 'à la fin de l’essai, l’axe bouge encore' : R.erreur > 0 ? `il manque encore ${deg(R.erreur)} à la fin de l’essai` : `l’axe est encore ${deg(-R.erreur)} trop haut à la fin de l’essai`;
   if (['kp', 'ki', 'kd'].includes(geste) && A && A.S.cas === S.cas && !S.cas) return compare(R, A, geste);
-  if (!S.P && !S.I) return S.D ? 'D seule regarde la pente. À l’arrêt la pente est nulle : elle ne pousse pas, l’axe ne part pas.' : 'Aucune action : le moteur ne pousse pas, le bras reste sur sa butée à 0°.';
-  if (!S.P) return 'Sans P, I pousse toujours trop tard : l’axe va et vient sans s’arrêter.';
-  if (R.oscille > 8 && S.cas !== 'bloque') return `L’axe oscille sans s’arrêter : I est trop forte pour ce <span class="m">K<sub>p</sub></span>.${S.D ? '' : ' Ajoute D, ou baisse <span class="m">K<sub>i</sub></span>.'}`;
-  if (S.cas === 'bruit') return !S.D ? `Sans D, le bruit du capteur ne passe presque pas : ± ${nm(R.tremble)} sur la commande.`
-    : S.filtre ? `Le filtre lisse la mesure avant de prendre sa pente : la commande ne tremble plus que de ± ${nm(R.tremble)}.`
-    : `Le capteur se trompe d’environ 0,1° : invisible sur la position. Mais D regarde la pente, et ce bruit devient des à-coups de ± ${nm(R.tremble, 0)}.`;
-  if (S.cas === 'bloque') return !S.I ? 'Une cale tient l’axe 1,5 s. Sans I, rien ne s’accumule : une fois libre, l’axe part comme d’habitude.'
-    : S.limite ? `Moteur à sa limite (${nm(AXE.umax, 0)}) : I cesse de grimper. Une fois libre, l’axe monte à ${deg(R.pic)}, sans taper la butée.`
-    : `Une cale tient l’axe 1,5 s : l’erreur reste, donc I grimpe jusqu’à ${nm(R.imax, 0)} (windup). Une fois libre, l’axe ${R.pic > 109.9 ? 'part jusqu’à sa butée, 110°' : 'monte à ' + deg(R.pic)}.`;
-  if (S.cas === 'charge') {
-    return S.I ? `À 2 s, la charge double : l’axe descend à ${deg(R.creux)}. L’erreur s’accumule, I monte de ${fr(C, 1)} à ${nm(couple(S.disques + AJOUT))} et ramène l’axe.` : `À 2 s, la charge double. Sans I, l’erreur double aussi : il manque ${deg(R.erreur)}.`;
+  if (!S.P && !I) return !D ? 'Aucune action : le moteur ne pousse pas, le bras reste sur sa butée à 0°.' : R.pic < 1 ? 'D seule regarde la pente. À l’arrêt la pente est nulle : elle ne pousse pas, l’axe ne part pas.' : `D seule ne sait pas où est la consigne : l’axe ne monte qu’à ${deg(R.pic)}.`;
+  if (!S.P) return `Sans P, I corrige toujours trop tard : l’axe monte à ${deg(R.pic)} et ne peut pas se calmer (réglage instable). Remets P.`;
+  const lim = kiLimite(S); if (I && S.Ki >= lim) return `I est trop forte : l’axe oscille sans se calmer. Avec ces gains, la limite est ${kg('i')} = ${fr(lim)}. Baisse ${kg('i')}, ou monte ${kg('d')}.`;
+  if (S.cas === 'bruit') return !D ? `Sans D, le bruit du capteur ne passe presque pas : ± ${nm(R.tremble)} sur la commande.`
+    : S.filtre ? `Le filtre lisse la mesure avant de prendre sa pente : la commande ne tremble plus que de ± ${nm(R.tremble)}, contre ± ${nm(sans({ filtre: 0 }).tremble)} sans lui.`
+    : `Le capteur se trompe d’environ 0,1° : invisible sur la position. Mais D regarde la pente, et la commande tremble de ± ${nm(R.tremble, R.tremble < 10 ? 1 : 0)}.`;
+  if (S.cas === 'bloque') {
+    const haut = R.pic > 109.9 ? 'part jusqu’à sa butée, 110°' : `monte à ${deg(R.pic)}`, k = Math.round(T_CALE / TE);
+    if (!I) return `Une cale tient l’axe 1,5 s. Sans I, rien ne s’accumule : une fois libre, l’axe ${haut}, comme sans la cale.`;
+    if (S.limite) return R.v[k - 1] > AXE.umax - .01 ? `Moteur à sa limite (${nm(AXE.umax, 0)}) : I cesse de grimper et reste à ${nm(R.I[k], 0)}. Une fois libre, l’axe ${haut}.` : `I grimpe à ${nm(R.I[k], 0)}, mais la commande reste sous la limite du moteur : le remède n’a pas à agir. Une fois libre, l’axe ${haut}.`;
+    return `Une cale tient l’axe 1,5 s : l’erreur reste, donc I grimpe jusqu’à ${nm(R.imax, 0)} (windup). Une fois libre, l’axe ${haut}, au lieu de ${deg(sans({ cas: '' }).pic)} sans la cale.`;
   }
-  if (!S.I) { const e = R.erreur;
-    if (!S.disques) return 'Sans charge, P seul suffit : plus rien ne retient l’axe, il arrive sur la consigne.';
-    return `L’axe s’arrête à ${deg(R.fin)}. Pour tenir la charge (${nm(C)}), P a besoin d’une erreur : ${deg(e)}, soit ${fr(e * RAD, 2)} rad × ${S.Kp} = ${nm(C)}.${S.D ? ' D freine, mais ne supprime pas l’erreur.' : ''}`; }
-  if (!S.D) return `I ajoute l’erreur à chaque instant : elle finit par tenir la charge à la place de P, et ${nul ? 'l’erreur disparaît' : 'l’erreur s’en va peu à peu'}. Mais l’axe monte d’abord à ${deg(R.pic)}.`;
-  return `D pousse contre le mouvement : l’axe freine en arrivant et ne dépasse plus que de ${deg(R.depasse)}. I annule toujours l’erreur finale.`;
+  if (S.cas === 'charge') {
+    const k = Math.round(T_AJOUT / TE), quoi = S.disques === AJOUT ? 'la charge double' : `on ajoute ${fr(AJOUT * AXE.disque, 1)} kg`;
+    if (!I) return `À 2 s, ${quoi}. Sans I, l’erreur suit la charge : ${deg(CONSIGNE - R.th[k])} avant, ${deg(R.erreur)} après.`;
+    return `À 2 s, ${quoi} : l’axe descend à ${deg(R.creux)}. L’erreur s’accumule, I passe de ${fr(R.I[k], 1)} à ${nm(R.I[R.n])}${arrive ? ' et ramène l’axe sur la consigne' : `. Mais ${reste}`}.`;
+  }
+  if (!I) {
+    if (!S.disques) return arrive ? 'Sans charge, P suffit : plus rien ne retient l’axe, il arrive sur la consigne.' : `Sans charge, P suffirait, mais il faut plus de temps : ${reste}.`;
+    if (Math.abs(R.erreur * RAD * S.Kp - C) > .03 * C) return `L’axe n’est pas encore arrêté à la fin de l’essai. Pour tenir la charge (${nm(C)}), P aura besoin d’une erreur de ${deg(C / S.Kp / RAD)}.`;
+    return `L’axe s’arrête à ${deg(R.fin)}. Pour tenir la charge (${nm(C)}), P a besoin d’une erreur : ${deg(R.erreur)}, soit ${fr(R.erreur * RAD, 2)} rad × ${S.Kp} = ${nm(C)}.${D ? ' D freine, mais ne supprime pas l’erreur.' : ''}`;
+  }
+  const fini = !arrive ? `I n’a pas fini son travail : ${reste}.` : !S.disques ? 'L’axe finit sur la consigne.' : Math.abs(R.I[R.n] - C) < .25 * C ? 'I finit par tenir la charge à la place de P : l’erreur disparaît.' : `I prend la charge petit à petit : à la fin, elle en tient ${nm(R.I[R.n])} sur ${nm(C)}.`;
+  if (!D) return `${fini} ${R.depasse > 1 ? `Mais l’axe monte d’abord à ${deg(R.pic)}.` : 'Et l’axe ne dépasse presque pas.'}`;
+  const d0 = sans({ D: 0 }).depasse;
+  return `${R.depasse < d0 - .3 ? `D pousse contre le mouvement : l’axe freine en arrivant et dépasse de ${deg(R.depasse)} au lieu de ${deg(d0)} sans D.` : `Ici D ne réduit pas le dépassement : ${deg(R.depasse)}, contre ${deg(d0)} sans D.`} ${fini}`;
 }
 // Deux essais comparés : seulement ce qui a vraiment changé dans le calcul
 function compare(R, A, geste) {
-  const G = geste === 'kp' ? 'Kp' : geste === 'ki' ? 'Ki' : 'Kd', plus = R.S[G] > A.S[G], nom = `<span class="m">K<sub>${G[1]}</sub></span> plus ${plus ? 'grand' : 'petit'}`, P = [];
-  if (R.oscille > 8) return `${nom} : l’axe oscille sans s’arrêter. ${R.S.D ? 'I est trop forte pour ce réglage.' : 'I est trop forte : ajoute D, ou baisse K<sub>i</sub>.'}`;
+  const G = geste === 'kp' ? 'Kp' : geste === 'ki' ? 'Ki' : 'Kd', plus = R.S[G] > A.S[G], nom = `${kg(G[1])} plus ${plus ? 'grand' : 'petit'}`, P = [], lim = kiLimite(R.S);
+  if (R.S.I && R.S.Ki > 0 && R.S.Ki >= lim) return R.S.P ? `${nom} : l’axe oscille sans se calmer. Avec ces gains, la limite est ${kg('i')} = ${fr(lim)}. Baisse ${kg('i')}, ou monte ${kg('d')}.` : `${nom} : sans P, l’axe ne peut pas se calmer. Remets P.`;
   if (R.montee && A.montee && Math.abs(R.montee / A.montee - 1) > .04) P.push(R.montee < A.montee ? 'plus rapide' : 'plus lent');
-  const d = R.depasse - A.depasse, e = Math.abs(R.erreur) - Math.abs(A.erreur);
+  const d = R.depasse - A.depasse, e = Math.abs(R.erreur) - Math.abs(A.erreur), I = R.S.I && R.S.Ki > 0;
   if (Math.abs(d) > .3) P.push(`dépasse ${d > 0 ? 'plus' : 'moins'} (${deg(A.depasse)} → ${deg(R.depasse)})`);
-  if (Math.abs(e) > .3) P.push(`erreur finale ${e > 0 ? 'en hausse' : 'en baisse'} (${deg(Math.abs(A.erreur))} → ${deg(Math.abs(R.erreur))})${!R.S.I && R.erreur > .7 ? ', mais elle reste' : ''}`);
+  if (Math.abs(e) > .3) P.push(`erreur finale ${e > 0 ? 'en hausse' : 'en baisse'} (${deg(Math.abs(A.erreur))} → ${deg(Math.abs(R.erreur))})${!I && e < 0 && R.erreur > .7 ? ', mais elle reste' : ''}`);
   return P.length ? `${nom} : ${P.join(', ')}.` : `${nom} : presque rien ne change.`;
 }
 
@@ -438,9 +454,9 @@ function positionLigne(capteurs, memoire) {
   memoire.position = vue ? somme / poids : memoire.position < 0 ? -42 : 42;
   return memoire.position;
 }
-// Le contrôleur. La page montre ce texte (controleur.toString()), y écrit les gains tapés, puis exécute exactement ce texte : voir programme().
+// Le contrôleur. La page montre ce texte (controleur.toString()), y écrit les gains tapés, puis exécute exactement ce texte (compile). Lui seul décide des roues, y compris de s'arrêter.
 function controleur(capteurs, memoire) {
-  const Kp = 12;    // mm/s par mm
+  const Kp = 10;    // mm/s par mm
   const Ki = 0;     // mm/s par mm·s
   const Kd = 0;     // mm/s par mm/s
   const V  = 400;   // vitesse, mm/s
@@ -453,6 +469,7 @@ function controleur(capteurs, memoire) {
   memoire.somme = borne(memoire.somme + erreur * Te, -20, 20);
   const I = Ki * memoire.somme;
   // D : la vitesse à laquelle l’erreur change
+  memoire.avant ??= erreur;  // premier appel : rien avant
   const D = Kd * (erreur - memoire.avant) / Te;
   memoire.avant = erreur;
   // une roue ralentit, l’autre accélère
@@ -467,8 +484,9 @@ const metsGain = (texte, nom, v) => texte.replace(new RegExp(`(const ${nom} *= )
 
 const SUIVEUR = (() => {
   // ---------- Le robot et la piste : la physique, que le programme ne voit pas ----------
-  // L voie, d distance de l'essieu à la barrette, tau réponse des moteurs (s), vmax vitesse d'une roue ; flou demi-largeur du passage noir-blanc vu par une cellule. mm, mm/s.
-  const ROBOT = { L: 130, d: 70, tau: .15, vmax: 1000, flou: 6, bruit: 20, ligne: 19 }, TEC = .01, LOIN = 150;
+  // L voie, d distance de l'essieu à la barrette, tau réponse des moteurs (s), retard entre la mesure et l'action sur les moteurs (s : lecture, calcul, envoi), vmax vitesse d'une roue ;
+  // flou demi-largeur du passage noir-blanc vu par une cellule. mm, mm/s. VUE : au-delà de cet écart, aucune cellule ne dépasse le seuil de 200 sur 1000.
+  const ROBOT = { L: 130, d: 70, tau: .1, retard: .03, vmax: 1000, flou: 8, bruit: 20, ligne: 19 }, TEC = .01, VUE = PLACES[0] + ROBOT.ligne / 2 + .6 * ROBOT.flou, FAIBLE = .6;
   // Une piste : des points tous les 2 mm environ, avec la courbure (1/mm, + à gauche). Polygone fermé dont chaque coin [x, y, rayon] est arrondi par un arc.
   function piste(S) {
     const n = S.length, A = S.map(([x, y, R], i) => { const p = S[(i + n - 1) % n], q = S[(i + 1) % n], a = Math.atan2(y - p[1], x - p[0]), b = Math.atan2(q[1] - y, q[0] - x); let f = b - a; f -= TAU * Math.round(f / TAU); const t = R * Math.tan(Math.abs(f) / 2); return { R, a, f, e: [x - t * Math.cos(a), y - t * Math.sin(a)], s: [x + t * Math.cos(b), y + t * Math.sin(b)] }; }), P = [];
@@ -480,7 +498,7 @@ const SUIVEUR = (() => {
     });
     return P;
   }
-  const GRAND = 380, SERRE = 160, CIRCUIT = piste([[0, 0, 200], [1880, 0, GRAND], [1880, 760, GRAND], [1080, 760, SERRE], [860, 400, SERRE], [480, 400, SERRE], [270, 760, SERRE], [0, 760, 130]]);
+  const GRAND = 330, SERRE = 200, CIRCUIT = piste([[0, 0, SERRE], [1880, 0, GRAND], [1880, 660, GRAND], [1080, 660, SERRE], [850, 300, SERRE], [490, 300, SERRE], [260, 660, SERRE], [0, 660, 140]]);
   const droite = L => Array.from({ length: L / 2 }, (_, i) => ({ x: 2 * i, y: 0, c: 0 })), rondPoint = R => piste([[-R, -R, R], [R, -R, R], [R, R, R], [-R, R, R]]);
   const DEPART = CIRCUIT.findIndex(p => p.x >= 420 && p.y === 0), POSE2 = 15;      // départ : début de la ligne droite du bas, robot posé 15 mm à droite de la ligne
 
@@ -490,47 +508,67 @@ const SUIVEUR = (() => {
     return PLACES.map(la => { const cx = x + ROBOT.d * ct - la * st, cy = y + ROBOT.d * st + la * ct; let m = 1e9; for (let j = i - 45; j <= i + 45; j++) { const p = P[(j + n) % n], q = (p.x - cx) ** 2 + (p.y - cy) ** 2; if (q < m) m = q; }
       return borne(1000 * (ROBOT.ligne / 2 + ROBOT.flou - Math.sqrt(m)) / (2 * ROBOT.flou) + bruit * (2 * alea() - 1), 0, 1000); });
   }
-  // Un essai complet. prog : le contrôleur compilé. Sans T : jusqu'à la fin du tour ou jusqu'à l'arrêt. roue : part de la vitesse demandée que donne la roue gauche.
-  // Moteurs : premier ordre. Deux roues : v = (vd + vg)/2, ω = (vd − vg)/L, x' = v·cos θ, y' = v·sin θ, θ' = ω (cours CS W4733, éq. 3), en `sous` pas par appel.
-  function roule(prog, { P = CIRCUIT, roue = 1, T = 0, sous = 10, te = TEC, bruit = ROBOT.bruit, decale = 0, i0 = DEPART } = {}) {
-    const n = P.length, alea = hasard(3), memoire = { somme: 0, avant: 0, position: 0, perdue: 0 }, a = P[i0 % n], b = P[(i0 + 3) % n], R = { te, x: [], y: [], th: [], ecart: [], c: [], cel: [], o: [], tour: null, perdu: false };
-    let i = i0, th = Math.atan2(b.y - a.y, b.x - a.x), x = a.x - ROBOT.d * Math.cos(th) + decale * Math.sin(th), y = a.y - ROBOT.d * Math.sin(th) - decale * Math.cos(th), vg = 0, vd = 0, coupe = false;
-    const h = te / sous, f = 1 - Math.exp(-h / ROBOT.tau), fin = (T || 40) / te;
+  // Un essai complet. prog : le contrôleur compilé. Sans T : jusqu'à la fin du tour, jusqu'à ce que le programme ait arrêté le robot, ou 40 s. roue : part de la vitesse demandée que donne la roue gauche.
+  // Moteurs : premier ordre, après le retard. Deux roues : v = (vd + vg)/2, ω = (vd − vg)/L, x' = v·cos θ, y' = v·sin θ, θ' = ω (cours CS W4733, éq. 3), en `sous` pas par appel.
+  // La simulation n'arrête jamais le robot elle-même : les roues ne reçoivent que ce que rend le programme.
+  function roule(prog, { P = CIRCUIT, roue = 1, T = 0, sous = 10, te = TEC, bruit = ROBOT.bruit, retard = ROBOT.retard, decale = 0, i0 = DEPART } = {}) {
+    const n = P.length, alea = hasard(3), memoire = { somme: 0, avant: null, position: 0, perdue: 0 }, a = P[i0 % n], b = P[(i0 + 3) % n], R = { te, x: [], y: [], th: [], ecart: [], c: [], cel: [], o: [], tour: null, perdu: false, coupe: false };
+    let i = i0, fait = 0, th = Math.atan2(b.y - a.y, b.x - a.x), x = a.x - ROBOT.d * Math.cos(th) + decale * Math.sin(th), y = a.y - ROBOT.d * Math.sin(th) - decale * Math.cos(th), vg = 0, vd = 0;
+    const h = te / sous, f = 1 - Math.exp(-h / ROBOT.tau), fin = (T || 40) / te, file = Array.from({ length: Math.round(retard / te) }, () => ({ gauche: 0, droite: 0 }));
     for (let k = 0; k <= fin; k++) {
-      // Où la ligne passe-t-elle vraiment sous la barrette ? (pour les mesures, le programme ne le sait pas)
-      const ct = Math.cos(th), st = Math.sin(th); let mieux = 1e9, ec = R.ecart.length ? R.ecart[R.ecart.length - 1] : 0, j0 = i;
-      for (let j = i - 20; j < i + 90; j++) { const p = P[(j + n) % n], q = P[(j + 1 + n) % n], dx = p.x - x, dy = p.y - y, lo = dx * ct + dy * st - ROBOT.d, la = dy * ct - dx * st; if (Math.abs(lo) < mieux && Math.abs(la) < LOIN + 40) { const l2 = (q.x - x) * ct + (q.y - y) * st - ROBOT.d, a2 = (q.y - y) * ct - (q.x - x) * st; mieux = Math.abs(lo); j0 = j; ec = Math.abs(l2 - lo) > .2 ? la + (a2 - la) * borne(-lo / (l2 - lo), -1, 1) : la; } }
-      if (j0 > i) i = j0; if (Math.abs(ec) > LOIN) coupe = true;
-      const cel = lisCapteurs(P, i, x, y, th, alea, bruit), o = coupe ? { gauche: 0, droite: 0 } : prog(cel, memoire), arret = !o.gauche && !o.droite;
-      R.x.push(x); R.y.push(y); R.th.push(th); R.ecart.push(ec); R.c.push(P[i % n].c); R.cel.push(cel); R.o.push({ ...o, vg, vd });
-      if (!T && i - i0 >= n) { R.tour = k * te; break; }
-      if (arret) { R.perdu = true; if (R.quand === undefined) R.quand = k * te; if (vg + vd < 4) break; }
-      for (let s = 0; s < sous; s++) { vg += (roue * o.gauche - vg) * f; vd += (o.droite - vd) * f; const v = (vd + vg) / 2, w = (vd - vg) / ROBOT.L; x += v * Math.cos(th + w * h / 2) * h; y += v * Math.sin(th + w * h / 2) * h; th += w * h; }
+      // Point de la ligne le plus proche du milieu de la barrette : cherché près du précédent, puis sur tout le circuit si le robot est loin (pour les mesures, le programme ne le sait pas)
+      const ct = Math.cos(th), st = Math.sin(th), bx = x + ROBOT.d * ct, by = y + ROBOT.d * st; let m = 1e12, j0 = i;
+      const essai = j => { const p = P[(j % n + n) % n], q = (p.x - bx) ** 2 + (p.y - by) ** 2; if (q < m) { m = q; j0 = j; } };
+      for (let j = i - 60; j <= i + 60; j++) essai(j); if (m > 3600) for (let j = i - (n >> 1); j < i + (n >> 1); j += 3) essai(j);
+      const p = P[(j0 % n + n) % n], cel = lisCapteurs(P, (j0 % n + n) % n, x, y, th, alea, bruit), o = prog(cel, memoire), arret = o.erreur === undefined;
+      if (Math.abs(j0 - i) < 100) fait += j0 - i; else R.saut = true; i = j0;
+      R.x.push(x); R.y.push(y); R.th.push(th); R.ecart.push(Math.sqrt(m) * ((p.y - by) * ct - (p.x - bx) * st < 0 ? -1 : 1)); R.c.push(p.c); R.cel.push(cel); R.o.push({ ...o, vg, vd });
+      if (!T && fait >= n) { R.tour = k * te; break; }
+      if (!T && k > 100 && fait < .98 * n && Math.abs(((i - i0) % n + n + 20) % n - 20) < 20) { R.coupe = true; break; }      // il repasse au départ sans avoir suivi toute la ligne
+      if (!arret) R.quand = undefined; else { R.quand ??= k * te; if (vg + vd < 4) { R.perdu = true; break; } }
+      file.push(o); const c = file.shift();
+      for (let s = 0; s < sous; s++) { vg += (roue * c.gauche - vg) * f; vd += (c.droite - vd) * f; const v = (vd + vg) / 2, w = (vd - vg) / ROBOT.L; x += v * Math.cos(th + w * h / 2) * h; y += v * Math.sin(th + w * h / 2) * h; th += w * h; }
     }
     return bilan(R);
   }
-  // Ce qu'on lit sur l'essai : écart moyen et maximal, écart tenu dans le grand virage et en ligne droite (après 0,8 s dedans), nombre de zigzags
+  // Ce qu'on lit sur l'essai, jusqu'à l'instant où le programme s'arrête : distance moyenne et maximale à la ligne, écart tenu dans le grand virage et en ligne droite (après 0,8 s dedans),
+  // nombre de passages d'un côté à l'autre (au-delà de 4 mm), et l'endroit où la ligne a été vue pour la dernière fois
   function bilan(R) {
-    const N = R.ecart.length; R.T = (N - 1) * R.te; let s = 0, cote = 0, dep = 0; const G = [0, 0], D = [0, 0]; R.max = 0; R.zig = 0;
+    const N = R.quand === undefined ? R.ecart.length : Math.max(1, Math.round(R.quand / R.te)); R.T = (R.ecart.length - 1) * R.te; let s = 0, cote = 0, dep = 0; const G = [0, 0], D = [0, 0]; R.max = 0; R.zig = 0;
     for (let k = 0; k < N; k++) {
-      const e = R.ecart[k]; s += Math.abs(e); R.max = Math.max(R.max, Math.abs(e)); if (k && R.c[k] !== R.c[k - 1]) dep = k;
+      const e = R.ecart[k]; s += Math.abs(e); R.max = Math.max(R.max, Math.abs(e)); if (k && R.c[k] !== R.c[k - 1]) dep = k; if (R.cel[k].some(c => c > 200)) R.vue = k;
       if ((k - dep) * R.te > .8) { if (Math.abs(R.c[k] - 1 / GRAND) < 1e-9) { G[0] += e; G[1]++; } else if (!R.c[k]) { D[0] += e; D[1]++; } }
       if (Math.abs(e) > 4) { if (cote && Math.sign(e) !== cote) R.zig++; cote = Math.sign(e); }
     }
     R.moyen = s / N; R.virage = G[1] ? G[0] / G[1] : null; R.droit = D[1] ? D[0] / D[1] : null; return R;
   }
+  // Stabilité autour de la ligne, modèle échantillonné : robot linéarisé (écart y, angle ψ, rotation ω) résolu exactement sur un appel, retard en nombre d'appels, contrôleur PID.
+  // Renvoie le rayon spectral : moins de 1, un petit écart s'éteint ; plus de 1, il grandit à chaque appel et le robot zigzague. Retard nul et appels rapprochés : on retrouve le critère de Routh.
+  function rayon({ Kp = 0, Ki = 0, Kd = 0, V = 400 }, te = TEC, retard = ROBOT.retard) {
+    const { L, d, tau } = ROBOT, nr = Math.round(retard / te), e1 = Math.exp(-te / tau), a = tau * (1 - e1), b = te - a, N = 4 + nr + (Ki ? 1 : 0), M = Array.from({ length: N }, () => new Array(N).fill(0)), av = 3 + nr, so = av + 1;
+    M[0][0] = 1; M[0][1] = V * te; M[0][2] = -V * tau * b; M[1][1] = 1; M[1][2] = -a; M[2][2] = e1;
+    const entree = [-V * (te * te / 2 - tau * b), -b, 1 - e1], kt = Kp + Ki * te + Kd / te, u = new Array(N).fill(0); u[0] = kt * 2 / L; u[1] = d * kt * 2 / L; u[av] = -Kd / te * 2 / L; if (Ki) u[so] = Ki * 2 / L;
+    if (nr) { for (let q = 0; q < 3; q++) M[q][3] += entree[q]; for (let q = 0; q < nr - 1; q++) M[3 + q][4 + q] = 1; M[2 + nr] = u; } else for (let q = 0; q < 3; q++) for (let c = 0; c < N; c++) M[q][c] += entree[q] * u[c];
+    M[av][0] = 1; M[av][1] = d; if (Ki) { M[so][so] = 1; M[so][0] = te; M[so][1] = te * d; }
+    let A = M, log = 0; for (let q = 0; q < 26; q++) { let m = 0; for (const l of A) for (const v of l) m = Math.max(m, Math.abs(v)); log += Math.log(m) / 2 ** q; A = A.map(l => l.map(v => v / m)); A = A.map(l => A[0].map((_, c) => l.reduce((s, v, k) => s + v * A[k][c], 0))); }
+    return Math.exp(log);
+  }
+  // Plus grand Kp stable pour ces réglages (0 : aucun)
+  function kpLimite(g, te, retard) { let a = 0; for (let k = 1; k <= 60; k++) if (rayon({ ...g, Kp: k }, te, retard) < 1) a = k; if (!a) return 0; let b = a + 1; for (let q = 0; q < 10; q++) { const m = (a + b) / 2; if (rayon({ ...g, Kp: m }, te, retard) < 1) a = m; else b = m; } return a; }
 
   // ---------- État : le texte du programme fait foi, les curseurs et les cases le suivent ----------
   const GAINS = { Kp: { id: 'kp', max: 20, pas: .1, aide: 'Gain Kp' }, Ki: { id: 'ki', max: 60, pas: .5, aide: 'Gain Ki' }, Kd: { id: 'kd', max: 3, pas: .05, aide: 'Gain Kd' }, V: { id: 'v', min: 200, max: 900, pas: 10, aide: 'Vitesse V' } };
-  const ESSAIS2 = { 'l-faible': { Kp: 2 }, 'l-fort': { Kp: 12 }, 'l-pd': { Kp: 6, Kd: 1 }, 'l-pid': { Kp: 6, Ki: 15, Kd: 1 }, 'l-roue': { Kp: 6, Kd: 1, roue: .75 }, 'l-vite': { Kp: 6, Ki: 15, Kd: 1, V: 800 } }, BASE = { Kp: 0, Ki: 0, Kd: 0, V: 400, roue: 1 };
+  const ESSAIS2 = { 'l-faible': { Kp: 2 }, 'l-fort': { Kp: 10 }, 'l-pd': { Kp: 10, Kd: .6 }, 'l-pid': { Kp: 10, Ki: 20, Kd: .6 }, 'l-roue': { Kp: 10, Kd: .6, roue: FAIBLE }, 'l-vite': { Kp: 10, Ki: 20, Kd: .6, V: 800 } }, BASE = { Kp: 0, Ki: 0, Kd: 0, V: 400, roue: 1 };
   const F = { texte: controleur.toString(), roue: 1, R: null, avant: null, nom: '', t: 0, attente: 0, geste: '', quand: 0 };
   const reglages = () => ({ Kp: lisGain(F.texte, 'Kp'), Ki: lisGain(F.texte, 'Ki'), Kd: lisGain(F.texte, 'Kd'), V: lisGain(F.texte, 'V'), roue: F.roue }), signe = o => JSON.stringify(Object.keys(BASE).map(k => o[k]));
+  // Le même robot avec un ou deux réglages changés : c'est ainsi que la phrase vérifie ce qu'elle dit d'une action ou d'une cause
+  const REFAITS = new Map(), avec = (g, o) => { const h = { ...g, ...o }, c = signe(h); if (!REFAITS.has(c)) { if (REFAITS.size > 80) REFAITS.clear(); let s = F.texte; for (const n in GAINS) s = metsGain(s, n, h[n]); const R = roule(compile(s), { roue: h.roue, decale: POSE2 }); R.g = h; REFAITS.set(c, R); } return REFAITS.get(c); };
   const essaieTexte = (texte, roue) => { F.prog = compile(texte); const R = roule(F.prog, { roue, decale: POSE2 }); R.g = reglages(); return R; };
   function pas(dt) { if (F.t < F.R.T) { F.t = Math.min(F.R.T, F.t + dt); F.attente = 0; } else if ((F.attente += dt) > 2.5) F.t = 0; }
   function refait(geste, reprend) {
     const A = F.R, R = essaieTexte(F.texte, F.roue), t = performance.now();
     if (A && signe(A.g) !== signe(R.g)) { if (geste !== F.geste || t - F.quand > 1500 || !F.avant) { F.avant = A; F.nom = 'essai précédent'; } F.geste = geste; F.quand = t; }
-    if (geste === 'l-roue' || geste === 'l-vite') { const g = { ...R.g, ...(F.roue < 1 ? { roue: 1 } : { V: 400 }) }; F.avant = roule(compile(metsGain(F.texte, 'V', g.V)), { decale: POSE2 }); F.avant.g = g; F.nom = F.roue < 1 ? 'deux roues égales' : 'à 400 mm/s'; }
+    if (geste === 'l-roue' || geste === 'l-vite') { F.avant = avec(R.g, F.roue < 1 ? { roue: 1 } : { V: 400 }); F.nom = F.roue < 1 ? 'deux roues égales' : 'à 400 mm/s'; }
     if (F.avant && signe(F.avant.g) === signe(R.g)) F.avant = null;
     F.R = R; F.attente = 0; if (reprend) F.t = Math.min(F.t, R.T); else F.t = T.marche ? 0 : R.T * .3;
     for (const id in ESSAIS2) $(id).setAttribute('aria-pressed', signe({ ...BASE, ...ESSAIS2[id] }) === signe(R.g));
@@ -540,27 +578,43 @@ const SUIVEUR = (() => {
 
   // ---------- La phrase ----------
   const mm = (x, d = 1) => fr(x, d) + ' mm', K = n => `<span class="m">K<sub>${n}</sub></span>`;
+  const PC = fr(100 * FAIBLE) + ' %', endroit = R => { const c = R.c[R.vue || 0]; return !c ? 'en ligne droite' : Math.abs(c - 1 / GRAND) < 1e-9 ? 'dans le grand virage' : 'dans un virage serré'; };
+  // Chaque affirmation vient du calcul : de l'essai, du critère de stabilité, ou du même robot refait avec un seul réglage changé. Un gain à 0 est une action coupée.
   function phrase(R, A, geste) {
-    const g = R.g, fini = R.perdu ? ` Ligne perdue après ${fr(R.quand, 1)} s : il s’arrête.` : '';
-    if (GAINS[geste] && A) return compare(R, A, geste) + fini;
-    if (!g.Kp && !g.Ki && !g.Kd) return 'Gains à zéro : les deux roues tournent à la même vitesse, il va tout droit et sort au premier virage.';
-    if (g.roue < 1) return g.Ki ? (R.perdu ? 'La roue gauche est faible et ce réglage ne suffit pas.' + fini : `La roue gauche ne donne que 75 % de sa vitesse, mais I compense : en ligne droite, l’écart moyen tombe à ${mm(Math.abs(R.droit))}.`)
-      : `La roue gauche ne donne que 75 % de sa vitesse. Sans I, il roule à ${mm(Math.abs(R.droit), 0)} de la ligne, même tout droit. Monte ${K('i')}.` + fini;
-    if (g.V > 700 && R.perdu) return `Deux fois plus vite, mêmes gains : le temps que les moteurs réagissent, le virage est passé.${fini}`;
-    if (!g.Ki && !g.Kd) {      // P trop faible : l'écart qu'il faudrait dans un virage serré, V·L/(2·R·Kp), dépasse ce que voit la barrette (42 mm)
-      if (R.perdu && g.V * ROBOT.L / (2 * SERRE * g.Kp) > PLACES[0]) return `P trop faible : dans le virage il ne tourne pas assez, la ligne sort de la barrette.${fini}`;
-      return R.zig < 8 && !R.perdu ? `P seul : il suit la ligne, mais à ${mm(Math.abs(R.virage || 0), 0)} d’elle dans le grand virage.` : `P trop fort : il corrige trop, dépasse la ligne, corrige dans l’autre sens. Il zigzague : ${R.zig} passages d’un côté à l’autre.${fini}`;
-    }
-    if (!g.Ki) return `D voit l’erreur changer et retient la correction : le zigzag se calme. Mais dans le grand virage il roule à ${mm(R.virage || 0, 0)} de la ligne : P a besoin d’une erreur pour tourner, comme le bras avec sa charge.` + fini;
-    if (!g.Kd) return 'Sans D, I pousse trop tard : les zigzags grandissent.' + (fini || ` Écart maximal : ${mm(R.max, 0)}.`);
-    return `I additionne l’erreur et finit par tourner à la place de P : dans le grand virage, l’écart moyen tombe ${Math.abs(R.virage || 0) < .15 ? 'presque à 0' : 'à ' + mm(Math.abs(R.virage || 0))}.` + fini;
+    const g = R.g, faible = `La roue gauche ne donne que ${PC} de sa vitesse`;
+    if (GAINS[geste] && A) return compare(R, A, geste);
+    if (!g.Kp && !g.Ki && !g.Kd) return `Gains à zéro : le programme ne corrige rien. ${g.roue < 1 ? 'La roue gauche est plus lente, il part vers la gauche' : 'Les deux roues vont à la même vitesse, il va tout droit'}${R.perdu ? ` et perd la ligne ${endroit(R)}` : ''}.`;
+    if (!R.tour) return echec(R);
+    const dv = R.virage === null ? null : Math.abs(R.virage), erreur = 'P a besoin d’une erreur, comme le bras avec sa charge';
+    if (g.roue < 1 && R.droit !== null) { const d = Math.abs(R.droit);
+      if (!g.Ki) return `${faible}. Sans I, il roule à ${mm(d)} de la ligne, même en ligne droite. Monte ${K('i')}.`;
+      const s = avec(g, { Ki: 0 }), a = s.tour ? Math.abs(s.droit) : null; return `${faible}. ${a !== null && d < a - .5 ? `I compense${d < 1.5 ? '' : ' en partie'} : en ligne droite, l’écart moyen passe de ${mm(a)} (sans I) à ${mm(d)}.` : `En ligne droite, il reste ${mm(d)} d’écart moyen.`}`; }
+    const ici = dv === null ? '' : ` Dans le grand virage, il roule à ${mm(dv)} de la ligne${g.Ki || !g.Kp ? '' : ` : ${erreur}`}.`;
+    if (!g.Kp) return `Sans P, il finit quand même le tour, avec ${mm(R.moyen)} d’écart moyen.`;
+    if (!g.Ki && !g.Kd) { const l = kpLimite({ V: g.V });
+      return g.Kp > l ? `${l > 4 ? 'P trop fort' : 'P seul ne suffit plus'} : les moteurs répondent en retard, chaque correction dépasse la ligne. Il zigzague : ${R.zig} passages d’un côté à l’autre.${l ? ` À cette vitesse, la limite est ${K('p')} = ${fr(l, 1)}.` : ' À cette vitesse, P seul zigzague quel que soit ' + K('p') + '.'}` : `P suit la ligne.${ici}`; }
+    if (!g.Ki) { const s = avec(g, { Kd: 0 }); return `${!s.tour ? 'Sans D, il perdait la ligne.' : R.zig < s.zig - 2 ? `D retient la correction : ${R.zig} passages d’un côté à l’autre, contre ${s.zig} sans D.` : `Ici, D ne calme rien de plus : ${R.zig} passages d’un côté à l’autre, contre ${s.zig} sans D.`}${ici}`; }
+    const s = avec(g, { Ki: 0 }), sv = s.tour && s.virage !== null ? Math.abs(s.virage) : null, zig = R.zig > (s.tour ? s.zig : 0) + 8 ? ` Mais il zigzague plus : ${R.zig} passages d’un côté à l’autre, contre ${s.zig} sans I.${g.Kd ? '' : ' Ajoute D.'}` : '';
+    if (!s.tour) return `Avec I, il finit le tour, à ${mm(R.moyen)} de la ligne en moyenne. Sans I, il la perdait.`;
+    return dv !== null && sv !== null && dv < sv - .5 ? `I additionne l’erreur et finit par tourner à la place de P : dans le grand virage, l’écart passe de ${mm(sv)} (sans I) à ${mm(dv)}.${zig}` : `Ici, I ne change presque rien dans le grand virage${dv === null ? '' : ` : ${mm(dv)} d’écart`}.${zig}`;
+  }
+  // Tour non fini : on cherche, en refaisant l'essai avec un seul réglage changé, ce qui aurait suffi. Le premier qui finit le tour donne la cause.
+  function echec(R) {
+    const g = R.g, quoi = R.perdu ? `Il perd la ligne ${endroit(R)}, et le programme l’arrête à ${fr(R.quand, 1)} s.` : R.coupe ? 'Il quitte la ligne puis la reprend ailleurs : il n’a pas suivi tout le circuit.' : 'Il n’a pas fini le tour en 40 s.', bon = o => avec(g, o).tour, fini = 'il finit le tour';
+    if (g.roue < 1 && bon({ roue: 1 })) return `La roue gauche ne donne que ${PC} de sa vitesse, et ce réglage ne suffit pas. ${quoi} Avec deux roues égales, ${fini}.`;
+    if (g.V > 400 && bon({ V: 400 })) return `${g.V === 800 ? 'Deux fois plus vite, mêmes gains' : 'Trop vite pour ces gains'} : les moteurs gardent leur retard. ${quoi} À 400 mm/s, ${fini}.`;
+    if (g.Kp < 6 && bon({ Kp: 6 })) return `P trop ${g.Kp ? 'faible : il ne tourne pas assez' : 'faible, et même coupée'}. ${quoi} Avec ${K('p')} = 6, ${fini}.`;
+    if (g.Ki && bon({ Ki: 0 })) return `I est trop forte ici. ${quoi} Avec ${K('i')} = 0, ${fini}.`;
+    if (g.Kp > 6 && bon({ Kp: 6 })) return `P trop fort : les corrections arrivent trop tard. ${quoi} Avec ${K('p')} = 6, ${fini}.`;
+    if (g.Kd !== .6 && bon({ Kd: .6 })) return `${g.Kd < .6 ? 'Il manque de D' : 'D est trop forte'}. ${quoi} Avec ${K('d')} = 0,6, ${fini}.`;
+    return `${quoi} Reviens vers ${K('p')} = 10, ${K('i')} = 20, ${K('d')} = 0,6 à 400 mm/s.`;
   }
   function compare(R, A, n) {
-    const plus = R.g[n] > A.g[n], nom = n === 'V' ? (plus ? 'Plus vite' : 'Moins vite') : `${K(n[1])} plus ${plus ? 'grand' : 'petit'}`;
-    if (R.perdu) return `${nom} : ${A.perdu ? 'il perd encore la ligne.' : 'il perd la ligne.'}`;
-    if (A.perdu) return `${nom} : cette fois il finit le tour, avec ${mm(R.moyen)} d’écart moyen.`;
+    const plus = R.g[n] > A.g[n], nom = n === 'V' ? (plus ? 'Plus vite' : 'Moins vite') : `${K(n[1])} plus ${plus ? 'grand' : 'petit'}`, rate = R => R.perdu ? `il perd la ligne ${endroit(R)} et s’arrête à ${fr(R.quand, 1)} s` : R.coupe ? 'il quitte la ligne et la reprend ailleurs' : 'il ne finit pas le tour en 40 s';
+    if (!R.tour) return `${nom} : ${rate(R)}${A.tour ? '' : '. Avant non plus, il ne finissait pas le tour'}.`;
+    if (!A.tour) return `${nom} : cette fois il finit le tour, avec ${mm(R.moyen)} d’écart moyen.`;
     const P = [], m = R.moyen - A.moyen, z = R.zig - A.zig; if (Math.abs(m) > .3) P.push(`écart moyen ${m > 0 ? 'en hausse' : 'en baisse'} (${fr(A.moyen, 1)} → ${mm(R.moyen)})`);
-    if (Math.abs(z) > 3) P.push(`${z > 0 ? 'plus' : 'moins'} de zigzags (${A.zig} → ${R.zig})`); if (n === 'V') P.push(`tour en ${fr(R.tour, 1)} s au lieu de ${fr(A.tour, 1)} s`);
+    if (Math.abs(z) > 3) P.push(`${z > 0 ? 'plus' : 'moins'} de passages d’un côté à l’autre (${A.zig} → ${R.zig})`); if (n === 'V') P.push(`tour en ${fr(R.tour, 1)} s au lieu de ${fr(A.tour, 1)} s`);
     return P.length ? `${nom} : ${P.join(', ')}.` : `${nom} : presque rien ne change.`;
   }
   function chiffres() {
@@ -593,9 +647,9 @@ const SUIVEUR = (() => {
     if (A) { const P = chemin(A, 0, A.x.length - 1); trait(x, P, `rgba(255,255,255,${sombre() ? .3 : .75})`, fin + 1.6); trait(x, P, sombre() ? '#A9B2BC' : '#8D96A0', fin); }
     const P = chemin(R, 0, n); x.globalAlpha = .45; trait(x, P, '#fff', fin + 2); trait(x, P, '#1668F5', fin); x.globalAlpha = 1;
     if (e.k > 1) { const Q = chemin(R, 0, e.k); trait(x, Q, '#fff', fin + 2.6); trait(x, Q, '#1668F5', fin + .4); }
-    if (w > 500) { etiquetteSol(x, 'départ', X(CIRCUIT[DEPART].x), Y(CIRCUIT[DEPART].y) - 62 * s - 14, w); etiquetteSol(x, 'grand virage', X(1690), Y(380), w); }
+    if (w > 500) { etiquetteSol(x, 'départ', X(CIRCUIT[DEPART].x), Y(CIRCUIT[DEPART].y) - 62 * s - 14, w); etiquetteSol(x, 'grand virage', X(1700), Y(330), w); }
     robot(x, s, X(e.x), Y(e.y), e.th, Math.max(2, 9 * s), d);
-    if (R.perdu && F.t >= R.quand) etiquetteSol(x, 'ligne perdue : il s’arrête', X(e.x), Y(e.y) - 70 * s - 16, w, C.rt);
+    if (R.perdu && F.t >= R.quand) etiquetteSol(x, 'ligne perdue : il s’arrête', X(e.x), Y(e.y) - 70 * s - 16, w, C.rt); else if (R.coupe && F.t >= R.T) etiquetteSol(x, 'une partie du circuit manque', X(e.x), Y(e.y) - 70 * s - 16, w, C.rt);
     x.restore();
   }
   function etiquetteSol(x, s, px, py, w, c) { x.font = `600 12px ${POLICE}`; const l = x.measureText(s).width + 16, a = borne(px - l / 2, 4, w - l - 4), b = Math.max(4, py - 11); x.save(); x.shadowColor = 'rgba(18,28,44,.3)'; x.shadowBlur = 5; boite(x, a, b, l, 22, 8, C.carte); x.restore(); texte(x, s, a + 8, b + 11.500, { t: 12, c: c || C.n }); }
@@ -614,11 +668,11 @@ const SUIVEUR = (() => {
     x.restore();
   }
   function ecart() {
-    const R = F.R, A = F.avant, M = 62, c = cadre(kE, -M, M, 20, '', R.T, R.T > 7 ? 2 : 1), { x, X, Y } = c, w = kE.w, dr = droiteDe(kE), n = R.ecart.length - 1, e = entre(R, F.t), val = v => borne(v, -M, M);
+    const R = F.R, A = F.avant, M = 70, c = cadre(kE, -M, M, 20, '', R.T, R.T > 7 ? 2 : 1), { x, X, Y } = c, w = kE.w, dr = droiteDe(kE), n = R.ecart.length - 1, e = entre(R, F.t), val = v => borne(v, -M, M);
     for (let k = 0, a = -1; k <= n; k++) { const v = R.c[k] !== 0; if (v && a < 0) a = k; if (a >= 0 && (!v || k === n || R.c[k] !== R.c[a])) { x.fillStyle = C.creux; x.fillRect(X(a * TEC), c.haut, X(k * TEC) - X(a * TEC) - 1, c.bas - c.haut); if (Math.abs(R.c[a] - 1 / GRAND) < 1e-9 && X(k * TEC) - X(a * TEC) > 80) texte(x, 'grand virage', (X(a * TEC) + X(k * TEC)) / 2, c.haut + 9, { al: 'center', t: 12, g: 400, c: C.n2 }); a = v ? k : -1; } }
     x.fillStyle = C.n; x.globalAlpha = .13; x.fillRect(G, Y(9.5), w - dr - G, Y(-9.5) - Y(9.5)); x.globalAlpha = 1;
-    for (const v of [50, -50]) trait(x, [[G, Y(v)], [w - dr, Y(v)]], C.r, 1.3, [2, 4]);
-    if (dr > 40) { texte(x, 'ligne', w - dr + 6, Y(0), { t: 12 }); texte(x, 'perdue', w - dr + 6, Y(50), { t: 12, c: C.rt }); texte(x, 'perdue', w - dr + 6, Y(-50), { t: 12, c: C.rt }); }
+    for (const v of [VUE, -VUE]) trait(x, [[G, Y(v)], [w - dr, Y(v)]], C.r, 1.3, [2, 4]);
+    if (dr > 40) { texte(x, 'ligne', w - dr + 6, Y(0), { t: 12 }); texte(x, 'plus vue', w - dr + 6, Y(VUE), { t: 12, c: C.rt }); texte(x, 'plus vue', w - dr + 6, Y(-VUE), { t: 12, c: C.rt }); }
     const L = (R, b) => { const P = []; for (let k = 0; k <= b; k++) P.push([X(k * TEC), Y(val(R.ecart[k]))]); return P; };
     if (A) trait(x, L(A, Math.min(A.ecart.length - 1, n)), gris(), 2);
     const P = L(R, n); x.globalAlpha = .4; trait(x, P, C.b, 2.2); x.globalAlpha = 1; trait(x, P.slice(0, e.k + 1), C.b, 2.6);
@@ -645,25 +699,25 @@ const SUIVEUR = (() => {
       s.addEventListener('input', () => gain(n, Math.round(Number(s.value) / pas) * pas, true));
       s.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (k) { e.preventDefault(); gain(n, lisGain(F.texte, n) + k * pas, true); } });
       t.addEventListener('change', () => {      // nombre écrit à la française ou à l'anglaise ; tout le reste est refusé et l'ancienne valeur revient
-        const brut = t.value.trim(), b = brut.replace(',', '.'), v = Number(b), ok = /^\d+(\.\d+)?$/.test(b) && v >= min && v <= max; if (ok) gain(n, v, true); else { suit(); dit(`${n} = « ${proteger(brut.slice(0, 12)) || 'vide'} » refusé : il faut un nombre entre ${min} et ${max}. L’ancienne valeur est remise.`, true); }
+        const brut = t.value.trim(), b = brut.replace(',', '.'), v = Number(b), ok = /^(\d+\.?\d{0,4}|\.\d{1,4})$/.test(b) && v >= min && v <= max; if (ok) gain(n, v, true); else { suit(); dit(`${n} = « ${proteger(brut.slice(0, 12)) || 'vide'} » refusé : il faut un nombre entre ${min} et ${max}, avec 4 chiffres au plus après la virgule. L’ancienne valeur est remise.`, true); }
       });
       t.addEventListener('focus', () => t.select());
     }
     suit();
   }
-  function suit() { for (const n in GAINS) { const { id, max, min = 0 } = GAINS[n], v = lisGain(F.texte, n), s = $('s-' + id); $('t-' + id).value = v; s.value = v; s.style.setProperty('--hi', 100 * (v - min) / (max - min) + '%'); s.setAttribute('aria-valuetext', `${fr(v, v % 1 ? 2 : 0)} ${n === 'V' ? 'mm/s' : ''}`); } }
-  function gain(n, v, joue) { v = Number(borne(v, GAINS[n].min || 0, GAINS[n].max).toFixed(3)); if (v !== lisGain(F.texte, n)) { F.texte = metsGain(F.texte, n, v); if (joue) refait(n, true); } suit(); rafraichir(); }
+  function suit() { for (const n in GAINS) { const { id, max, min = 0 } = GAINS[n], v = lisGain(F.texte, n), s = $('s-' + id); $('t-' + id).value = v; s.value = v; s.style.setProperty('--hi', 100 * (v - min) / (max - min) + '%'); s.setAttribute('aria-valuetext', `${String(v).replace('.', ',')} ${n === 'V' ? 'mm/s' : ''}`); } }
+  function gain(n, v, joue) { v = Number(borne(v, GAINS[n].min || 0, GAINS[n].max).toFixed(4)); if (v !== lisGain(F.texte, n)) { F.texte = metsGain(F.texte, n, v); if (joue) refait(n, true); } suit(); rafraichir(); }
   function essaie(id) {
     const g = { ...BASE, ...ESSAIS2[id] }; for (const n in GAINS) gain(n, g[n]); F.roue = g.roue; $('l-roue75').setAttribute('aria-pressed', g.roue < 1);
     if (!T.marche && !matchMedia('(prefers-reduced-motion: reduce)').matches) marche(true); F.geste = ''; refait(id);
   }
   montre(); for (const id in ESSAIS2) clic(id, () => essaie(id));
-  bascule('l-roue75', on => { F.roue = on ? .75 : 1; if (F.R) refait('roue', true); });
+  bascule('l-roue75', on => { F.roue = on ? FAIBLE : 1; if (F.R) refait('roue', true); });
   const arrete = t => { if (T.marche) marche(false); F.t = borne(t, 0, F.R.T); rafraichir(); }, va = e => arrete(instant(kE, e.clientX - kE.c.getBoundingClientRect().left, F.R.T));
   kE.c.addEventListener('pointerdown', e => { kE.c.setPointerCapture(e.pointerId); va(e); }); kE.c.addEventListener('pointermove', e => { if (kE.c.hasPointerCapture(e.pointerId)) va(e); });
   kE.c.addEventListener('keydown', e => { const t = { ArrowRight: F.t + .1, ArrowUp: F.t + .1, ArrowLeft: F.t - .1, ArrowDown: F.t - .1, Home: 0, End: F.R.T }[e.key]; if (t !== undefined) { e.preventDefault(); arrete(t); } });
   refait('l-fort');
-  return { F, ROBOT, CIRCUIT, DEPART, GRAND, SERRE, piste, droite, rondPoint, roule, lisCapteurs, pas, dessine: () => { circuit(); ecart(); loupe(); valeurs(); }, essaie, gain };
+  return { F, ROBOT, VUE, TEC, FAIBLE, CIRCUIT, DEPART, rayon, kpLimite, phrase, avec, endroit, GRAND, SERRE, piste, droite, rondPoint, roule, lisCapteurs, pas, dessine: () => { circuit(); ecart(); loupe(); valeurs(); }, essaie, gain };
 })();
 
 // ==================== Les deux onglets partagent la pause et l'horloge ====================
@@ -678,8 +732,8 @@ essai('Article', 'P seul : l’axe s’arrête vers 51 à 52° au lieu de 60°',
 essai('Article', 'PI : passe par 78° puis revient vers 60°', () => { const R = joue({ I: 1 }); return [presque(R.pic, 78, 1) && presque(R.fin, 60, .5), `${deg(R.pic)} puis ${deg(R.fin)}`]; });
 essai('Article', 'PID : arrive sans osciller', () => { const R = joue({ I: 1, D: 1 }); let m = 90; for (let k = R.kpic; k <= R.n; k++) m = Math.min(m, R.th[k]); return [m > 59.9 && presque(R.fin, 60, .3), `pic ${deg(R.pic)}, jamais sous ${deg(m)} ensuite`]; });
 essai('Loi', 'P seul : erreur finale = charge / Kp, pour Kp 15, 30, 60 et quatre charges', () => { let m = 0; for (const Kp of [15, 30, 60]) for (const disques of [1, 2, 3, 4]) m = Math.max(m, Math.abs(joue({ Kp, disques }).erreur - couple(disques) / Kp / RAD)); return [m < .1, `écart au plus ${fr(m, 3)}°`]; });
-essai('Loi', 'solution exacte du second ordre, P seul, avant toute limite', () => { const { J, b } = AXE, Kp = 30, s = b / 2 / J, w = Math.sqrt(Kp / J - s * s), f = CONSIGNE * RAD - couple(2) / Kp, R = joue({}); let m = 0; for (let k = 0; k <= R.n; k++) { const t = k * TE, y = f * (1 - Math.exp(-s * t) * (Math.cos(w * t) + s / w * Math.sin(w * t))); m = Math.max(m, Math.abs(R.th[k] - y / RAD)); } return [m < .5, `écart au plus ${fr(m, 2)}°`]; });
-essai('Loi', 'limite de stabilité du PI : Ki = b × Kp / J', () => { const lim = AXE.b * 10 / AXE.J, o = Ki => { const R = joue({ I: 1, Kp: 10, Ki, disques: 0 }); return R.oscille; }; return [o(lim * 1.35) > 40 && o(lim * .45) < 8, `Kp = 10 : limite ${fr(lim)}`]; });
+essai('Loi', 'solution exacte du second ordre, P seul, avant toute limite', () => { const J = inertie(2), b = AXE.b, Kp = 30, s = b / 2 / J, w = Math.sqrt(Kp / J - s * s), f = CONSIGNE * RAD - couple(2) / Kp, R = joue({}); let m = 0; for (let k = 0; k <= R.n; k++) { const t = k * TE, y = f * (1 - Math.exp(-s * t) * (Math.cos(w * t) + s / w * Math.sin(w * t))); m = Math.max(m, Math.abs(R.th[k] - y / RAD)); } return [m < .5, `écart au plus ${fr(m, 2)}°`]; });
+essai('Loi', 'limite de stabilité du PI : Ki = b × Kp / J', () => { const lim = AXE.b * 10 / inertie(0), o = Ki => { const R = joue({ I: 1, Kp: 10, Ki, disques: 0 }); return R.oscille; }; return [o(lim * 1.35) > 40 && o(lim * .45) < 8, `Kp = 10 : limite ${fr(lim)}`]; });
 essai('Commande', 'à l’arrêt, u = charge ; avec I, c’est I qui la tient', () => { const R = joue({ I: 1, D: 1, Ki: 60 }), n = R.n, C = couple(2); return [presque(R.u[n], C, .1) && presque(R.I[n], C, .2) && Math.abs(R.P[n]) < .2, `u ${nm(R.u[n], 2)}, I ${nm(R.I[n], 2)}`]; });
 essai('Commande', 'u ne sort jamais de la limite du moteur et vaut P + I + D', () => { let ok = true; for (const o of [{ Kp: 80 }, { I: 1, D: 1, cas: 'bloque' }, { I: 1, D: 1, Kd: 6, cas: 'bruit' }]) { const R = joue(o); for (let k = 0; k <= R.n; k++) ok = ok && Math.abs(R.u[k]) <= AXE.umax && presque(R.u[k], borne(R.P[k] + R.I[k] + R.D[k], -AXE.umax, AXE.umax), 1e-9); } return ok; });
 essai('Bruit', 'D amplifie le bruit comme prévu (Kd × σ × √2 / Te), le filtre le réduit au moins 8 fois', () => { const D = R => { let s = 0, n = 0; for (let k = R.n - 1000; k <= R.n; k++) { s += R.D[k] ** 2; n++; } return Math.sqrt(s / n); }, a = D(joue({ I: 1, D: 1, cas: 'bruit' })), b = D(joue({ I: 1, D: 1, cas: 'bruit', filtre: 1 })), th = 2.5 * BRUIT * Math.SQRT2 / TE; return [presque(a / th, 1, .1) && a / b > 8, `${fr(a, 1)} N·m (prévu ${fr(th, 1)}), filtré ${fr(b, 2)}`]; });
@@ -690,26 +744,33 @@ essai('Gains', 'le tableau de l’article se retrouve en changeant un gain à la
 
 // Suiveur de ligne : le programme, le robot, puis les deux ensemble
 {
-  const { ROBOT, CIRCUIT, GRAND, SERRE, droite, rondPoint, roule, lisCapteurs, F } = SUIVEUR, { L, d, tau } = ROBOT;
-  const avec = (g, te) => { let s = controleur.toString(); for (const n in { Kp: 0, Ki: 0, Kd: 0, V: 0 }) s = metsGain(s, n, g[n] ?? (n === 'V' ? 400 : 0)); return compile(te ? s.replace('Te = 0.01', 'Te = ' + te) : s); }, neuf = () => ({ somme: 0, avant: 0, position: 0, perdue: 0 }), moy = A => A.reduce((a, b) => a + b, 0) / A.length;
+  const { ROBOT, VUE, FAIBLE, CIRCUIT, GRAND, SERRE, droite, rondPoint, roule, rayon, kpLimite, lisCapteurs, F } = SUIVEUR, { L, d, tau } = ROBOT, mm2 = x => fr(x, 1) + ' mm';
+  const avec = (g, te) => { let s = controleur.toString(); for (const n in { Kp: 0, Ki: 0, Kd: 0, V: 0 }) s = metsGain(s, n, g[n] ?? (n === 'V' ? 400 : 0)); return compile(te ? s.replace('Te = 0.01', 'Te = ' + te) : s); }, neuf = o => ({ somme: 0, avant: null, position: 0, perdue: 0, ...o }), moy = A => A.reduce((a, b) => a + b, 0) / A.length;
   essai('Programme', 'le texte affiché, une fois compilé, est bien le contrôleur qui pilote le robot', () => { const lu = [...document.querySelectorAll('#code .lc')].map(l => [...l.children].map(e => e.tagName === 'CODE' ? e.textContent : e.type === 'text' ? e.value : '').join('')).join('\n').replace(/ /g, ''); return [F.prog.toString() === F.texte && lu === F.texte.replace(/ /g, ''), `${F.texte.split('\n').length} lignes, identiques`]; });
-  essai('Programme', 'les gains écrits dans le texte changent la commande : P + I + D à la main', () => { const c = [0, 0, 0, 1000, 0, 0, 0, 0], m = neuf(), o = avec({ Kp: 5, Ki: 10, Kd: 2 })(c, m); return [presque(o.P, 30, 1e-9) && presque(o.I, 10 * 6 * .01, 1e-9) && presque(o.D, 2 * 6 / .01, 1e-9) && o.gauche === 0 && o.droite === 1000 && presque(o.commande, 1230.6, 1e-9), `erreur ${o.erreur} mm : P ${o.P}, I ${fr(o.I, 1)}, D ${o.D}`]; });
-  essai('Capteurs', 'moyenne pondérée juste à 1,5 mm près tant que la ligne est sous la barrette ; dernier côté si elle disparaît', () => { const P = droite(2000), z = () => .5; let m = 0; for (let e = -36; e <= 36; e += .5) m = Math.max(m, Math.abs(positionLigne(lisCapteurs(P, 235, 400, -e, 0, z, 0), neuf()) - e)); const g = { ...neuf(), position: -20 }; return [m < 1.5 && positionLigne([0, 0, 0, 0, 0, 0, 0, 0], g) === -42, `écart au plus ${fr(m, 2)} mm`]; });
-  essai('Robot', 'roues à 300 et 500 mm/s : cercle de rayon L/2 · (vg + vd) / (vd − vg)', () => { const R = roule(() => ({ gauche: 300, droite: 500 }), { P: rondPoint(260), T: 6, bruit: 0 }), k = 300, n = 600, a = R.th[n] - R.th[k], c = Math.hypot(R.x[n] - R.x[k], R.y[n] - R.y[k]) / 2 / Math.abs(Math.sin(a / 2)), th = L / 2 * 800 / 200; return [presque(c, th, .05), `${fr(c, 2)} mm (prévu ${fr(th)})`]; });
-  essai('Robot', 'moteurs : 63 % de la vitesse au bout de 0,15 s', () => { const R = roule(() => ({ gauche: 400, droite: 400 }), { P: droite(4000), T: 1, i0: 40, bruit: 0 }), v = R.o[Math.round(tau / .01)].vg; return [presque(v / 400, 1 - Math.exp(-1), 1e-6), fr(100 * v / 400, 1) + ' %']; });
-  essai('Robot', 'gains à zéro : il va tout droit, puis sort au premier virage', () => { const a = roule(avec({}), { P: droite(6000), T: 8, i0: 40 }), b = roule(avec({})); return [Math.max(...a.y.map(Math.abs)) < 1e-9 && b.perdu, `perdue après ${fr(b.quand, 1)} s`]; });
+  essai('Programme', 'P + I + D refaits à la main sur deux appels, sans à-coup de D au premier', () => { const m = neuf(), p = avec({ Kp: 5, Ki: 10, Kd: .1 }), a = p([0, 0, 0, 1000, 0, 0, 0, 0], m), b = p([0, 0, 1000, 0, 0, 0, 0, 0], m); return [a.D === 0 && presque(a.commande, 5 * 6 + 10 * .06, 1e-9) && presque(b.P, 90, 1e-9) && presque(b.I, 10 * (.06 + .18), 1e-9) && presque(b.D, .1 * 12 / .01, 1e-9) && presque(b.droite, 400 + b.commande, 1e-9) && presque(b.gauche, 400 - b.commande, 1e-9), `erreur 6 puis 18 mm : P ${b.P}, I ${fr(b.I, 1)}, D ${fr(b.D)}`]; });
+  essai('Programme', 'la somme de I est bornée : 40 mm d’erreur pendant 5 s ne donnent pas plus que Ki × 20', () => { const m = neuf(), p = avec({ Kp: 1, Ki: 10 }); let o; for (let k = 0; k < 500; k++) o = p([1000, 0, 0, 0, 0, 0, 0, 0], m); return [presque(o.I, 200, 1e-9), `I = ${fr(o.I)} mm/s`]; });
+  essai('Programme', 'lui seul arrête le robot : sur 90 réglages, les roues reçoivent toujours sa réponse et l’arrêt vient après 0,5 s sans ligne', () => {
+    let faux = 0, arrets = 0; for (const V of [300, 600, 900]) for (const Kp of [0, 2, 6, 10, 20]) for (const [Ki, Kd] of [[0, 0], [20, 0], [0, .6]]) for (const roue of [1, FAIBLE]) {
+      const p = avec({ Kp, Ki, Kd, V }), R = roule(p, { decale: 15, roue }), m = neuf(); let vue = 0; R.cel.forEach((c, k) => { const o = p(c, m), q = R.o[k]; if (o.gauche !== q.gauche || o.droite !== q.droite) faux++; if (c.some(v => v > 200)) vue = k; });
+      if (R.perdu) { arrets++; if (!presque(R.quand - vue * R.te, .51, .011) || R.o[R.o.length - 1].vg + R.o[R.o.length - 1].vd >= 4) faux++; } }
+    return [!faux && arrets > 20, `${arrets} arrêts, tous décidés par le programme`]; });
+  essai('Capteurs', 'moyenne pondérée juste à 1 mm près tant que la ligne est sous la barrette ; dernier côté si elle disparaît', () => { const P = droite(2000), z = () => .5, vu = e => lisCapteurs(P, 235, 400, -e, 0, z, 0); let m = 0; for (let e = -36; e <= 36; e += .5) m = Math.max(m, Math.abs(positionLigne(vu(e), neuf()) - e)); return [m < 1 && positionLigne(vu(200), neuf({ position: -20 })) === -42 && vu(VUE - .2).some(c => c > 200) && !vu(VUE + .2).some(c => c > 200), `écart au plus ${fr(m, 2)} mm ; plus vue au-delà de ${mm2(VUE)}`]; });
+  essai('Robot', 'roues à 300 et 500 mm/s : cercle de rayon L/2 · (vg + vd) / (vd − vg)', () => { const R = roule(() => ({ erreur: 0, gauche: 300, droite: 500 }), { P: rondPoint(260), T: 6, bruit: 0 }), k = 300, n = 600, a = R.th[n] - R.th[k], c = Math.hypot(R.x[n] - R.x[k], R.y[n] - R.y[k]) / 2 / Math.abs(Math.sin(a / 2)), th = L / 2 * 800 / 200; return [presque(c, th, .05), `${fr(c, 2)} mm (prévu ${fr(th)})`]; });
+  essai('Robot', 'moteurs : rien pendant 0,03 s, puis 63 % de la vitesse 0,10 s plus tard', () => { const R = roule(() => ({ erreur: 0, gauche: 400, droite: 400 }), { P: droite(4000), T: 1, i0: 40, bruit: 0 }), k = Math.round(ROBOT.retard / .01), v = R.o[k + Math.round(tau / .01)].vg; return [R.o[k].vg === 0 && presque(v / 400, 1 - Math.exp(-1), 1e-6), fr(100 * v / 400, 1) + ' %']; });
+  essai('Robot', 'gains à zéro : il va tout droit, puis perd la ligne au premier virage', () => { const a = roule(avec({}), { P: droite(6000), T: 8, i0: 40 }), b = roule(avec({})); return [Math.max(...a.y.map(Math.abs)) < 1e-9 && b.perdu && presque(b.c[b.vue], 1 / GRAND, 1e-9), `arrêté à ${fr(b.quand, 1)} s`]; });
   // Régime établi dans un virage de rayon R : le milieu des roues décrit un cercle Rc, avec ω = V/Rc = 2·Kp·e/L et e = Rc − √(R² − d²)
   const etabli = (Kp, V, R) => { let e = 0; for (let i = 0; i < 200; i++) e = .5 * e + .5 * V * L / (2 * Kp * (Math.sqrt(R * R - d * d) + e)); return e; };
-  essai('Virage', 'sans I, écart établi = celui qui donne ω = V/R (trois rayons, deux gains)', () => { let m = 0, s = []; for (const [Kp, R] of [[6, GRAND], [6, 250], [9, GRAND], [9, 250], [9, SERRE]]) { const r = roule(avec({ Kp, Kd: 1 }), { P: rondPoint(R), T: 14 }), e = moy(r.o.slice(700).map(o => o.erreur)), p = etabli(Kp, 400, R); m = Math.max(m, Math.abs(e / p - 1)); s.push(`${fr(e, 1)}/${fr(p, 1)}`); } return [m < .02, `mesuré/prévu en mm : ${s.join(', ')}`]; });
-  essai('Virage', 'avec I, l’écart moyen tend vers 0', () => { const r = roule(avec({ Kp: 6, Ki: 15, Kd: 1 }), { P: rondPoint(GRAND), T: 14 }), e = moy(r.ecart.slice(700)); return [Math.abs(e) < .3, mm2(e)]; });
-  essai('Roue faible', 'sans I, erreur mesurée en ligne droite = V·(1 − 0,75) / (1 + 0,75) / Kp ; avec I, 0', () => { const f = g => moy(roule(avec(g), { P: droite(9000), T: 14, i0: 40, roue: .75 }).o.slice(900).map(o => o.erreur)), a = f({ Kp: 6, Kd: 1 }), b = f({ Kp: 6, Ki: 15, Kd: 1 }), p = -400 * .25 / 1.75 / 6; return [presque(a, p, .1) && Math.abs(b) < .1, `${fr(a, 2)} mm (prévu ${fr(p, 2)}), avec I ${mm2(b)}`]; });
-  // Autour de la ligne : τ·s³ + (1 + a·Kd·d)·s² + a·(Kp·d + Kd·V)·s + a·Kp·V = 0 avec a = 2/L ; Routh : stable si (1 + a·Kd·d)·(Kp·d + Kd·V) > τ·Kp·V. Appel toutes les 1 ms pour coller au calcul continu.
-  const croit = (g, V) => { const r = roule(avec({ ...g, V }, .001), { P: droite(16000), T: 5, te: .001, sous: 2, i0: 40, decale: 8, bruit: 0 }), pic = (a, b) => Math.max(...r.ecart.slice(a * 1000, b * 1000).map(Math.abs)); return pic(3.5, 5) / pic(0, 1.5); };
-  essai('Stabilité', 'P seul : Routh donne V < d/τ, quel que soit Kp ; le robot simulé zigzague de plus en plus au-dessus', () => { const v = d / tau, a = [4, 8].map(Kp => croit({ Kp }, .7 * v)), b = [4, 8].map(Kp => croit({ Kp }, 1.3 * v)); return [a.every(x => x < .6) && b.every(x => x > 1.5), `limite ${fr(v)} mm/s ; à 70 % : × ${a.map(x => fr(x, 2)).join(' et ')} ; à 130 % : × ${b.map(x => fr(x, 1)).join(' et ')}`]; });
-  essai('Stabilité', 'à 700 mm/s, D rétablit le calme au-delà du Kd que donne Routh', () => { const V = 700, Kp = 6, a = 2 / L; let k = 0; while ((1 + a * k * d) * (Kp * d + k * V) <= tau * Kp * V) k += .001; const x = croit({ Kp, Kd: .3 * k }, V), y = croit({ Kp, Kd: 2.5 * k }, V); return [x > 1.3 && y < .6, `Kd limite ${fr(k, 2)} ; × ${fr(x, 1)} en dessous, × ${fr(y, 2)} au-dessus`]; });
-  essai('Essais', 'P faible perd la ligne, P fort zigzague, D calme, I ramène dans le grand virage, deux fois plus vite : perdue', () => { const f = g => roule(avec(g), { decale: 15 }), [a, b, c, e, v] = [{ Kp: 2 }, { Kp: 12 }, { Kp: 6, Kd: 1 }, { Kp: 6, Ki: 15, Kd: 1 }, { Kp: 6, Ki: 15, Kd: 1, V: 800 }].map(f); return [a.perdu && b.tour && b.zig > 2 * c.zig && c.tour && c.virage > 9 && Math.abs(e.virage) < 2 && e.moyen < c.moyen && v.perdu, `zigzags ${b.zig} puis ${c.zig} ; grand virage ${mm2(c.virage)} puis ${mm2(e.virage)}`]; });
-  essai('Calcul', 'pas de 1 ms assez fin : deux fois plus fin, le chemin change de moins de 0,5 mm', () => { const g = avec({ Kp: 6, Ki: 15, Kd: 1 }), a = roule(g), b = roule(g, { sous: 20 }); let m = 0; for (let k = 0; k < Math.min(a.x.length, b.x.length); k++) m = Math.max(m, Math.hypot(a.x[k] - b.x[k], a.y[k] - b.y[k])); return [m < .5 && a.x.length === b.x.length, `écart au plus ${fr(m, 3)} mm sur un tour`]; });
-  function mm2(x) { return fr(x, 1) + ' mm'; }
+  essai('Virage', 'sans I, écart établi = celui qui donne ω = V/R (trois rayons, deux gains)', () => { let m = 0, s = []; for (const [Kp, R] of [[10, GRAND], [10, 250], [6, GRAND], [6, 250], [10, SERRE]]) { const r = roule(avec({ Kp, Kd: .6 }), { P: rondPoint(R), T: 14 }), e = moy(r.o.slice(700).map(o => o.erreur)), p = etabli(Kp, 400, R); m = Math.max(m, Math.abs(e / p - 1)); s.push(`${fr(e, 1)}/${fr(p, 1)}`); } return [m < .02, `mesuré/prévu en mm : ${s.join(', ')}`]; });
+  essai('Virage', 'avec I, l’écart moyen tend vers 0', () => { const r = roule(avec({ Kp: 10, Ki: 20, Kd: .6 }), { P: rondPoint(GRAND), T: 14 }), e = moy(r.o.slice(700).map(o => o.erreur)); return [Math.abs(e) < .1, `${fr(e, 2)} mm`]; });
+  essai('Roue faible', 'sans I, erreur mesurée en ligne droite = V·(1 − 0,6) / (1 + 0,6) / Kp ; avec I, 0', () => { const f = g => moy(roule(avec(g), { P: droite(9000), T: 14, i0: 40, roue: FAIBLE }).o.slice(900).map(o => o.erreur)), a = f({ Kp: 10, Kd: .6 }), b = f({ Kp: 10, Ki: 20, Kd: .6 }), p = -400 * (1 - FAIBLE) / (1 + FAIBLE) / 10; return [presque(a, p, .1) && Math.abs(b) < .1, `${fr(a, 2)} mm (prévu ${fr(p, 2)}), avec I ${mm2(b)}`]; });
+  // Robot linéarisé, sans retard et en temps continu : τ·s³ + (1 + a·Kd·d)·s² + a·(Kp·d + Kd·V)·s + a·Kp·V = 0, a = 2/L. Routh : stable si (1 + a·Kd·d)·(Kp·d + Kd·V) > τ·Kp·V, soit V < d/τ avec P seul.
+  essai('Stabilité', 'le modèle échantillonné, retard retiré et appels très rapprochés, retrouve le critère de Routh', () => { const a = 2 / L, routh = (Kp, Kd, V) => (1 + a * Kd * d) * (Kp * d + Kd * V) > tau * Kp * V; let faux = 0, n = 0; for (const Kp of [3, 8, 15]) for (const Kd of [0, .05, .15, .5]) for (const V of [300, 600, 690, 710, 800, 1000, 1500]) { n++; if ((rayon({ Kp, Kd, V }, 1e-4, 0) < 1) !== routh(Kp, Kd, V)) faux++; } return [!faux, `${n} réglages, même verdict`]; });
+  essai('Stabilité', 'Kp limite : mêmes valeurs qu’un calcul séparé (exponentielle de matrice et valeurs propres, numpy)', () => { const L = [[{ V: 400 }, 7.55], [{ V: 300 }, 13.35], [{ V: 400, Kd: .3 }, 17.58], [{ V: 400, Kd: .6 }, 25.07], [{ V: 400, Kd: .6, Ki: 20 }, 22.95], [{ V: 800, Kd: .6, Ki: 20 }, 9.59]].map(([g, v]) => [kpLimite(g), v]); return [L.every(([a, b]) => presque(a, b, .04)), L.map(([a]) => fr(a, 2)).join(' ; ')]; });
+  const limiteSimulee = g => { let a = 2, b = 60; const grandit = Kp => { const r = roule(avec({ ...g, Kp }), { P: droite(12000), T: 9, i0: 40, decale: 12, bruit: 0 }), pic = (a, b) => Math.max(...r.ecart.slice(a * 100, b * 100).map(Math.abs)); return pic(7, 9) > pic(1, 3); }; for (let q = 0; q < 9; q++) { const m = (a + b) / 2; grandit(m) ? b = m : a = m; } return a; };
+  essai('Stabilité', 'Kp limite : calculé (modèle échantillonné) et trouvé en simulant le robot en ligne droite, à 15 % près', () => { const L = [{ V: 400 }, { V: 300 }, { V: 350 }, { V: 400, Kd: .3 }].map(g => [kpLimite(g), limiteSimulee(g)]); return [L.every(([c, s]) => Math.abs(s / c - 1) < .15), L.map(([c, s], i) => `${['400 mm/s', '300 mm/s', '350 mm/s', '400 mm/s et Kd 0,3'][i]} : ${fr(c, 1)} calculé, ${fr(s, 1)} simulé`).join(' ; ')]; });
+  essai('Leçon', 'P seul à 400 mm/s : trop faible il perd la ligne, moyen il finit, trop fort il zigzague, et plus on monte plus c’est pire', () => { const f = Kp => roule(avec({ Kp }), { decale: 15 }), [a, b, c, e, g, h, i, j] = [2, 3, 5, 7, 9, 12, 16, 20].map(f); return [a.perdu && b.perdu && c.tour && e.tour && kpLimite({ V: 400 }) > 7 && kpLimite({ V: 400 }) < 9 && e.moyen < g.moyen && g.moyen < h.moyen && h.moyen < i.moyen && i.moyen < j.moyen && c.zig < e.zig && e.zig < g.zig && g.zig < h.zig, `Kp 5, 7, 9, 12, 16, 20 : ${[c, e, g, h, i, j].map(r => fr(r.moyen, 0)).join(', ')} mm en moyenne et ${[c, e, g, h, i, j].map(r => r.zig).join(', ')} passages`]; });
+  essai('Essais', 'l’histoire des six essais : D seul change entre 2 et 3, I seul entre 3 et 4, la vitesse seule entre 4 et 6', () => { const f = (g, roue = 1) => roule(avec(g), { decale: 15, roue }), pd = { Kp: 10, Kd: .6 }, pid = { ...pd, Ki: 20 }, [a, b, c, e, v] = [{ Kp: 2 }, { Kp: 10 }, pd, pid, { ...pid, V: 800 }].map(g => f(g)), w = f(pd, FAIBLE), x = f(pid, FAIBLE); return [a.perdu && b.tour && b.zig > 3 * c.zig && b.moyen > 3 * c.moyen && c.tour && c.virage > 7 && Math.abs(e.virage) < 1.5 && e.moyen < c.moyen && v.perdu && w.droit < -8 && Math.abs(x.droit) < 1.5, `passages ${b.zig} puis ${c.zig} ; grand virage ${mm2(c.virage)} puis ${mm2(e.virage)} ; roue faible ${mm2(w.droit)}, avec I ${mm2(x.droit)}`]; });
+  essai('Calcul', 'pas de 1 ms assez fin : deux fois plus fin, le chemin change de moins de 0,5 mm', () => { const g = avec({ Kp: 10, Ki: 20, Kd: .6 }), a = roule(g), b = roule(g, { sous: 20 }); let m = 0; for (let k = 0; k < Math.min(a.x.length, b.x.length); k++) m = Math.max(m, Math.hypot(a.x[k] - b.x[k], a.y[k] - b.y[k])); return [m < .5 && a.x.length === b.x.length, `écart au plus ${fr(m, 3)} mm sur un tour`]; });
 }
 </script>
 </body>
