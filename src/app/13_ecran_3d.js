@@ -47,13 +47,15 @@ function fbTheme() {
   FB.colX = x; FB.colBad = col(tok('--bad'));
 }
 // ---------- Teinte du bras : un voile sur les pièces mobiles (segments 1 et suivants ; le socle et la base restent tels quels) ----------
+// Pas sur ce qui est collé ou imprimé dessus (décalques, étiquettes, encres) : la pièce qui le porte a déjà son voile, un second dessinait un rectangle plus foncé autour de « FANUC »
+const fbMarque = o => !!o.userData.decal || /^(decal\||noir_marquage|etiquette|encre|serigraphie|tm\|lab-)/.test(o.material.name || '');
 function fbSkin(R) {
   if (FB.body === R.body) return FB.skin;
   FB.body = R.body; FB.k = 0; FB.want = null;
   if (R.body._fbSkin) return FB.skin = R.body._fbSkin;
   const lit = m => m && !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial);
   const mobile = o => { for (let p = o; p; p = p.parent) if (p.userData.seg !== undefined) return p.userData.seg >= 1; return false; };
-  const L = []; R.body.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.fbSkin && lit(o.material) && mobile(o)) L.push(o); });
+  const L = []; R.body.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.fbSkin && lit(o.material) && !fbMarque(o) && mobile(o)) L.push(o); });
   return FB.skin = R.body._fbSkin = L.map(o => { const s = new THREE.Mesh(o.geometry, FB.tMat); s.userData.fbSkin = true; s.raycast = () => {}; s.visible = false; s.renderOrder = 2; o.add(s); return s; });
 }
 function fbTint(R, q, dt) {
@@ -233,3 +235,14 @@ function fbSync(R, F) {
   cbScene(R);                                                   // chemins de l'écran Courbes : 13_ecran_courbes.js
   lecScene(R, F);                                               // plaque, bras de levier, colonnes de J des leçons : 13_lecons_scene.js
 }
+// Tests de la scène (joués par selfTestEcran, 11_navigation.js) : f(add, attend) ; attend(R) affiche le robot à sa posture de départ, hors atelier. L'aspect, le robot et la caméra sont rendus après
+const essai3D = f => TESTS_ECRAN.push(add => {
+  if (!T.ok) return; const S = { r: cur.id, sc: schema, ec: ecorche, dt: T.dt, p: T.camera.position.clone() };
+  try { schema = ecorche = false; f(add, R => { selectRobot(R.id); if (R.wk) wkClose(R); poserQ(R, R.q0); }); }
+  finally { schema = S.sc; ecorche = S.ec; T.camera.position.copy(S.p); T.camera.updateMatrixWorld(); selectRobot(S.r); selfTestImage(16); T.dt = S.dt; }
+});
+// Voile du bras : pas de second voile sur les décalques et les étiquettes
+essai3D((add, attend) => {
+  const V = ROBOTS.map(R => { attend(R); selfTestImage(16); const L = fbSkin(R).map(s => s.parent), M = []; R.body.root.traverse(o => { if (o.isMesh && !o.userData.fbSkin && !Array.isArray(o.material) && (o.userData.decal || /^decal\||^noir_marquage|^etiquette/.test(o.material.name || ''))) M.push(o); }); return { id: R.id, n: L.length, m: M.length, faux: M.filter(o => L.includes(o)).length }; });
+  add('Voile du bras : ni décalque ni étiquette', V.every(v => v.n > 10 && !v.faux) && V.reduce((t, v) => t + v.m, 0) > 4, V.map(v => `${v.id} ${v.n} pièces, ${v.m} marquages${v.faux ? ', ' + v.faux + ' voilés' : ''}`).join(' ; '));
+});
