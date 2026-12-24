@@ -248,3 +248,14 @@ TESTS_ECRAN.push(add => {
     wkClose(S);
   } finally { playing = null; [PD.frame, PD.speed, PD.hold, PD.moving] = J0; ROBOTS.forEach((R, i) => { if (R.wk) wkClose(R); R.prgCur = -1; R.mode = m0[i]; poserQ(R, q0[i]); }); PD.msg = null; selectRobot(r0); ecranSet(e0); refresh(); }
 });
+// Programme quitté en plein cycle (autre robot, autre poste) : il s'arrête où il en est, et le poste n'est pas « réussi » (?test)
+TESTS_ECRAN.push(add => {
+  const e0 = UI.ecran, remettre = selfTestEtat(), ko = [];
+  try {
+    [['autre robot', () => selectRobot('scara')], ['poste quitté', () => wkClose(byId.r6)]].forEach(([nom, partir]) => {
+      selectRobot('r6'); ecranSet('programme'); const R = cur; wkOpen(R, 0); wkReset(R); const W = R.wk; wkDemo(R); runProg(R); const joue = !!playing;
+      playing.t0 -= 400; stepPlay(performance.now()); partir(); if (!joue || playing || W.ran && W.ran.ok || W.def.goals(R, W).every(g => g.ok)) ko.push(nom); if (R.wk) wkClose(R);
+    });
+    add('Programme quitté en plein cycle : arrêté, pas réussi', !ko.length, ko.join(', ') || 'autre robot, poste quitté');
+  } finally { playing = null; remettre(); ecranSet(e0); refresh(); }
+});

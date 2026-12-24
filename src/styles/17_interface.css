@@ -165,7 +165,7 @@ html.proj .lab{font-size:calc(13.5px*var(--ech))}
 @media (max-height:839px){ .proj .phys{zoom:1;--ech:1} }
 /* Projection : les règles des écrans moins larges et moins hauts, à la taille que l'agrandissement laisse vraiment. Une leçon au pupitre passe au-dessus de la liste des leçons */
 @media (max-width:1700px){ .proj .ecrans small{display:none} }
-@media (min-width:761px){ .proj body[data-ecran="lecons"] #lc-liste+#lc-fiche{order:-1} .proj #lc-fiche .lc-suite{position:sticky;bottom:4px;z-index:1} .proj #side .pg-actions{position:sticky;bottom:-10px;margin:10px -10px -10px;padding:7px 10px 10px;background:var(--card)} }      /* leçon ou fiche d'un poste plus haute que l'écran : ses boutons restent en bas */
+@media (min-width:761px){ .proj body[data-ecran="lecons"] #lc-liste+#lc-fiche{order:-1} #lc-fiche .lc-suite{position:sticky;bottom:4px;z-index:1} .proj #side .pg-actions{position:sticky;bottom:-10px;margin:10px -10px -10px;padding:7px 10px 10px;background:var(--card)} }      /* leçon ou fiche d'un poste plus haute que l'écran : ses boutons restent en bas */
 @media (min-width:761px) and (max-height:939px){
   .proj{--rh:29px} .proj #band .col{gap:6px;padding-bottom:10px} .proj #band .pan{padding:8px 10px} .proj .rgs{gap:3px;margin-top:6px} .proj .sensz,.proj #band .sing .sg-f,.proj #bc-es .tete p{display:none}
   .proj .lc-lecs{gap:0;margin-top:4px} .proj .lc-lec{min-height:29px;padding-top:2px;padding-bottom:2px}

@@ -5,7 +5,7 @@ function setView() { if (T.op) opEnter(); else goView('iso', true); }
 function resetPiece() { if (!T.piece) return; Object.assign(T.piece, { x: TRAY[0], y: TRAY[1], z: 40, held: false }); SCARA.grip = 0; }
 function selectRobot(id) {
   if (cur && cur.hitOn) hitFx(cur, null);
-  if (playing) { playing.t0 = -1e9; stepPlay(performance.now()); }
+  if (playing) { if (playing.prog) prgStop(playing.R); else { playing.t0 = -1e9; stepPlay(performance.now()); } }      // un programme quitté en route s'arrête où il en est : il n'a pas réussi
   cur = byId[id]; hot = null; hoverCfg = null; JOG.dir = null; JOG.info = null; NULLRUN = null;
   robotMontrer(cur);                                         // pas encore construit : il l'est ici ; site : ses modèles passent devant les autres (09_donnees.js)
   cur.qv = null; cur.gripV = cur.grip;                       // on arrive sur la posture actuelle : pas de reste d'un mouvement quitté en route

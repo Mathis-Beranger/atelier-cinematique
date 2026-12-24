@@ -234,7 +234,7 @@ function prgDone(R, tr) {
 // ---------- Ateliers : ouvrir, fermer, remettre les pièces, programme exemple ----------
 const wkFresh = def => ({ def, objs: def.objs.map(o => ({ ...o, held: false, rel: null })), bead: [], scr: [], scrT: [], ran: null, done: false, help: false, seenGoals: false });
 function wkLeave(R) {
-  if (playing && playing.R === R) { playing.t0 = -1e9; stepPlay(performance.now()); }
+  if (playing && playing.R === R) { if (playing.prog) prgStop(R); else { playing.t0 = -1e9; stepPlay(performance.now()); } }      // poste quitté en plein cycle : le programme s'arrête, il ne compte pas comme joué
   JOG.dir = null; NULLRUN = null; R.traces = []; R.A = R.B = null; R.msg = null; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.prgCur = -1; R.prgBad = -1;
   if (T.ok) { rebuildTraces(R); clearInk(); }
 }
