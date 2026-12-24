@@ -343,6 +343,7 @@ function buildStation(R) {
   pd.add(at(new THREE.Mesh(planeY(160, 120), m.pend), -12, 25.5, 30));
   const pm = new THREE.Mesh(geo('pmush', () => new THREE.SphereGeometry(14, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)), m.red); pm.scale.set(1, 0.55, 1); pd.add(at(pm, 72, 33, 112));
   add(at(helix(10, 380, 14, 2.5, m.black), 150, 250, 65), false);
+  add(pxTuyau([[160, 251, 65.4], [160, 238, 60], [160, 222, 55.5], [160, 203, 54]], 2.5, m.black), false); pxPresseEtoupe(add, [160, 205, 54], [0, 1, 0], 2.5);      // sa dernière spire entre dans le socle
   // Tapis antifatigue, marquage jaune de la zone opérateur, goulotte de câbles vers la cellule
   const my = (S.eye || 640) - 640; add(box(900, 620, 12, m.black, 0, 520 + my, 6), false); [224, 816].forEach(y => add(box(900, 28, 1.2, m.yellow, 0, y + my, 12.7), false));
   [[-560, 560, -330, -270], [-560, 560, 900 + my, 960 + my], [-560, -500, -270, 900 + my], [500, 560, -270, 900 + my]].forEach(([a, b, c, d]) => add(box(b - a, d - c, 1.2, m.line, (a + b) / 2, (c + d) / 2, 0.7), false));
