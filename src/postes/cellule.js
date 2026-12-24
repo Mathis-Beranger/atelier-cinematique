@@ -28,23 +28,38 @@ function pxArmoire(g, a0, b0, zb, z, ch, zs = zb) {
       c.fillStyle = '#9FE2FF'; c.font = '13px monospace'; c.fillText('Cycle 00412   TRS 87 %', 8, 160); c.fillText('24 V  OK      400 V  OK', 8, 180); }), x, zc, b0 - 9.2);
     [['#3BE37A', 1], ['#F4F4F4', 0], ['#F5A524', 0], ['#2A62B0', 0]].forEach(([k, on], i) => { const xi = x - 51 + i * 34;
       A(at(pxDir(pxRev([[10, 0], [10, 2.4, 0.6]], pxm('tin'), { f: 0.3, seg: 20 }), [0, -1, 0]), xi, yf, zc - 84)); A(at(pxDir(pxRev([[7.5, 2], [7.5, 7, 1.5], [5, 8]], on ? pxLed(k, 0.9) : pxc('absW', k), { f: 0.5, seg: 20 }), [0, -1, 0]), xi, yf, zc - 84)); }); }
-  { const x = a0 + 105, zc = z1 + 120;                                                                          // ouïe de ventilation filtrée
-    A(pxBox(130, 5, 130, pxm('absG'), x, b0 - 6, zc, 4)); for (let k = 0; k < 8; k++) A(pxBox(112, 3, 6, pxm('abs'), x, b0 - 9, zc - 49 + k * 14, 1), false); }
-  face(64, 56, pxTexMat('lab-elec', 128, 112, (c, w, h) => { c.fillStyle = '#F2F2EE'; c.fillRect(0, 0, w, h); c.fillStyle = '#F2C200'; c.strokeStyle = '#111'; c.lineWidth = 6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(64, 10); c.lineTo(118, 100); c.lineTo(10, 100); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#111'; c.beginPath(); c.moveTo(70, 34); c.lineTo(52, 66); c.lineTo(64, 66); c.lineTo(56, 92); c.lineTo(80, 56); c.lineTo(67, 56); c.closePath(); c.fill(); }, { roughness: 0.5 }), a0 + 70, zt - 90);
+  pxOuie(A, a0 + 105, b0 - 3.5, z1 + 120);
+  face(64, 56, pxDanger(), a0 + 70, zt - 90);
   face(120, 44, pxTexMat('lab-arm', 240, 88, (c, w, h) => { c.fillStyle = '#D9DCDF'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 17px sans-serif'; c.fillText('ARMOIRE DE COMMANDE', 8, 26); c.font = '15px sans-serif'; c.fillText('3 × 400 V  50 Hz  16 A  ·  IP 54', 8, 50); c.fillText('n° AC-24-0312', 8, 72); }, { roughness: 0.4, metalness: 0.4 }), a0 + 105, zm + 40);
   [-40, 20].forEach(dy => A(pxTuyau([[a0 + W - 2, cy + dy, z1 + 70], [a0 + W + 40, cy + dy, z1 + 62], [a0 + W + 70, cy + dy, z1 + 10], [a0 + W + 74, cy + dy, zb + 60], [a0 + W + 74, cy + dy, zs]], 13, pxm('rubber'))));
   [-40, 20].forEach(dy => { pxPresseEtoupe(A, [a0 + W, cy + dy, z1 + 70], [1, 0, 0], 11.5); pxPasse(A, a0 + W + 74, cy + dy, zs, 13); });      // les gaines plongent dans la goulotte ou le sol (cote zs)
 }
-// Pupitre de l'opérateur (face opérateur : +y) : socle, corps aux arêtes arrondies, porte en retrait et sa poignée, ouïes, plaque, commutateur à clé
+// Ouïe de ventilation filtrée sur une face tournée vers −y (cote y de la face) ; pictogramme « danger électrique »
+function pxOuie(A, x, y, z) { A(pxBox(130, 5, 130, pxm('absG'), x, y - 2.5, z, 4)); for (let k = 0; k < 8; k++) A(pxBox(112, 3, 6, pxm('abs'), x, y - 5.5, z - 49 + k * 14, 1), false); }
+const pxDanger = () => pxTexMat('lab-elec', 128, 112, (c, w, h) => { c.fillStyle = '#F2F2EE'; c.fillRect(0, 0, w, h); c.fillStyle = '#F2C200'; c.strokeStyle = '#111'; c.lineWidth = 6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(64, 10); c.lineTo(118, 100); c.lineTo(10, 100); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#111'; c.beginPath(); c.moveTo(70, 34); c.lineTo(52, 66); c.lineTo(64, 66); c.lineTo(56, 92); c.lineTo(80, 56); c.lineTo(67, 56); c.closePath(); c.fill(); }, { roughness: 0.5 });
+// Pupitre de l'opérateur (face opérateur : +y) : socle, caisse en tôle dont le dessus suit le plan de travail (incliné de 14°, buildStation), porte de devant et sa poignée, ouïes, plaque, commutateur à
+// clé. Au dos, tourné vers le robot : porte à charnières, poignée à clé, deux ouïes filtrées, pictogramme et plaque ; sur les côtés, panneaux démontables ; au pied, l'entrée de la goulotte.
 function pxPupitre(add, m) {
-  add(pxBox(560, 410, 80, m.dark, 0, 0, 40, 4)); add(pxBox(580, 430, 762, m.body, 0, 0, 461, 8));
-  add(pxBox(510, 2, 650, m.dark, 0, 214.4, 470, 1), false); add(pxBox(500, 5, 640, m.body, 0, 215.5, 470, 3), false);
+  const zt = y => 842 - Math.tan(14 * DEG) * y, C = [[0, 80], [215, 80], [215, zt(215)], [-215, zt(-215)], [-215, 80], [0, 80]], yb = -215, tin = pxm('tin');
+  add(pxBox(560, 410, 80, m.dark, 0, 0, 40, 4)); add(pxExt(pxRound(C, 7).slice(0, -1), 580, m.body, { plane: 'yz', b: 6 }));
+  add(pxBox(510, 2, 626, m.dark, 0, 214.4, 460, 1), false); add(pxBox(500, 5, 616, m.body, 0, 215.5, 460, 3), false);
+  // Dos
+  add(pxBox(524, 2, 756, m.dark, 0, yb - 0.2, 487, 1), false); add(pxBox(516, 6, 748, m.body, 0, yb - 1.8, 487, 3), false);
+  [180, 480, 780].forEach(z => { add(at(pxRev([[6.5, 0], [6.5, 27], [5.6, 27.4], [5.6, 28.6], [6.5, 29], [6.5, 56]], pxm('steelS'), { f: 0.8, seg: 20 }), 263, yb - 6, z - 28)); });
+  add(pxBox(30, 3, 170, m.dark, -222, yb - 6, 500, 6), false); add(pxBox(22, 13, 118, m.black, -222, yb - 13, 484, 5)); add(at(pxDir(pxRev([[9, 0], [9, 5, 1], [6.5, 5.6]], tin, { f: 0.4, seg: 28 }), [0, -1, 0]), -222, yb - 7, 566)); add(pxBox(1.6, 1, 7, m.black, -222, yb - 12.8, 566, 0.2), false);
+  const A = (o, c) => { add(o, c); }; pxOuie(A, 130, yb - 4.8, 215); pxOuie(A, 130, yb - 4.8, 755);
+  const pl = (l, h, mat, x, z) => { const p = pxPlan(l, h, mat, x, yb - 5.1, z); p.rotation.x = Math.PI / 2; add(p, false); };
+  pl(64, 56, pxDanger(), -40, 770); pl(150, 62, pxTexMat('lab-dos', 600, 248, (c, w, h) => { c.fillStyle = '#23272C'; c.fillRect(0, 0, w, h); c.fillStyle = '#E9EDF0'; c.font = 'bold 44px sans-serif'; c.fillText('AC ROBOTIQUE  RC-5', 26, 66); c.fillStyle = '#B9C1C9'; c.font = '30px sans-serif';
+    c.fillText('Baie de commande  ·  IP 54', 26, 118); c.fillText('3 × 400 V  50 Hz  16 A', 26, 162); c.fillStyle = '#F5C24A'; c.fillText('Couper l’alimentation avant d’ouvrir', 26, 212); }, { roughness: 0.45 }), -40, 690);
+  // Côtés : panneaux tenus par quatre vis quart de tour ; pied : sortie des câbles vers la goulotte
+  [-1, 1].forEach(s => { add(pxBox(2, 384, 640, m.dark, s * 290.1, 0, 440, 0.6), false); add(pxBox(5, 376, 632, m.body, s * 291.6, 0, 440, 3), false); [[-172, 140], [172, 140], [-172, 740], [172, 740]].forEach(([y, z]) => add(pxVis(4.6, [s * 294, y, z], [s, 0, 0], tin))); });
+  add(pxBox(196, 26, 46, m.dark, 40, yb - 4, 28, 5)); [[-240, 40], [240, 40]].forEach(([x, z]) => add(pxVis(5, [x, -205, z], [0, -1, 0], tin)));
   add(pxBox(16, 14, 120, m.black, 222, 224, 520, 5)); [300, 470, 640].forEach(zc => add(pxBox(8, 6, 44, m.alu, -252, 219, zc, 2), false));
   for (let k = 0; k < 7; k++) add(pxBox(300, 3, 6, m.dark, -60, 218.4, 190 + k * 14, 1), false);
-  [-1, 1].forEach(s => { for (let k = 0; k < 6; k++) add(pxBox(3, 220, 6, m.dark, s * 290.4, -20, 620 + k * 14, 1), false); });
-  const pl = pxTexMat('lab-rc5', 300, 80, (c, w, h) => { c.fillStyle = '#23272C'; c.fillRect(0, 0, w, h); c.fillStyle = '#E9EDF0'; c.font = 'bold 26px sans-serif'; c.fillText('AC ROBOTIQUE', 12, 34); c.fillStyle = '#F5A524'; c.font = 'bold 22px sans-serif'; c.fillText('RC-5', 12, 64); c.fillStyle = '#93A0AD'; c.font = '15px sans-serif'; c.fillText('baie de commande', 82, 63); }, { roughness: 0.45, metalness: 0.3 });
-  add(at(new THREE.Mesh(planeY(150, 40), pl), -150, 218.2, 745), false);
+  [-1, 1].forEach(s => { for (let k = 0; k < 6; k++) add(pxBox(3, 220, 6, m.dark, s * 293.4, -20, 620 + k * 14, 1), false); });
+  const rc = pxTexMat('lab-rc5', 300, 80, (c, w, h) => { c.fillStyle = '#23272C'; c.fillRect(0, 0, w, h); c.fillStyle = '#E9EDF0'; c.font = 'bold 26px sans-serif'; c.fillText('AC ROBOTIQUE', 12, 34); c.fillStyle = '#F5A524'; c.font = 'bold 22px sans-serif'; c.fillText('RC-5', 12, 64); c.fillStyle = '#93A0AD'; c.font = '15px sans-serif'; c.fillText('baie de commande', 82, 63); }, { roughness: 0.45, metalness: 0.3 });
+  add(at(new THREE.Mesh(planeY(150, 40), rc), -150, 218.2, 742), false);
   add(at(pxDir(pxRev([[12, 0], [12, 3, 0.8], [8, 4], [8, 9, 1.5]], pxm('tin'), { f: 0.4, seg: 24 }), [0, 1, 0]), 170, 218, 745)); add(pxBox(3, 12, 14, m.black, 170, 232, 745, 1));
 }
 // Écran de protection le long de x, à y : profilés rainurés, bouchons, platines boulonnées, équerres d'angle, joint noir autour de chaque vitre (les vitres sont posées par buildGuard et pxCellule).
