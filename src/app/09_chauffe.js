@@ -229,7 +229,8 @@ async function chauffeDepart() {
   }
   if (chauffeOk()) await chauffeFin(CHAUFFE.volP);      // tous les programmes lancés à blanc (robot de départ, passes d'attente du décor), pas seulement ceux de la dernière passe
   CHAUFFE.depart = false; jalon('programmes');      // un décor qui arrive maintenant passera par sa propre passe (decorLoad), après la première image
-  await chauffeTextures(vis().map(e => e.m)); jalon('textures');
+  // site : les cartes cuites arrivent par le réseau, derrière le modèle ; la première image ne les attend que 0,2 s (1 s de gagnée sur connexion lente), elles se posent ensuite
+  await chauffeTextures(vis().map(e => e.m), DONNEES.livraison === 'site' ? 200 : undefined); jalon('textures');
   if (chauffeOk() && !CHAUFFE.ext) await chauffeRelire();
 }
 // Rendu logiciel : lire les uniformes d'un programme attend que le processus graphique ait fini tout ce qu'on lui a envoyé avant. Fait programme par

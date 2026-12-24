@@ -3948,6 +3948,9 @@ function qualityPas(E, dt, t, calme, cpu) {
   const va = (j, raison) => { E.hist.push({ t: Math.round(t), de: E.i, a: j, ms: Math.round(E.moy * 10) / 10, raison }); if (E.hist.length > 80) E.hist.shift(); E.i = j; E.tChg = t; E.n = 0; E.tv = 0; E.bon = 0; E.mauvais = 0; E.note = ''; return j; };
   // Image trop lente au palier courant (ms) : on descend, à moins que descendre ne serve à rien
   const descendre = (ms, raison) => {
+// Autre scène (robot, poste, écorché, inspecteur, labo) : les durées mesurées sur la précédente ne disent rien de celle-ci. Sans cet oubli, la garde du plancher
+// comparait l'écorché au robot fermé et remontait la résolution à tort pour deux minutes (26 images/s au lieu de 43 sur une puce intégrée).
+function qualityOubli(E) { E.vu.fill(0); E.bas = 0; E.tBas = 0; E.n = 0; E.tv = 0; }
     E.bon = 0;
     if (E.cpu / E.n > K.CPU * ms) { E.mauvais = 0; E.cal = false; E.note = 'processeur limitant : le rendu n’est pas allégé'; return -1; }
     E.vu[E.i] = ms; E.tVu[E.i] = t;
@@ -4037,6 +4040,7 @@ function qualityContexte(r) {
 // Carte d'ombres d'une lampe au palier courant : sa taille (plafonnée à max) et son type. shadow.radius = 0 demande les ombres simples (softShadows) : un
 // uniforme, donc aucune recompilation. Sert à la lampe de l'atelier et à celle des labos (labos3d.js).
 function qualityOmbre(l, max) {
+    if (CHAUFFE.ext) CHAUFFE.ext = r.getContext().getExtension('KHR_parallel_shader_compile');      // celle du contexte perdu ne répond plus : sans elle, le premier écorché attendait le pilote (6 s au lieu de 0,2)
   const sh = l.shadow, n = Math.min(max, T.qs.shadowSize), r = T.qs.douces ? SOFT_K : 0;
   if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { sh.map.dispose(); sh.map = null; } T.renderer.shadowMap.needsUpdate = true; }   // r128 recrée la carte au prochain rendu
   if (sh.radius !== r) sh.radius = r;
@@ -4095,6 +4099,8 @@ function qualityTic(now) {
   if (v >= 0) applyQuality();
 }
 // Assemble le modèle 3D d'un robot (corps, repères base et outil, pièces du projecteur, fantôme) et le range dans R.
+  const sc = (typeof PHYS !== 'undefined' && PHYS.on ? 'labo' : typeof INSP !== 'undefined' && INSP.on ? 'insp' : cur.wk ? cur.wk.def.id : '') + '|' + cur.id + '|' + T.look;
+  if (G.sc !== sc) { G.sc = sc; qualityOubli(E); }
 // scoped = vrai pour une reconstruction (rebuildBody) : les géométries nouvelles (hors cache GEO) et les étiquettes créées pendant la construction sont notées dans R.own,
 // pour être libérées avec ce modèle. Au démarrage, scoped est faux : les géométries entrent dans le cache comme toujours.
 // Site : R.incomplet (des pièces promises par un fichier pas encore lu : le robot sera reconstruit), R.vus (groupes des pièces visibles hors

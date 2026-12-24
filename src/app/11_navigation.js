@@ -147,6 +147,10 @@ function selfTestQualite(add0) {
     const mono = c.suite.slice(0, top - c.E.i + 1).every((v, i) => !i || v === c.suite[i - 1] - 1);
     add('Régulateur : coût fixe et coût par pixel, palier trouvé sans détour', mono && 10 + 2.4 * P[c.E.i].ratio * P[c.E.i].ratio * 2.0736 <= 1000 / 60 && 10 + 2.4 * P[Math.min(top, c.E.i + 2)].ratio * P[Math.min(top, c.E.i + 2)].ratio * 2.0736 > 1000 / 60, 'paliers ' + c.suite.slice(0, 9).join(' → ') + (c.n > 8 ? ' …' : '') + ' ; ' + c.n + ' changements en 5 min'); }
   // Écrans : la cadence visée suit l'écran. 144 Hz : la boucle rend une image toutes les 13,9 ms ; une machine qui n'y arrive jamais ne doit pas rester à 36 images/s.
+  // Durées par palier relevées sur une vraie puce intégrée : 25 s de robot fermé, puis l'écorché
+  { const A = [16, 18, 23, 36, 44, 60, 80, 110, 150], B = [23, 28, 38, 75, 95, 130, 165, 210, 253], E = qualityRegInit(3); E.aff = 1000 / 60; let t = 0, som = 0, n = 0, vu = false;
+    while (t < 90000) { const b = t >= 25000; if (b && !vu) { vu = true; qualityOubli(E); } const dt = (b ? B : A)[Math.min(E.i, 8)]; t += dt; qualityPas(E, dt, t, false, 3); if (t > 35000) { som += dt; n++; } }
+    add('Régulateur : les durées d’une scène ne sont pas comparées à celles de la suivante', 1000 * n / som > 38, 'écorché après le robot fermé : ' + fr(1000 * n / som, 0) + ' images/s'); }
   // 50 Hz et 30 Hz : une image par rafraîchissement, c'est tout ce que l'écran permet : ne pas en accuser la machine.
   { const f = (t, mp) => 10 + 2.4 * mp, a = jouer(top, 300000, f, { hz: 144, mesure: true }), b = jouer(top, 300000, f, { hz: 144 }), img = E => Math.ceil(f(0, P[E.i].ratio * P[E.i].ratio * 2.0736) * 0.144 - 1e-9) / 0.144;
     add('Régulateur : écran à 144 Hz, la machine est ramenée au-dessus de 50 images/s', img(a.E) <= 20 && img(b.E) <= 21, 'période mesurée : palier ' + a.E.i + ', ' + fr(1000 / img(a.E), 0) + ' images/s ; avant la mesure (premier repos) : palier ' + b.E.i + ', ' + fr(1000 / img(b.E), 0) + ' images/s');

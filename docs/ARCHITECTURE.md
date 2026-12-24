@@ -341,3 +341,4 @@ en mouvement, et l'image n'est refaite que lorsque quelque chose change. Un choi
 La perte du contexte WebGL affiche un message et la reprise est automatique.
 Les surfaces confondues (z-fighting) ont été traquées par un détecteur : chaque vue est rendue trois fois avec un plan proche
 légèrement différent, et on compare les pixels.
+Quand la scène change (robot, poste, écorché, inspecteur, labo), le régulateur oublie les durées de la précédente (`qualityOubli`).

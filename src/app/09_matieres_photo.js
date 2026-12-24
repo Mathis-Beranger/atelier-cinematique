@@ -12,7 +12,7 @@
 // La variance de pente qu'une texture perd en se réduisant est rendue à la rugosité, avec son sens (reflet étiré d'un métal tourné) : LEAN mapping (Olano et Baker,
 // I3D 2010) pour une surface stationnaire. Les cartes portent cette perte, niveau par niveau.
 // PHM.K : 1 = matières photo, 0 = rendu de référence (« haute » et en dessous choisis à la main) ; un uniforme, donc aucun programme recompilé.
-const PHM = { etat: 0, on: false, table: new WeakMap(), ids: new Map(), faits: new WeakMap(), doubles: [], bilan: [], nettes: new WeakSet(), fil: undefined, geos: new WeakMap(), attente: new Map(), travail: 0, n: 0, lu: new Map(), tScan: 0, larg: 1024, haut: 256,
+const PHM = { etat: 0, on: false, table: new WeakMap(), ids: new Map(), faits: new WeakMap(), doubles: [], bilan: [], nettes: new WeakSet(), fil: undefined, geos: new WeakMap(), attente: new WeakMap(), travail: 0, n: 0, lu: new Map(), tScan: 0, larg: 1024, haut: 256,
   U: { phCartes: { value: null }, phTab: { value: null }, phK: { value: 0 } } };
 
 // ----- Fiches -----
