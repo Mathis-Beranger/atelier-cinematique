@@ -20,7 +20,8 @@ $('recenter').addEventListener('click', () => setView(cur));
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return;
-  const k = '12345'.indexOf(e.key); if (k >= 0 && e.key.length === 1) { goView(k === 4 ? 'operateur' : VIEW_KEYS[k]); e.preventDefault(); }
+  // 1 à 5. Rangée du haut : la touche elle-même (e.code), un clavier AZERTY y donne & é " ' ( ; pavé numérique, ou Maj en AZERTY : le chiffre
+  const c = (!e.shiftKey && /^Digit[1-5]$/.test(e.code) ? e.code.slice(5) : e.key) || '', k = c.length === 1 ? '12345'.indexOf(c) : -1; if (k >= 0) { goView(k === 4 ? 'operateur' : VIEW_KEYS[k]); e.preventDefault(); }
   if (e.key !== 'Escape' || $('settings').open) return;
   if (T.op) goView('iso'); else if (UI.ecran === 'programme' && playing && playing.prog) prgStop(cur);      // Échap : quitter la vue de l'opérateur, sinon arrêter le cycle
 });
@@ -382,8 +383,8 @@ function selfTest() {
   if (rendu) { T.renderer.setPixelRatio(rendu.px); T.renderer.shadowMap.autoUpdate = rendu.ombres; T.renderer.shadowMap.needsUpdate = true; }
   try { selfTestFind(res.out); } catch (e) { res.out.push({ groupe: 'Recherche', nom: 'Exécution du test de la recherche', ok: false, detail: e.message }); }
   try { selfTestEcran(res.out); } catch (e) { res.out.push({ groupe: 'Interface', nom: 'Exécution des tests de l’interface', ok: false, detail: e.message }); }
-  res.ms = performance.now() - t0;
   rendre(); Promise.resolve().then(rendre);                    // encore une fois après ce que les tests ont remis à plus tard
+  res.ms = performance.now() - t0;
   const { out, ms } = res, ko = out.filter(o => !o.ok), nb = out.length - ko.length;
   window.__test = { reussis: nb, total: out.length, ms: Math.round(ms), echecs: ko, resultats: out };
   (ko.length ? console.error : console.log)('Tests intégrés : ' + nb + ' / ' + out.length + ' réussis en ' + Math.round(ms) + ' ms' + ko.map(o => '\n✗ ' + o.groupe + ' · ' + o.nom + ' : ' + o.detail).join(''));
