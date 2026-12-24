@@ -630,7 +630,7 @@ function drawCharts() {
   const prof = { trap: 'Trapèze : accélération A, palier à V<sub>max</sub>, freinage. L’accélération passe d’un coup de 0 au maximum (à-coups).', tri: 'Triangle : accélération jusqu’à mi-parcours, puis freinage, sans palier.', quint: 'Degré 5 : accélération continue, nulle aux deux bouts ; plus doux, un peu plus long.', const: 'Vitesse constante : accélération infinie au départ et à l’arrivée (hors d’échelle) : un choc.' };
   const lastT = R.traces[R.traces.length - 1];
   const h = live ? 'Bouge le robot : les 10 dernières secondes défilent. Vitesses des moteurs en % de leur maximum (pointillés rouges : 100 %).'
-    : lastT ? `<b>Trait plein = MoveJ, tirets = MoveL${R.traces.some(t => t.kind === 'C') ? ', pointillés = cycle' : ''}${R.traces.some(t => t.kind === 'P') ? ', tirets-points = programme' : ''}.</b> En abscisse, le temps réel. Vitesses et accélérations en % du maximum de chaque moteur : tous partent et arrivent ensemble. La durée est fixée par le moteur qui atteint sa limite ou, en MoveL, par la vitesse de l’outil (section « Loi de vitesse »). ${prof[lastT.law.prof]}`
+    : lastT ? `<b>Trait plein = MoveJ, tirets = MoveL${R.traces.some(t => t.kind === 'C') ? ', pointillés = cycle' : ''}${R.traces.some(t => t.kind === 'P') ? ', tirets-points = programme' : ''}.</b> En abscisse, le temps réel. Vitesses et accélérations en % du maximum de chaque moteur : tous partent et arrivent ensemble. En MoveJ, la durée est fixée par le moteur qui atteint sa limite ; en MoveL, par l’outil, ou par l’endroit du chemin le plus dur pour un moteur (section « Loi de vitesse »). ${prof[lastT.law.prof]}`
     : 'Pose A, déplace le robot, pose B, puis lance MoveJ et MoveL : leurs courbes en fonction du temps se superposent ici. Le profil de vitesse se choisit au-dessus des boutons.';
   if ($('curves-note').innerHTML !== h) $('curves-note').innerHTML = h;
 }
@@ -687,26 +687,44 @@ function syncLawUI(R) {
   const c = lawCalc(R), dot = $('pdot'); if (dot) dot.classList.toggle('on', !!c.L && !c.demo && lawGauge(R, c).say.cls === 'bad');
   if (lawOpen) drawLaw(R);
 }
+// Ce qui limite vraiment un mouvement. timeLaw règle l'avance sur l'endroit du chemin le plus dur pour chaque moteur, même s'il est au départ ou à l'arrivée, là où l'outil va lentement :
+// en MoveL, le moteur que la loi nomme (L.lim) peut donc rester loin de sa limite. On relit les vrais pics.
+const nomQ = (R, k) => `${NOMS_Q[R.id][k]} ${subU(R.joints[k].label)}`;
+// Pics de chaque moteur, en part de son maximum, et ceux qui touchent leur limite (réglée, en MoveJ). S : échantillons de la loi ; cst : profil constant, à-coup infini aux deux bouts
+function loiPics(R, S, J, cst) {
+  const m = R.joints.length, n = S.length - 1, pv = Array(m).fill(0), pa = Array(m).fill(0), capV = J ? R.law.vJ / 100 : 1, capA = J ? R.law.aJ / 100 : 1;
+  S.forEach((s, j) => { for (let k = 0; k < m; k++) { pv[k] = Math.max(pv[k], Math.abs(s.qd[k]) / R.vmax[k]); if (!cst || (j > 0 && j < n)) pa[k] = Math.max(pa[k], Math.abs(s.qdd[k]) / R.amax[k]); } });
+  return { pv, pa, capV, capA, satV: pv.map(v => v >= capV * 0.985), satA: pa.map(v => v >= capA * 0.985) };
+}
+// La même phrase dans Courbes, dans le message de fin de mouvement et au pupitre. L : loi d'un mouvement (timeLaw) ou d'un enchaînement (cycleLaw : le morceau dont elle donne la limite) ; '' : rien ne limite
+function loiPhrase(R, L, kind = L.kind) {
+  const l = L.lim; if (!l) return '';
+  const J = kind === 'J', D = L.starts, fin = i => i + 1 < D.length ? D[i + 1] : L.T, k = D ? kind === 'C' ? 1 : D.reduce((b, t, i) => fin(i) - t > fin(b) - D[b] ? i : b, 0) : 0;
+  const P = loiPics(R, D ? L.samples.filter(s => s.t > D[k] + 1e-9 && s.t <= fin(k) + 1e-9) : L.samples, J), vit = l.kind === 'vitesse', mot = v => v ? 'de vitesse' : 'd’accélération';
+  const sa = (i, v) => `sa limite ${mot(v)}${(v ? P.capV : P.capA) < 1 ? `, réglée à ${v ? R.law.vJ : R.law.aJ} %` : ''}`, qui = v => (v ? P.satV : P.satA).findIndex(Boolean), autre = qui(true) >= 0 ? [qui(true), true] : qui(false) >= 0 ? [qui(false), false] : null;
+  if (l.tool) { const c = vit ? `${frInt(R.law.vL)} mm/s` : `${frInt(R.law.aL)} mm/s²`; return autre ? `L’outil et ${nomQ(R, autre[0])} fixent la durée : l’un atteint ${c}, l’autre ${sa(...autre)}` : `C’est l’outil, limité à ${c}, qui fixe la durée : aucun moteur n’est à sa limite`; }
+  if ((vit ? P.satV : P.satA)[l.axe]) return `${nomQ(R, l.axe)} atteint ${sa(l.axe, vit)} : c’est ce moteur qui fixe la durée`;
+  const dur = i => `le mouvement est réglé sur l’endroit du chemin le plus dur pour ${i === l.axe ? 'lui' : nomQ(R, l.axe)}`;
+  if (autre) return `${nomQ(R, autre[0])} atteint ${sa(...autre)} : ${dur(autre[0])}`;
+  const p = vit ? P.pv : P.pa, haut = p.indexOf(Math.max(...p));
+  return `Aucun moteur n’est à sa limite (${nomQ(R, haut)} monte à ${Math.round(p[haut] * 100)} % de sa vitesse maximale) : ${dur(haut)}`.replace('sa vitesse', vit ? 'sa vitesse' : 'son accélération');
+}
 // Jauges des moteurs : la part du maximum de chaque moteur que demande le mouvement A → B (le pic), puis, pendant le mouvement, la valeur du moment.
 // MoveJ : l'axe directeur touche sa limite réglée (pointillé rouge) par construction, ce n'est pas une alerte. MoveL : un moteur à 100 % freine tout le mouvement.
 function lawGauge(R, c) {
   if (c.gauge) return c.gauge;
-  const L = c.L, S = L.samples, n = S.length - 1, m = R.joints.length, J = lawKind === 'J', cst = L.prof === 'const', qn = L.prof === 'quint', T = L.T;
-  const pv = Array(m).fill(0), pa = Array(m).fill(0);
-  S.forEach((s, j) => { for (let k = 0; k < m; k++) { pv[k] = Math.max(pv[k], Math.abs(s.qd[k]) / R.vmax[k]); if (!cst || (j > 0 && j < n)) pa[k] = Math.max(pa[k], Math.abs(s.qdd[k]) / R.amax[k]); } });
+  const L = c.L, S = L.samples, J = lawKind === 'J', cst = L.prof === 'const', qn = L.prof === 'quint', T = L.T;
+  const { pv, pa, capV, capA, satV } = loiPics(R, S, J, cst);
   if (cst) pv.forEach((v, k) => { if (v > 1e-4) pa[k] = Infinity; });
-  const capV = J ? R.law.vJ / 100 : 1, capA = J ? R.law.aJ / 100 : 1;
   const tool = J ? null : [L.D * (qn ? 1.875 / T : cst ? 1 / T : L.tv), cst ? Infinity : L.D * (qn ? 5.7735 / (T * T) : L.tacc)];
-  const satV = pv.map(v => v >= capV * 0.985), satA = pa.map(v => v >= capA * 0.985), nm = k => `<b>${sub(R.joints[k].label)}</b>`, idx = a => a.map((s, k) => s ? k : -1).filter(k => k >= 0);
+  const satA = pa.map(v => v >= capA * 0.985), dit = loiPhrase(R, L);
   const top = pv.reduce((b, v, k) => v > pv[b] ? k : b, 0), lead = J ? (L.lim && L.lim.axe !== undefined ? L.lim.axe : top) : -1;
   let say;
   if (cst) say = { cls: 'bad', html: 'Profil constant : la vitesse saute d’un coup au départ et à l’arrivée, l’accélération demandée aux moteurs est <b>infinie</b> (∞). Choisis Trapèze ou Triangle.' };
-  else if (J) say = { cls: '', html: `Axe directeur : ${nm(lead)}, à ${L.lim && L.lim.kind === 'accélération' ? `${R.law.aJ} % de son accélération` : `${R.law.vJ} % de sa vitesse`} maximale. Les autres axes suivent la même loi, à l’échelle : leurs barres restent plus courtes.` };
-  else {
-    const kv = idx(satV), ka = idx(satA), pl = (a, s, p) => a.length > 1 ? p : s;
-    const diff = [kv.length && tool[0] < R.law.vL * 0.995 ? `V = ${lawU(tool[0], 'mm/s')} au lieu de ${lawU(R.law.vL, 'mm/s')}` : '', ka.length && tool[1] < R.law.aL * 0.995 ? `A = ${lawU(tool[1], 'mm/s²')} au lieu de ${lawU(R.law.aL, 'mm/s²')}` : ''].filter(Boolean).join(', ');
-    if (kv.length || ka.length) say = { cls: 'bad', html: `⚠ ${[kv.length ? `${kv.map(nm).join(', ')} ${pl(kv, 'plafonne', 'plafonnent')} à 100 % de ${pl(kv, 'sa', 'leur')} vitesse` : '', ka.length ? `${ka.map(nm).join(', ')} ${pl(ka, 'plafonne', 'plafonnent')} à 100 % de ${pl(ka, 'son', 'leur')} accélération` : ''].filter(Boolean).join(' ; ')}. Le contrôleur ralentit tout le mouvement${diff ? ` : l’outil a ${diff}` : ''}.` };
-    else say = { cls: 'ok', html: `✓ Tous les moteurs suivent : la consigne de l’outil fixe le mouvement. Le plus sollicité : ${nm(top)}, ${Math.round(pv[top] * 100)} % de sa vitesse maximale.` };
+  else if (J) say = { cls: '', html: `${dit}. Les autres axes suivent la même loi, à l’échelle : leurs barres restent plus courtes.` };
+  else {      // MoveL : rouge si un moteur touche sa limite, vert si l'outil suit sa consigne, neutre entre les deux
+    const sat = satV.some(Boolean) || satA.some(Boolean), diff = [tool[0] < R.law.vL * 0.995 && L.lim.kind === 'vitesse' ? `va à ${lawU(tool[0], 'mm/s')} au lieu de ${lawU(R.law.vL, 'mm/s')}` : '', tool[1] < R.law.aL * 0.995 ? `accélère à ${lawU(tool[1], 'mm/s²')} au lieu de ${lawU(R.law.aL, 'mm/s²')}` : ''].filter(Boolean).join(' et ');
+    say = { cls: sat ? 'bad' : L.lim.tool ? 'ok' : '', html: `${sat ? '⚠ ' : L.lim.tool ? '✓ ' : ''}${dit}.${diff ? ` L’outil ${diff}.` : ''}` };
   }
   return c.gauge = { pv, pa, capV, capA, satV, satA, tool, lead, say };
 }
@@ -778,10 +796,11 @@ const subU = s => s.replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 function lawText(R, c) {
   if (c.msg) return `<p class="${c.bad ? 'bad' : 'hint'}">${c.msg}</p>`;
   const { L, D, u } = c, J = lawKind === 'J', vu = u + '/s', au = u + '/s²', [Vs, As] = c.set, Vb = D * L.sd, Ab = D * L.sdd, nm = J ? sub(R.joints[c.ax].label) : '', o = [];
-  const who = l => l && !l.tool ? sub(R.joints[l.axe].label) : 'l’outil', lv = Vb < Vs * 0.995, la = Ab < As * 0.995;
+  const who = l => l && !l.tool ? sub(R.joints[l.axe].label) : 'l’outil', lv = Vb < Vs * 0.995, la = Ab < As * 0.995, P = L.samples && loiPics(R, L.samples, J);
+  const cause = (l, v) => P && l && !l.tool && !(v ? P.satV : P.satA)[l.axe] ? `, à cause de l’endroit du chemin le plus dur pour ${nomQ(R, l.axe)}` : ` : ${who(l)} ne peut pas ${v ? 'aller plus vite' : 'accélérer plus'}`;      // le moteur ne touche sa limite que si ses vrais pics le disent
   if (J && !c.demo) o.push(`Axe directeur : <b>${nm}</b>, le plus long à faire son trajet. Les autres axes suivent la même loi, à l’échelle : tous arrivent ensemble.`);
   o.push(`Réglé : V<sub>max</sub> = ${J ? `${R.law.vJ} % × ${lawV(R.vmax[c.ax])} = ` : ''}<b>${lawU(Vs, vu)}</b> · A = ${J ? `${R.law.aJ} % × ${lawV(R.amax[c.ax])} = ` : ''}<b>${lawU(As, au)}</b>`);
-  if (lv || la) o.push(`<span class="warn">⚠ ${[lv ? `V<sub>max</sub> ramenée à <b>${lawU(Vb, vu)}</b> : ${who(L.limV)} ne peut pas aller plus vite` : '', la ? `A ramenée à <b>${lawU(Ab, au)}</b> : ${who(L.limA)} ne peut pas accélérer plus` : ''].filter(Boolean).join(' ; ')}${J ? ' (synchronisation des axes)' : ''}. Le calcul utilise ces valeurs.</span>`);
+  if (lv || la) o.push(`<span class="warn">⚠ ${[lv ? `V<sub>max</sub> ramenée à <b>${lawU(Vb, vu)}</b>${cause(L.limV, true)}` : '', la ? `A ramenée à <b>${lawU(Ab, au)}</b>${cause(L.limA, false)}` : ''].filter(Boolean).join(' ; ')}${J ? ' (synchronisation des axes)' : ''}. Le calcul utilise ces valeurs.</span>`);
   o.push(c.demo ? `D = <b>${lawU(D, u)}</b>, la distance d’exemple${J ? ` sur ${nm}` : ''}` : J ? `D = |${nm}(${c.nb}) − ${nm}(${c.na})| = |${lawU(c.x0 + c.sg * D, u)} − ${lawU(c.x0, u)}| = <b>${lawU(D, u)}</b>` : `D = ${c.na}${c.nb} = <b>${lawU(D, u)}</b>, la longueur du segment`);
   if (L.prof === 'trap') {
     const Dl = Vb * Vb / Ab;

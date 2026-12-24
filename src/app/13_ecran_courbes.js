@@ -6,9 +6,9 @@
 // Scène : les deux chemins dans le calque SVG de 13_vue_3d.js, avec un chevron tous les CB.dt secondes (écartés : l'outil va vite ; serrés : lentement).
 // Panneau du bas : une courbe au choix dans le temps, et un curseur de temps qui place le robot sur la loi (cbVa). Jouer passe par play() de l'atelier.
 // Hors de cet écran, trRun garde l'ancien comportement (essais en un clic, « Voir l'idée » des ateliers).
-const CB = { key: '', J: null, L: null, sel: 'J', courbe: 'eca', lent: true, t: 0, tr: null, w: 0, vu: false, n: 0, dt: 0.05, gk: '', bk: '', vk: '', sk: NaN, gx: null, el: null, sc: null };
+const CB = { key: '', J: null, L: null, sel: 'J', courbe: 'eca', lent: true, t: 0, tr: null, w: 0, h: 124, vu: false, n: 0, dt: 0.05, gk: '', bk: '', vk: '', sk: NaN, gx: null, el: null, sc: null };
 const CB_NOM = { J: 'MoveJ', L: 'MoveL' };
-const CB_COURBES = [['eca', 'Écart à la droite', 'M3 24C14 24 16 5 23 5s9 19 20 19'], ['ang', 'Angles des moteurs', 'M3 22C16 22 20 7 43 7M3 9c14 0 22 13 40 13'], ['vit', 'Vitesses des moteurs', 'M3 25L14 7h18l11 18'], ['pos', 'Position de l’outil', 'M3 23C18 23 24 6 43 6M3 12c16 0 20 7 40 7']];
+const CB_COURBES = [['eca', 'Écart à la droite', 'M3 24C14 24 16 5 23 5s9 19 20 19', 'Écart'], ['ang', 'Angles des moteurs', 'M3 22C16 22 20 7 43 7M3 9c14 0 22 13 40 13', 'Angles'], ['vit', 'Vitesses des moteurs', 'M3 25L14 7h18l11 18', 'Vitesses'], ['pos', 'Position de l’outil', 'M3 23C18 23 24 6 43 6M3 12c16 0 20 7 40 7', 'Position']];      // clé, nom, dessin, nom court (écran étroit)
 const cbCle = R => R.poses.length < 2 ? '' : [R.id, R.poses[0].q.join(), R.poses[1].q.join(), profile, JSON.stringify(R.law || {})].join('|');
 // Un mouvement de A à B : plan, loi horaire, trace prête à jouer, puis ce que les courbes montrent (pointe à chaque instant, écart à la droite AB)
 function cbUn(R, k) {
@@ -90,9 +90,9 @@ function courbesBuild(R) {
     + '<div id="cb-bars"></div><div class="vu-fil"></div><p class="cb-qd"><b class="q">MoveJ</b><span>pour aller vite d’un point à l’autre</span></p><p class="cb-qd"><b class="x">MoveL</b><span>pour un chemin précis : coller, souder, insérer</span></p>'
     + '<div class="vu-fil"></div><div class="cb-voir" role="status"><h3>Ce qu’il faut voir</h3><p id="cb-voir"></p></div>'));
   // Bas : une courbe au choix, le curseur de temps, les valeurs à cet instant
-  band.appendChild(mk('cb-g', 'verre cb-g pan-bas', 'Les courbes dans le temps', '<div class="cb-sel" role="group" aria-label="Choisis une courbe">' + CB_COURBES.map(([k, t, d]) => '<button type="button" data-cbc="' + k + '" aria-pressed="false"><svg aria-hidden="true" width="30" height="22" viewBox="0 0 46 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg><span>' + t + '</span></button>').join('') + '</div>'
+  band.appendChild(mk('cb-g', 'verre cb-g pan-bas', 'Les courbes dans le temps', '<div class="cb-sel" role="group" aria-label="Choisis une courbe">' + CB_COURBES.map(([k, t, d, c]) => '<button type="button" data-cbc="' + k + '" aria-pressed="false" aria-label="' + t + '" title="' + t + '"><svg aria-hidden="true" width="30" height="22" viewBox="0 0 46 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg><span>' + t + '</span><b>' + c + '</b></button>').join('') + '</div>'
     + '<div class="cb-z" id="cb-z"><svg id="cb-svg" role="img" aria-label="Courbes du mouvement dans le temps"></svg><div class="cb-tl"><button type="button" class="cb-lit" id="cb-lit" aria-label="Jouer le mouvement choisi" title="Jouer le mouvement choisi"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 22 22"><path d="M7 4.5v13l10-6.5z" fill="currentColor"/></svg></button>'
-    + '<input type="range" class="cb-t" id="cb-t" min="0" max="1000" step="5" value="0" aria-label="Temps du mouvement : le robot suit le curseur"><output id="cb-tps" for="cb-t"></output></div></div><div class="cb-lg" id="cb-lg" aria-live="off"></div>'));
+    + '<input type="range" class="cb-t" id="cb-t" min="0" max="1000" step="5" value="0" aria-label="Temps du mouvement : le robot suit le curseur"><output id="cb-tps" for="cb-t" aria-live="off"></output></div></div><div class="cb-lg" id="cb-lg" aria-live="off"></div>'));
   const ici = document.createElement('div'); ici.className = 'ici'; ici.id = 'cb-ici'; ici.setAttribute('aria-hidden', 'true'); ici.hidden = true; ici.innerHTML = '<b>Commence ici</b><span>lance les deux</span>'; document.body.appendChild(ici);
   $('bc-tr').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || playing) return; const R = cur;
@@ -118,16 +118,17 @@ function courbesBuild(R) {
   svg.addEventListener('pointerdown', e => { if (e.button > 0 || playing) return; e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (x) {} CB.tire = true; vers(e); });
   svg.addEventListener('pointermove', e => { if (CB.tire) vers(e); });
   ['pointerup', 'pointercancel'].forEach(t => svg.addEventListener(t, () => { CB.tire = false; }));
-  const mesure = () => { const w = $('cb-z').clientWidth; if (w && w !== CB.w) { CB.w = w; if (UI.ecran === 'courbes') refresh(); } cbIci(); };
-  CB.mesure = mesure; if (window.ResizeObserver) new ResizeObserver(mesure).observe($('cb-z')); window.addEventListener('resize', mesure);
-  // Téléphone : les courbes viennent juste après « Jouer les deux », avant A et B, pour que le curseur de temps soit sous le pouce
-  const tel = window.matchMedia('(max-width:760px)');
+  const tel = window.matchMedia('(max-width:960px)');      // téléphone et fenêtre étroite : les courbes sont dans la carte de gauche
+  // Largeur et hauteur du graphe : ce que laisse le panneau, une fois ôtés ses marges et le curseur de temps (34 px). Dans la carte : le panneau suit le graphe, qui garde sa hauteur
+  const mesure = () => { const w = $('cb-z').clientWidth, h = tel.matches ? 124 : clamp($('cb-g').clientHeight - 54, 80, 124); if (w && (w !== CB.w || h !== CB.h)) { CB.w = w; CB.h = h; if (UI.ecran === 'courbes') refresh(); } cbIci(); };
+  CB.mesure = mesure; if (window.ResizeObserver) { const ro = new ResizeObserver(mesure); ro.observe($('cb-z')); ro.observe($('cb-g')); } window.addEventListener('resize', mesure);
+  // Dans la carte, les courbes viennent juste après « Jouer les deux », avant A et B, pour que le curseur de temps soit sous le pouce
   CB.place = () => { const g = $('cb-g'), ab = document.querySelector('#bc-tr .cb-ab'); if (tel.matches && ab) { if (g.nextSibling !== ab) ab.parentNode.insertBefore(g, ab); } else if (g.parentNode !== band) band.appendChild(g); };
   tel.addEventListener('change', () => { CB.place(); mesure(); }); CB.place();
 }
 // « Commence ici » : à droite de « Jouer les deux », tant qu'aucun mouvement n'a été lancé
 function cbIci() {
-  const e = $('cb-ici'), b = $('trC'), on = UI.ecran === 'courbes' && !CB.vu && !GUIDE.on && !!b; if (e.hidden === on) e.hidden = !on; if (!on) return;
+  const e = $('cb-ici'), b = $('trC'), on = UI.ecran === 'courbes' && !CB.vu && !GUIDE.on && !cur.estop && !!b; if (e.hidden === on) e.hidden = !on; if (!on) return;
   const r = b.getBoundingClientRect(); e.style.left = r.right + 18 + 'px'; e.style.top = r.top + r.height / 2 - 19 + 'px'; e.style.visibility = r.width && r.right + 230 < innerWidth ? '' : 'hidden';
 }
 // Comparaison : durée, chemin de l'outil, écart à la droite ; et pourquoi un mouvement est impossible
@@ -159,16 +160,12 @@ function cbVoir(R) {
     const S = m.law.samples, r = R.joints.findIndex((_, i) => { let lo = Infinity, hi = -Infinity; S.forEach(s => { lo = Math.min(lo, s.q[i]); hi = Math.max(hi, s.q[i]); }); return hi - lo - Math.abs(S[S.length - 1].q[i] - S[0].q[i]) > 0.5; });
     return (r < 0 ? 'Les angles ne vont plus tout droit : ils se courbent.' : NOMS_Q[R.id][r] + ' part dans un sens, puis revient.') + ' Les moteurs s’adaptent à chaque instant pour garder l’outil sur la droite.';
   }
-  if (c === 'vit') {
-    const l = m.law.lim, S = R.law || {}; if (!l) return 'Le mouvement est trop court pour atteindre une limite.';
-    if (l.tool) return 'Aucun moteur n’est à sa limite. C’est l’outil, limité à ' + (l.kind === 'vitesse' ? frInt(S.vL) + ' mm/s' : frInt(S.aL) + ' mm/s²') + ', qui fixe la durée.';
-    return NOMS_Q[R.id][l.axe] + ' atteint ' + (l.kind === 'vitesse' ? 'sa limite de vitesse' : 'sa limite d’accélération') + '. C’est ce moteur qui fixe la durée du mouvement.';
-  }
+  if (c === 'vit') { const t = loiPhrase(R, m.law); return t ? t + '.' : 'Le mouvement est trop court pour atteindre une limite.'; }      // d'après les vrais pics (03_panneau.js)
   return k === 'J' ? 'X, Y et Z ne changent pas dans les mêmes proportions : le chemin de l’outil est une courbe.' : 'X, Y et Z changent ensemble, dans les mêmes proportions : le chemin est droit.';
 }
 // Graphe : refait quand le mouvement, la courbe ou la largeur change ; le curseur, lui, est déplacé sur place
 function cbGraphe(R) {
-  const w = CB.w, H = 124, x0 = 49, x1 = Math.max(x0 + 40, w - 117), y0 = 14, y1 = H - 8, Tm = cbTm(), Ls = cbLignes(R), svg = $('cb-svg'), m = CB[CB.sel];
+  const w = CB.w, H = CB.h, x0 = 49, x1 = Math.max(x0 + 40, w - 117), y0 = 14, y1 = H - 8, Tm = cbTm(), Ls = cbLignes(R), svg = $('cb-svg'), m = CB[CB.sel];
   CB.gx = { x0, x1, Tm, Ls, Y: null }; svg.setAttribute('viewBox', '0 0 ' + w + ' ' + H); svg.setAttribute('width', w); svg.setAttribute('height', H);
   const X = t => x0 + (x1 - x0) * t / Tm; let mn = 0, mx = 0;
   Ls.forEach(l => { for (let j = 0; j < l.m.law.samples.length; j += 2) { const v = l.v(j); if (v < mn) mn = v; if (v > mx) mx = v; } });
@@ -189,7 +186,7 @@ function cbGraphe(R) {
 }
 function cbCurseur(R) {
   const G = CB.gx, m = CB[CB.sel]; if (!G) return; const t = m && m.law ? Math.min(CB.t, m.T) : 0, k = t.toFixed(4); if (G.k === k) return; G.k = k;
-  const x = (G.x0 + (G.x1 - G.x0) * t / G.Tm).toFixed(1); G.cur.setAttribute('d', 'M' + x + ' 12V118');
+  const x = (G.x0 + (G.x1 - G.x0) * t / G.Tm).toFixed(1); G.cur.setAttribute('d', 'M' + x + ' 12V' + (CB.h - 6));
   G.Ls.forEach((l, i) => { const v = l.v(cbRang(l.m, Math.min(t, l.m.T))); G.pts[i].setAttribute('cx', l.m === m || CB.courbe === 'eca' ? (G.x0 + (G.x1 - G.x0) * Math.min(t, l.m.T) / G.Tm).toFixed(1) : x); G.pts[i].setAttribute('cy', G.Y(v).toFixed(1)); G.val[i].textContent = fr(v, l.d) + l.u; });
   const e = $('cb-t'), ms = String(Math.round(t * 1000)); if (e.value !== ms) e.value = ms;
   const tx = fr(t, 2) + ' s'; $('cb-tps').textContent = tx + (m && m.law ? ' / ' + fr(m.T, 2) + ' s' : ''); e.setAttribute('aria-valuetext', tx.replace(' s', ' seconde'));
@@ -252,9 +249,9 @@ ECRANS.courbes = {
     const bk = CB.n + '|' + CB.key; if (CB.bk !== bk) { CB.bk = bk; $('cb-bars').innerHTML = cbBars(R); }
     const vk = bk + CB.sel + CB.courbe; if (CB.vk !== vk) { CB.vk = vk; $('cb-voir').textContent = cbVoir(R); document.querySelectorAll('#cb-g [data-cbc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cbc === CB.courbe)); }
     if (!CB.w) return;
-    const gk = vk + '|' + CB.w; if (CB.gk !== gk) { CB.gk = gk; cbGraphe(R); }
+    const gk = vk + '|' + CB.w + '|' + CB.h; if (CB.gk !== gk) { CB.gk = gk; cbGraphe(R); }
     cbCurseur(R);
-    const ici = $('cb-ici'); if (ici.hidden === (!CB.vu && !GUIDE.on)) cbIci();
+    const ici = $('cb-ici'); if (ici.hidden === (!CB.vu && !GUIDE.on && !R.estop)) cbIci();
   },
 };
 // ---------- Tests intégrés ----------
@@ -293,4 +290,22 @@ TESTS_ECRAN.push(add => {
   } finally {
     playing = null; BD.next = []; ROBOTS.forEach((R, i) => { R.poses = S0.poses[i]; R.traces = S0.traces[i]; R.msg = null; if (T.ok) rebuildTraces(R); }); CB.sel = S0.sel; CB.courbe = S0.courbe; CB.lent = S0.lent; CB.vu = S0.vu; CB.key = '';
   }
+});
+// Ce qui limite un mouvement : la même phrase à l'écran Courbes, à la fin du mouvement et au pupitre, d'accord avec les vrais pics des moteurs (relevés ici sur la loi, à part)
+TESTS_ECRAN.push(add => {
+  const S0 = { r: cur.id, e: UI.ecran, sel: CB.sel, courbe: CB.courbe, vu: CB.vu, lk: lawKind, pt: ptab, poses: ROBOTS.map(R => R.poses), traces: ROBOTS.map(R => R.traces) };
+  try {
+    const dit = (R, k) => {
+      selectRobot(R.id); if (R.wk) wkClose(R); playing = null; BD.next = []; R.estop = false; abDefaut(R, true); poserQ(R, R.q0); ecranSet('courbes'); CB.sel = k; CB.courbe = 'vit'; refresh(); const a = $('cb-voir').textContent.replace(/\.$/, '');
+      runChain(R, k); const L = playing.trace.law; playing.t0 = -1e9; stepPlay(performance.now()); refresh(); const b = $('tr-msg').textContent; lawKind = k; panelShow(true); setPane('vit'); const c = $('mg-say').textContent; panelShow(false);
+      const pic = f => R.joints.map((J, i) => Math.max(...L.samples.map(s => Math.abs(s[f === 'v' ? 'qd' : 'qdd'][i]) / R[f + 'max'][i]))), pv = pic('v'), pa = pic('a'), cap = k === 'J' ? [R.law.vJ / 100, R.law.aJ / 100] : [1, 1], touche = pv.some(v => v > cap[0] * 0.985) || pa.some(v => v > cap[1] * 0.985);
+      return { a, b, c, pv, touche, trois: a.length > 20 && b.includes(a) && c.includes(a), juste: /[Aa]ucun moteur n’est à sa limite/.test(a) === !touche && (!/ atteint sa limite/.test(a) || touche) };
+    };
+    const L = dit(byId.r3, 'L'), J = dit(byId.r3, 'J'), n = Math.round(100 * Math.max(...L.pv)); add('Limite d’un MoveL : même phrase aux trois endroits, d’accord avec les vrais pics (3R, scène d’origine)', L.trois && L.juste && !L.touche && L.a.includes(`Coude θ₂ monte à ${n} %`) && !/plafonne|atteint sa limite/.test(L.c), L.a);
+    add('Limite d’un MoveJ : même phrase aux trois endroits, d’accord avec les vrais pics (3R)', J.trois && J.juste && J.touche && /atteint sa limite de vitesse/.test(J.a), J.a);
+    const faux = ROBOTS.flatMap(R => ['J', 'L'].map(k => [R.name + ' Move' + k, dit(R, k)])).filter(x => !x[1].trois || !x[1].juste); add('Limite d’un mouvement : vraie et répétée à l’identique sur les cinq robots', !faux.length, faux.map(x => x[0] + ' : ' + x[1].a).join(' ; ') || '10 mouvements');
+    // Le graphe suit la hauteur du panneau : dans un panneau bas, le bouton de lecture reste dedans ; chaque courbe a son nom complet et un nom court
+    selectRobot('r6'); ecranSet('courbes'); const g = $('cb-g'); if (!g.closest('.col')) { g.style.height = '150px'; CB.mesure(); refresh(); const b = $('cb-lit').getBoundingClientRect(), p = g.getBoundingClientRect(); g.style.height = ''; CB.mesure(); refresh(); add('Courbes : le bouton de lecture reste dans le panneau, même bas', b.bottom <= p.bottom - 4 && b.top > p.top, Math.round(p.bottom - b.bottom) + ' px sous le bouton'); }
+    const B = [...document.querySelectorAll('#cb-g [data-cbc]')]; add('Courbes : un mot à côté de chaque dessin, un nom complet pour chacun', B.length === 4 && B.every((x, i) => x.getAttribute('aria-label') === CB_COURBES[i][1] && x.querySelector('b').textContent === CB_COURBES[i][3]), B.map(x => x.querySelector('b').textContent).join(', '));
+  } finally { playing = null; BD.next = []; panelShow(false); setPane(S0.pt, true); lawKind = S0.lk; ROBOTS.forEach((R, i) => { R.poses = S0.poses[i]; R.traces = S0.traces[i]; R.msg = null; if (T.ok) rebuildTraces(R); }); Object.assign(CB, { sel: S0.sel, courbe: S0.courbe, vu: S0.vu, key: '' }); selectRobot(S0.r); ecranSet(S0.e); refresh(); }
 });

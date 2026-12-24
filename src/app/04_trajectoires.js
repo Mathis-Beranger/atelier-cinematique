@@ -44,7 +44,7 @@ function stepPlay(now) {
     if (P.prog) prgTick(R, P, S.length - 1);
     if (R.mode === 'op') { cibleSuit(R); R.err = null; }
     const key = tr.kind + ':' + tr.law.prof; R.played = R.played || {}; R.played[key] = (R.played[key] || 0) + 1;     // pour les leçons
-    const L = tr.law, lim = L.lim ? ` (limité par ${L.lim.kind === 'vitesse' ? 'la vitesse' : 'l’accélération'} ${L.lim.tool ? 'de l’outil' : 'de ' + sub(R.joints[L.lim.axe].label)})` : '';
+    const L = tr.law, dit = loiPhrase(R, L, tr.kind), lim = dit && ` · ${dit}`;      // la même phrase que Courbes et le pupitre (03_panneau.js)
     const time = `${PROFILES[L.prof]} : <b>${fr(L.T, 2)} s</b>${lim}${tr.others && tr.others.length ? ' · ' + tr.others.map(([pr, T]) => `${PROFILES[pr]} : ${fr(T, 2)} s`).join(' · ') : ''}${tr.slow > 1.05 ? ` · vu au ralenti ×${fr(tr.slow, 1)}` : ''}.`;
     if (tr.kind === 'P') prgDone(R, tr);
     else if (tr.fail) R.msg = { bad: true, text: `<b>${tr.label} interrompu${tr.fail.seg ? ' entre ' + tr.fail.seg : ''} à ${Math.round(tr.fail.t * 100)} %${tr.fail.seg ? ' du segment' : ''}.</b> ${tr.fail.msg}` };
