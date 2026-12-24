@@ -292,7 +292,7 @@ function pxVisseuse(live, M, H) {
   }
   return g;
 }
-// Torche MIG / MAG de robot, droite (le fil sort sur l'axe 6) : boîtier anti-collision, corps, col, isolant, buse cuivre, tube contact, fil, faisceau
+// Torche MIG / MAG de robot, droite (le fil sort sur l'axe 6) : boîtier anti-collision, corps, col, isolant, buse cuivre, tube contact, fil ; la queue (raccord tournant) et le faisceau sont dans l'atelier (ftQueue, pxFaisceau)
 function pxTorche(live, M, H) {
   const mat = pxLive(live, M), g = new THREE.Group();
   g.add(pxRev([[20.5, H - 7], [21.5, H - 6], [21.5, H]], mat('aluD'), { f: 0.5 }), pxRev([[19, H - 9], [19, H - 7]], mat('paintO'), { f: 0.3 }));
@@ -302,9 +302,6 @@ function pxTorche(live, M, H) {
   g.add(pxRev([[8.6, 11.5], [9, 12.2], [9, 15], [7, 16]], mat('abs'), { f: 0.3, seg: 28 }));
   g.add(pxRev([[4.3, 2.2], [5.5, 2.2], [8.5, 10], [8.5, 12], [7.6, 12], [7.6, 10], [4.3, 2.4]], mat('copper'), { f: 0.12, open: true, seg: 32 }));       // buse de gaz (creuse)
   g.add(pxRev([[1.2, 1.2], [2.1, 2.2], [2.1, 9]], mat('copper'), { f: 0.15, seg: 16 }), pxRev([[0.55, 0], [0.55, 1.4]], mat('steel'), { f: 0.05, seg: 8 }));  // tube contact, fil
-  if (live) g.add(pxRev([[6.6, 0], [7.4, 1], [7.4, 9], [6.6, 10]], mat('abs'), { f: 0.3, seg: 20, ax: 'y' }).translateY(-22).translateZ(H - 12),
-    pxTuyau([[0, -20, H - 12], [0, -36, H - 11], [0, -54, H - 2], [0, -68, H + 18], [0, -76, H + 44]], 5.2, mat('rubber')),                             // faisceau (gaz, fil, courant), raccord tournant ; la suite souple est dans l'atelier (pxFaisceau)
-    at(pxDir(pxRev([[6.4, 0], [9.6, 3, 1], [9.6, 18, 1], [8.6, 20], [8.6, 26, 1]], mat('abs'), { f: 0.4, seg: 28 }), [0, -8, 26]), 0, -72, H + 31));
   return g;
 }
 // Soufflet de ventouse (1,5 pli) : lèvre en z0, hauteur 13 mm, rayon de lèvre r

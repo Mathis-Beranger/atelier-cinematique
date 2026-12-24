@@ -319,13 +319,153 @@ POSTES.tour = function (c, g) {
   A(at(pxDir(pxRev([[12, 0], [12, 4, 1], [4, 5], [4, 9]], pxm('abs'), { f: 0.6, seg: 28 }), [0, -1, 0]), 196, 296, 276));
   g.userData.lathe = { door, spin, lamp, s: 0, t: 0, done: false, w: 0 }; c.tag(0, 330, 560, 'tour');
 };
-// Faisceau de la torche redessiné pour la posture q : courbe d'Hermite de la sortie de la torche (pxTorche) au dévidoir ; la force des tangentes est cherchée pour que sa longueur reste L
+// ---------- Faisceau de la torche de soudage ----------
+// Gaz, fil, courant et commande dans une gaine de φ 16. Il part de la queue de la torche, passe dans une bride tenue par le carter de l'axe 3, puis va au dévidoir avec du mou.
+//   - Support : vissé dans les deux trous M6 que FANUC réserve à l'équipement sur le carter de l'axe 3 (B-83494EN/06, § 4.2 et fig. 4.2 : 2 × M6, 9 de profondeur, à 76,5 devant
+//     l'axe 3, à 39 et 45 du plan du bras ; § 3.5 : 1 kg au plus). Sa tôle déborde du côté du dévidoir : le câble longe le coude par l'extérieur, sans entrer dans la fourche du bras.
+//   - Queue de la torche : elle tourne autour de l'axe 6 (raccord de puissance tournant, comme chez Bernard-Tregaskiss : le câble ne se tord pas) et porte un manchon anti-pli
+//     (Abicor Binzel, LIT.9075 : ressorts de soutien aux deux bouts du faisceau). Elle se place d'après les axes 4 et 5, jamais du côté où le poignet se ferme.
+//   - Longueur : 1,37 m, une longueur de catalogue des ABIROB A (4,5 pieds). Elle est constante : le câble coulisse dans la bride, le mou est entre la bride et le dévidoir.
+//   - Rayon de courbure : 6 fois le diamètre (4 à 8 fois selon l'EN 50565-1, 6 chez Nexans pour les câbles de soudage H01N2-D).
+//   - Tracé : devant la bride, un arc, une droite, un arc ; derrière, une tige de longueur donnée, tenue hors du robot et du poste.
+// Il ne dépend que de la posture. Quand le bras passe sous le câble, celui-ci change de côté : l'image glisse alors de l'ancien tracé au nouveau (pxFaisceau).
+const FAISCEAU = {
+  R: 100, L: 1370, nb: 24, na: 40,                                          // rayon de courbure devant la bride, longueur, points devant et derrière elle
+  bride: [78, 128, 76], lacet: 10 * DEG, demi: 12,                          // bride : centre (repère du carter de l'axe 3), lacet vers l'avant-bras, demi-longueur
+  queue: [36, 69.3, 45 * DEG],                                              // bout de la queue : le long de l'axe 6, à côté de lui, inclinaison vers l'arrière
+  autour: 86,                                                               // rayon où le câble tourne autour de l'avant-bras (il tient dans un rayon de 71)
+  force: [0.65, 1.35], vise: 120, passes: 32,                               // tige : tangentes de départ côté bride et côté dévidoir, rayon de courbure visé (100 au moins sur le cycle), passes
+  marge: 20, glisse: 0.3,                                                   // écart de l'axe du câble aux obstacles, durée d'un glissement (s)
+  // obstacles, boîtes arrondies [repère, centre, demi-cotes du noyau, arrondi, faces par où sortir du noyau : −x 1, +x 2, −y 4, +y 8, −z 16, +z 32]
+  corps: [['j2', [0, 0, 145], [16, 64, 155], 50, 1], ['j1', [-5, 0, 282], [30, 60, 52], 60, 63], ['j3', [7, -2, 12], [52, 42, 43], 30, 33], ['j3', [195, 0, 0], [105, 30, 30], 42, 32], ['g', [0, 0, 80], [60, 60, 70], 40, 63],      // bras, tourelle, carter de l'axe 3, avant-bras, socle
+    ['g', [-250, 610, 520], [180, 340, 510], 15, 7], ['g', [-555, 440, 520], [60, 60, 500], 40, 4], ['g', [430, 0, 100], [125, 145, 96], 5, 32]],                                                                                 // source et dévidoir, bouteille, table
+};
+// Azimut de la queue autour de l'avant-bras (0 : dessus, 90° : côté bride). Le poignet se ferme du côté 180° − q4 si q5 > 0, −q4 sinon : la queue en reste à 60° au moins quand il est très fermé, quel que soit q4
+const ftAzimut = (q4, q5) => { const x = clamp((30 - q5) / 75, 0, 1); return lerp(-0.35 * q4, 90 - 0.86 * q4, x * x * (3 - 2 * x)) * DEG; };
+// Point à l'angle a (par défaut : au bout) de l'arc de rayon r parti de p le long de t et qui tourne vers w ; rend l'angle de tout l'arc
+function ftArc(p, t, w, r, out, a) {
+  const c = clamp(t.dot(w), -1, 1), s = Math.sqrt(1 - c * c), th = Math.acos(c); if (a === undefined) a = th;
+  out.copy(p).addScaledVector(t, r * Math.sin(a)); if (s > 1e-9) { const k = r * (1 - Math.cos(a)) / s; out.addScaledVector(w, k).addScaledVector(t, -c * k); } return th;
+}
+// Arc, droite, arc : de p (départ le long de t) à q (départ le long de s). Rayon FAISCEAU.R, ou le plus grand qui tient quand la place manque. Range les points dans P[0…n], serrés dans les arcs
+function ftArcs(u, p, t, q, s, P, n) {
+  const w = u.w, m = u.m, A = u.A, B = u.B; let a = 0, b = 0, D = 0, r = FAISCEAU.R;
+  const essai = r => {
+    w.subVectors(q, p).normalize();
+    for (let k = 0; k < 14; k++) { ftArc(p, t, w, r, A); ftArc(q, s, m.copy(w).negate(), r, B); B.sub(A); D = B.dot(w); if (D < 1) return false; w.add(B.normalize()).normalize(); }      // la droite touche les deux arcs : point fixe
+    a = ftArc(p, t, w, r, A); b = ftArc(q, s, m.copy(w).negate(), r, B); D = B.sub(A).dot(w); return D >= 0 && B.lengthSq() - D * D < 1;
+  };
+  if (!essai(r)) { let lo = 5, hi = r; for (let k = 0; k < 7; k++) { r = (lo + hi) / 2; if (essai(r)) lo = r; else hi = r; } essai(r = lo); }
+  const W1 = r * a / 60 + 6 * a, W2 = D / 60, W3 = r * b / 60 + 6 * b, W = W1 + W2 + W3;
+  for (let i = 0; i <= n; i++) { const x = W * i / n; if (x < W1) ftArc(p, t, w, r, P[i], a * x / W1); else if (x < W1 + W2) P[i].copy(A).addScaledVector(w, D * (x - W1) / W2); else ftArc(q, s, m, r, P[i], W3 ? b * (W - x) / W3 : 0); }
+}
+// Les points P[i0…i1] remis à intervalles égaux dans X (3 nombres par point) ; rend l'intervalle
+function ftRegulier(u, P, i0, i1, X) {
+  const S = u.S, n = i1 - i0; S[0] = 0; for (let i = 1; i <= n; i++) S[i] = S[i - 1] + P[i0 + i].distanceTo(P[i0 + i - 1]);
+  for (let i = 0, j = 0; i <= n; i++) { const x = S[n] * i / n; while (j < n - 1 && S[j + 1] < x) j++; const a = P[i0 + j], b = P[i0 + j + 1], k = S[j + 1] > S[j] ? clamp((x - S[j]) / (S[j + 1] - S[j]), 0, 1) : 0, o = 3 * (i0 + i); X[o] = lerp(a.x, b.x, k); X[o + 1] = lerp(a.y, b.y, k); X[o + 2] = lerp(a.z, b.z, k); }
+  return S[n] / n;
+}
+// Deux points de la tige ramenés à la distance d (min : seulement s'ils sont plus près). Les deux premiers et les deux derniers points de la tige ne bougent pas : elle est tenue droite à ses bouts
+function ftLien(X, i, j, i0, i1, d, min) {
+  const a = 3 * i, b = 3 * j, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], l2 = x * x + y * y + z * z; if (min && l2 >= d * d) return;
+  const l = Math.sqrt(l2) || 1e-6, u = i > i0 + 1 && i < i1 - 1 ? 1 : 0, v = j > i0 + 1 && j < i1 - 1 ? 1 : 0; if (!(u + v)) return;
+  const f = (l - d) / l / (u + v); X[a] += u * f * x; X[a + 1] += u * f * y; X[a + 2] += u * f * z; X[b] -= v * f * x; X[b + 1] -= v * f * y; X[b + 2] -= v * f * z;
+}
+// Tige souple X[i0…i1], par passes de projections : hors des obstacles ; rayon de courbure r au moins (deux points distants de s le long du câble sont à 2 r sin(s / 2r) au moins) ;
+// raideur de flexion (différence quatrième : elle ôte les ondulations sans raccourcir le câble) ; intervalle h. libre : la longueur s'adapte (partie avant)
+function ftTige(X, i0, i1, h, r, passes, corps, libre) {
+  const d = k => 2 * r * Math.sin(Math.min(k * h / r, Math.PI / 2));
+  for (let n = 0; ; n++) {
+    if (corps && (n % 3 === 0 || n === passes)) { for (const o of corps) ftDehors(X, i0, i1, o); for (let i = i0; i <= i1; i++) X[3 * i + 2] = Math.max(X[3 * i + 2], FAISCEAU.marge); }
+    if (n === passes) return;
+    if (libre && n) { let l = 0; for (let i = 3 * i0; i < 3 * i1; i += 3) l += Math.hypot(X[i + 3] - X[i], X[i + 4] - X[i + 1], X[i + 5] - X[i + 2]); h = l / (i1 - i0); }
+    for (let k = libre || n < passes - 8 ? 8 : 2; k >= 1; k /= 2) { const c = d(k); for (let i = i0; i + 2 * k <= i1; i++) ftLien(X, i, i + 2 * k, i0, i1, c, true); }      // les grandes boucles d'abord ; à la fin, la longueur l'emporte
+    if (!libre) for (let i = 3 * i0 + 6; i < 3 * i1 - 3; i++) X[i] -= 0.13 * (X[i - 6] - 4 * X[i - 3] + 6 * X[i] - 4 * X[i + 3] + X[i + 6]);
+    for (let i = i0; i < i1; i++) ftLien(X, i, i + 1, i0, i1, h, false); for (let i = i1 - 1; i >= i0; i--) ftLien(X, i, i + 1, i0, i1, h, false);
+  }
+}
+// Sort les points de la tige d'une boîte arrondie o = { M, I : sa matrice et l'inverse, b : ligne de FAISCEAU.corps, loin : passages où la sauter }
+function ftDehors(X, i0, i1, o) {
+  if (o.loin > 0) { o.loin--; return; }      // rien à moins de 150 : on ne la regarde plus avant quatre passages
+  const e = o.I.elements, M = o.M.elements, [, c, d, r0, faces] = o.b, r = r0 + FAISCEAU.marge; let pres = false;
+  for (let i = i0 + 2; i < i1 - 1; i++) {
+    const a = 3 * i, x = X[a], y = X[a + 1], z = X[a + 2], px = e[0] * x + e[4] * y + e[8] * z + e[12] - c[0], py = e[1] * x + e[5] * y + e[9] * z + e[13] - c[1], pz = e[2] * x + e[6] * y + e[10] * z + e[14] - c[2];
+    const qx = Math.abs(px) - d[0], qy = Math.abs(py) - d[1], qz = Math.abs(pz) - d[2], q = Math.max(qx, qy, qz); if (q < r + 150) pres = true; if (q > r) continue;
+    let gx = Math.max(qx, 0), gy = Math.max(qy, 0), gz = Math.max(qz, 0), l = Math.sqrt(gx * gx + gy * gy + gz * gz), k;
+    if (l > 1e-6) { if (l >= r) continue; k = (r - l) / l; gx *= px < 0 ? -k : k; gy *= py < 0 ? -k : k; gz *= pz < 0 ? -k : k; }
+    else {      // dans le noyau : par la plus proche des faces permises, toujours les mêmes, pour que le câble ne change pas de côté
+      let g = -1e9; for (let j = 0; j < 6; j++) { const v = (j & 1 ? 1 : -1) * (j < 2 ? px : j < 4 ? py : pz) - d[j >> 1]; if (faces >> j & 1 && v > g) { g = v; k = j; } }
+      const v = Math.min(r - g, 40) * (k & 1 ? 1 : -1); gx = k < 2 ? v : 0; gy = k > 1 && k < 4 ? v : 0; gz = k > 3 ? v : 0;
+    }
+    X[a] += M[0] * gx + M[4] * gy + M[8] * gz; X[a + 1] += M[1] * gx + M[5] * gy + M[9] * gz; X[a + 2] += M[2] * gx + M[6] * gy + M[10] * gz;
+  }
+  if (!pres) o.loin = 4;
+}
+// Partie avant, dans le repère du carter de l'axe 3 : si la droite coupe l'avant-bras (queue passée de l'autre côté), le câble tourne autour de lui, du côté où la queue a tourné
+function ftEnroule(u, P, n, X, al) {
+  let fE = Math.atan2(P[0].y, P[0].z), touche = false; fE += 2 * Math.PI * Math.round((al - fE) / (2 * Math.PI)); const fS = Math.atan2(P[n].y, P[n].z), S = u.S; if (Math.abs(fE - fS) < Math.PI / 3) return;
+  for (let k = 0; k < 4; k++) {
+    S[0] = 0; for (let i = 1; i <= n; i++) S[i] = S[i - 1] + P[i].distanceTo(P[i - 1]);
+    for (let i = 2; i < n - 1; i++) {
+      const p = P[i], r2 = p.y * p.y + p.z * p.z, r = FAISCEAU.autour * clamp((p.x - 85) / 20, 0, 1) * clamp((318 - p.x) / 25, 0, 1); if (r2 >= r * r) continue;
+      const f = lerp(fE, fS, S[i] / S[n]), y = Math.sin(f), z = Math.cos(f), b = p.y * y + p.z * z, l = Math.sqrt(b * b + r * r - r2) - b; p.y += l * y; p.z += l * z; touche = true;
+    }
+    if (!touche) return;
+    if (k < 3) for (let i = 2, a = u.A.copy(P[1]), c = u.B; i < n - 1; i++) { c.copy(P[i]); P[i].multiplyScalar(0.35).addScaledVector(a, 0.325).addScaledVector(P[i + 1], 0.325); a.copy(c); }
+  }
+  u.A.subVectors(P[1], P[0]).normalize(); u.B.subVectors(P[n - 1], P[n]).normalize(); const h = ftRegulier(u, P, 0, n, X);
+  P[1].copy(P[0]).addScaledVector(u.A, h).toArray(X, 3); P[n - 1].copy(P[n]).addScaledVector(u.B, h).toArray(X, 3 * (n - 1)); ftTige(X, 0, n, h, 60, 30, null, true); for (let i = 0; i <= n; i++) P[i].fromArray(X, 3 * i);
+}
+// Faisceau redessiné pour la posture q (appelé à chaque image par wkAnim). F.P : tracé de la posture ; F.V : tracé affiché, qui s'en écarte pendant un glissement ; F.C : F.V deux fois plus fin
 function pxFaisceau(R, F, q) {
-  if (F.q && q.every((v, i) => v === F.q[i])) return; F.q = q.slice();
-  const j6 = R.body.tcp.parent, u = F.u || (F.u = { M: new THREE.Matrix4(), I: new THREE.Matrix4(), p: V3(), t: V3() }), P = F.P, n = P.length - 1; j6.updateWorldMatrix(true, false); u.M.multiplyMatrices(u.I.copy(R.g3.matrixWorld).invert(), j6.matrixWorld);
-  u.p.set(R.D6 - (R.D6 - 53 + 44), 0, 76).applyMatrix4(u.M); u.t.set(-26, 0, 8).normalize().transformDirection(u.M);      // bout de la partie rigide de pxTorche, dans le repère de la bride
-  const pose = k => { let L = 0; for (let i = 0; i <= n; i++) { const s = i / n, a = s * s, b = a * s; P[i].set(0, 0, 0).addScaledVector(u.p, 2 * b - 3 * a + 1).addScaledVector(u.t, (b - 2 * a + s) * k).addScaledVector(F.but, 3 * a - 2 * b).addScaledVector(F.vers, (a - b) * k); if (i) L += P[i].distanceTo(P[i - 1]); } return L; };
-  let a = 100, b = 3200; for (let i = 0; i < 14; i++) { const k = (a + b) / 2; if (pose(k) < F.L) a = k; else b = k; } F.m.userData.maj(P);
+  let dq = 0; if (F.q) for (let i = 0; i < q.length; i++) dq = Math.max(dq, Math.abs(q[i] - F.q[i])); if (F.q && !dq && !F.g) return;
+  const P = F.P, V = F.V, C = F.C, N = P.length; let e = 0;
+  if (dq || !F.q) {
+    for (let i = 0; i < N; i++) F.O[i].copy(P[i]); ftTrace(R, F, q); for (let i = 0; i < N; i++) e = Math.max(e, P[i].distanceTo(F.O[i]));
+    // le câble a changé de côté d'un coup : on part de l'image d'avant et on glisse. Un robot posé ailleurs (plus de 20° d'un coup) emmène son câble avec lui
+    if (!F.q || dq > 20 || CALM.matches) F.g = 0; else if (e > 30 + 14 * dq) { F.g = 1; for (let i = 0; i < N; i++) F.D[i].subVectors(V[i], P[i]); }
+    F.q = q.slice();
+  }
+  if (F.g) F.g = Math.max(0, F.g - Math.min(0.1, T.dt / 1000 || 0) / FAISCEAU.glisse); const s = F.g * F.g * (3 - 2 * F.g);
+  for (let i = 0; i < N; i++) { V[i].copy(P[i]); if (s) V[i].addScaledVector(F.D[i], s); C[2 * i].copy(V[i]); } if (F.g) T.busy = true;
+  for (let i = 0; i < N - 1; i++) C[2 * i + 1].addVectors(V[i], V[i + 1]).multiplyScalar(0.5625).addScaledVector(V[Math.max(i - 1, 0)], -0.0625).addScaledVector(V[Math.min(i + 2, N - 1)], -0.0625);      // milieux sur la courbe (cubique par quatre points)
+  F.m.userData.maj(C);
+}
+// Tracé du câble (F.P), support et queue de la torche pour la posture q, dans le repère de l'atelier
+function ftTrace(R, F, q) {
+  const u = F.u, P = F.P, X = F.X, nb = FAISCEAU.nb, i0 = nb + 1, i1 = nb + FAISCEAU.na, n = i1 - i0, j5 = R.body.tcp.parent.parent, j3 = j5.parent.parent, J = u.J; J.j3 = j3; J.j2 = j3.parent; J.j1 = J.j2.parent; J.g = R.g3;
+  j5.updateWorldMatrix(true, false); u.I.copy(R.g3.matrixWorld).invert(); for (const o of u.corps) { o.M.multiplyMatrices(u.I, J[o.b[0]].matrixWorld); o.I.copy(o.M).invert(); o.loin = 0; }
+  const M = F.support.matrix.multiplyMatrices(u.I, j3.matrixWorld), al = ftAzimut(q[3], q[4]), Q = F.queue.matrix.multiplyMatrices(u.I, j5.matrixWorld).multiply(u.T.makeRotationX(-q[3] * DEG - al)); F.support.matrixWorldNeedsUpdate = F.queue.matrixWorldNeedsUpdate = true;
+  // devant la bride, dans le repère du carter de l'axe 3
+  u.T.copy(M).invert().multiply(Q); u.p.set(FAISCEAU.queue[0], 0, FAISCEAU.queue[1]).applyMatrix4(u.T); u.t.set(-Math.cos(FAISCEAU.queue[2]), 0, Math.sin(FAISCEAU.queue[2])).transformDirection(u.T); u.c.set(Math.cos(FAISCEAU.lacet), -Math.sin(FAISCEAU.lacet), 0); u.b.fromArray(FAISCEAU.bride); u.q.copy(u.b).addScaledVector(u.c, FAISCEAU.demi);
+  ftArcs(u, u.p, u.t, u.q, u.c, P, nb); ftEnroule(u, P, nb, X, al); let L = FAISCEAU.L - 2 * FAISCEAU.demi; for (let i = 1; i <= nb; i++) L -= P[i].distanceTo(P[i - 1]); for (let i = 0; i <= nb; i++) P[i].applyMatrix4(M);
+  // derrière : courbe d'Hermite dont la force des tangentes donne la longueur qui reste, puis tige
+  u.q.copy(u.b).addScaledVector(u.c, -FAISCEAU.demi).applyMatrix4(M); u.c.negate().transformDirection(M);
+  const pose = k => { let l = 0; for (let i = 0; i <= n; i++) { const s = i / n, a = s * s, b = a * s, p = P[i0 + i]; p.set(0, 0, 0).addScaledVector(u.q, 2 * b - 3 * a + 1).addScaledVector(u.c, (b - 2 * a + s) * k * FAISCEAU.force[0]).addScaledVector(F.but, 3 * a - 2 * b).addScaledVector(F.vers, (a - b) * k * FAISCEAU.force[1]); if (i) l += p.distanceTo(P[i0 + i - 1]); } return l; };
+  let a = 100, b = 4000; for (let i = 0; i < 14; i++) { const k = (a + b) / 2; if (pose(k) < L) a = k; else b = k; }
+  ftRegulier(u, P, i0, i1, X); const h = L / n; P[i0 + 1].copy(u.q).addScaledVector(u.c, h).toArray(X, 3 * (i0 + 1)); P[i1 - 1].copy(F.but).addScaledVector(F.vers, h).toArray(X, 3 * (i1 - 1));
+  ftTige(X, i0, i1, h, FAISCEAU.vise, FAISCEAU.passes, u.corps, false); for (let i = i0; i <= i1; i++) P[i].fromArray(X, 3 * i);
+}
+// Ce que garde le faisceau d'une image à l'autre : points, tampons de calcul. but, vers : bout côté dévidoir et direction où il en sort
+function ftCreer(but, vers) {
+  const N = FAISCEAU.nb + FAISCEAU.na + 1, pts = (n = N) => Array.from({ length: n }, () => V3()), u = { S: new Float64Array(N), corps: FAISCEAU.corps.map(b => ({ b, loin: 0, M: new THREE.Matrix4(), I: new THREE.Matrix4() })), J: {}, I: new THREE.Matrix4(), T: new THREE.Matrix4() }; for (const k of 'ABbcmpqtw') u[k] = V3();
+  return { but, vers, q: null, g: 0, P: pts(), O: pts(), V: pts(), D: pts(), C: pts(2 * N - 1), X: new Float64Array(3 * N), u, support: null, queue: null, m: null };
+}
+// Support vissé sur le carter de l'axe 3 (repère du carter) : deux entretoises sur les trous M6, tôle de 4 pliée devant, bride en deux demi-coques de polyamide
+function ftSupport() {
+  const g = new THREE.Group(), b = new THREE.Group(), [cx, cy, cz] = FAISCEAU.bride, z = 60;
+  g.add(at(pxExt([[71, -52], [86, -52], [89.5, -48.5], [89.5, 104], [94, 139], [91.6, 142.6], [71.4, 146.2], [68, 143.8], [63, 118], [64.6, 113.6], [67.5, 106], [67.5, -48.5]], 4, pxm('paintD'), { b: 0.6, holes: [[76.5, -39, 3.3], [76.5, 45, 3.3]] }), 0, 0, z + 2), pxBox(3, 128, 15, pxm('paintD'), 88, 24, z + 7.5, 1));
+  [-39, 45].forEach(y => g.add(at(pxRev([[6, 50.6], [6, z]], pxm('tin'), { f: 0.4, seg: 24 }), 76.5, y, 0), at(pxRev([[6, z + 4], [6, z + 5.4]], pxm('tin'), { f: 0.3, seg: 24 }), 76.5, y, 0), pxVis(5, [76.5, y, z + 5.4], [0, 0, 1], pxm('tin'))));
+  const h = cz - z - 4; b.add(pxBox(2 * FAISCEAU.demi, 32, h - 0.4, pxm('abs'), 0, 0, -h / 2 - 0.2, 1.6), pxBox(2 * FAISCEAU.demi, 32, h - 0.4, pxm('abs'), 0, 0, h / 2 + 0.2, 1.6), pxBox(2 * FAISCEAU.demi - 3, 30, 2, pxm('tin'), 0, 0, h + 1, 0.6));
+  [-1, 1].forEach(s => b.add(pxVis(3.4, [0, s * 11.7, h + 2], [0, 0, 1], pxm('tin')), pxRev([[8.1, s * 11], [10.4, s * 11], [10.4, s * 13.6], [8.6, s * 14.4]].sort((p, q) => p[1] - q[1]), pxm('abs'), { f: 0.5, seg: 28, ax: 'x', open: true })));
+  b.rotation.z = -FAISCEAU.lacet; b.position.set(cx, cy, cz); g.add(b); return pxFondre(g);
+}
+// Queue de la torche (x : axe 6, z : côté du câble) : bague tournante sur le corps, coude et manchon anti-pli
+function ftQueue() {
+  const g = new THREE.Group(), [ex, ez] = FAISCEAU.queue, B = [[6.4, 0], [10.6, 1.4]]; for (let k = 0; k < 5; k++) B.push([10.6 - 0.35 * k, 7.6 + 4.4 * k], [9.3 - 0.35 * k, 8.2 + 4.4 * k], [9.3 - 0.35 * k, 9.8 + 4.4 * k], [10.4 - 0.35 * k, 10.4 + 4.4 * k]); B.push([8.9, 31]);
+  g.add(at(pxRev([[13.1, -3.4], [17, -3.4], [17, 3.4], [13.1, 3.4], [13.1, -3.4]], pxm('aluD'), { f: 0.5, open: true, seg: 48, ax: 'x' }), 65.5, 0, 0), at(pxRev([[8.6, 15.6], [8.6, 24]], pxm('tin'), { f: 0.5, seg: 6 }), 65.5, 0, 0), pxTuyau([[65.5, 0, 22], [65.5, 0, 33], [61.4, 0, 43.9], [54, 0, 51.3], [50, 0, 55.3]], 6, pxm('aluD')),
+    at(pxDir(pxRev(B, pxm('rubber'), { f: 0.3, seg: 32 }), [-1, 0, 1]), ex + 28 * Math.SQRT1_2, 0, ez - 28 * Math.SQRT1_2));
+  return pxFondre(g);
 }
 POSTES.soudure = function (c, g) {
   const A = pxAdd(g);
@@ -336,9 +476,9 @@ POSTES.soudure = function (c, g) {
   [-132, 132].forEach(y => A(pxBox(196, 24, 24, pxm('paintD'), 430, y, 60, 3))); [318, 542].forEach(x => A(pxBox(24, 236, 24, pxm('paintD'), x, 0, 60, 3)));
   A(pxPl([340, 520, -90, 90, 200, 208], pxm('steel'), { r: 1.5, b: 0.6 })); A(pxBox(140, 8, 80, pxm('steel'), 430, 0, 248, 0.8));      // tôles meulées, prêtes à souder
   [[365, -5.2], [495, -5.2], [365, 5.2], [495, 5.2]].forEach(([x, y]) => A(pxBox(7, 3.4, 3.4, pxm('cast'), x, y, 209.6, 1.4), false));     // points de pointage
-  [[350, -82], [350, 62], [490, -82], [490, 62]].forEach(([x, y]) => {
-    A(pxBox(20, 20, 6, pxm('oxide'), x + 10, y + 10, 211, 1.5)); A(at(pxRev([[4.5, 214], [4.5, 246]], pxm('steelS'), { f: 0.3, seg: 14 }), x + 10, y + 10, 0));
-    A(pxBox(18, 8, 6, pxm('oxide'), x + 10, y + 10, 247, 1.5)); A(at(pxRev([[5.5, 250], [5.5, 252], [2, 252], [2, 258]], pxm('paintR'), { f: 0.4, seg: 6 }), x + 10, y + 10, 0)); });
+  // Quatre brides plates dans la trame de la table : cale au dos, tôle de base pincée au bout, vis noyée. L'avant-bras et le poignet passent à 215 au-dessus des tôles : rien ne monte plus haut que 218
+  [[315, 1], [540, -1]].forEach(([x, s]) => [-87.5, 87.5].forEach(y => {
+    A(at(pxExt([[-10, -11], [31, -11], [35, -6], [35, 6], [31, 11], [-10, 11]].map(p => [s * p[0], s * p[1]]), 9, pxm('oxide'), { b: 1, holes: [[0, 0, 8.6]] }), x, y, 212.6)); A(pxBox(8, 20, 8, pxm('steel'), x - 6 * s, y, 204, 0.8)); A(pxVis(7.6, [x, y, 208.6], [0, 0, 1], pxm('tin'))); }));
   SEAMS.forEach(s => c.seg(s.a, s.b)); c.tag(430, -50, 300, 'joint Y−'); c.tag(430, 50, 300, 'joint Y+');
   // Bouteille de gaz de protection (argon / CO₂) : corps, ogive verte, robinet, détendeur à deux manomètres, tuyau ; râtelier et chaîne
   { const x = -570, y = 440; A(at(pxRev([[90, 0], [95, 6, 4], [95, 900, 40], [40, 1010, 30], [34, 1040], [34, 1052]], pxc('paint', '#7C8388'), { f: 3, seg: 48 }), x, y, 0));
@@ -358,8 +498,9 @@ POSTES.soudure = function (c, g) {
   // Câble de masse : de la source à la pince serrée sur la table
   A(pxTuyau([[-130, 256, 190], [-130, 222, 176], [-128, 205, 90], [-112, 208, 12], [0, 236, 7], [170, 222, 7], [300, 196, 9], [346, 186, 60], [350, 184, 150], [350, 178, 186]], 5.5, pxm('rubber'))); A(at(pxDir(pxRev([[9, 0], [9, 18, 2], [6.5, 26]], pxm('abs'), { f: 0.6, seg: 24 }), [0, -1, 0]), -130, 257, 190));
   A(pxBox(22, 34, 5, pxm('brass'), 350, 148, 202.5, 1)); A(pxBox(22, 34, 5, pxm('brass'), 350, 148, 173.5, 1)); A(pxBox(22, 6, 34, pxm('brass'), 350, 166, 188, 1)); A(at(pxRev([[4, -14], [4, 0], [8, 0.4], [8, 5, 0.8]], pxm('tin'), { f: 0.4, seg: 6 }).rotateX(Math.PI), 350, 146, 171)); A(at(pxDir(pxRev([[7.5, 0], [7.5, 16, 2]], pxm('tin'), { f: 0.6, seg: 24 }), [0, 0.35, -1]), 350, 172, 194));
-  // Faisceau de la torche (gaz, fil, courant, commande) : souple, de longueur constante, il suit le robot (wkAnim, pxFaisceau) jusqu'à la prise du dévidoir
-  { const m = pxTuyauVif(48, 8, pxm('rubber'), pans(12)); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.torche = { m, but: V3(-302, 300, 762), vers: V3(0, -1, 0.25).normalize(), L: 1150, q: null, P: Array.from({ length: 49 }, () => V3()) };
+  // Faisceau de la torche : longueur constante, il suit le robot (wkAnim, pxFaisceau) de la queue de la torche à la prise du dévidoir, par la bride du carter de l'axe 3
+  { const vers = V3(0, -1, 0.25).normalize(), F = ftCreer(V3(-302, 306, 760).addScaledVector(vers, 46), vers), m = F.m = pxTuyauVif(F.C.length - 1, 8, pxm('rubber'), pans(12)); m.castShadow = m.receiveShadow = true;
+    F.support = pxOmbres(ftSupport()); F.queue = pxOmbres(ftQueue()); F.support.matrixAutoUpdate = F.queue.matrixAutoUpdate = false; g.add(m, F.support, F.queue); g.userData.torche = F;
     A(at(pxDir(pxRev([[15, 0], [15, 12, 1.5], [12, 14], [12, 40, 3], [9, 52, 2]], pxm('abs'), { f: 0.8, seg: 32 }), [0, -1, 0.25]), -302, 306, 760)); }
 };
 
