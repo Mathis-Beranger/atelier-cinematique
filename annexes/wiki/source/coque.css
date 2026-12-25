@@ -1,0 +1,164 @@
+/* Coque commune des cinq ateliers du glossaire. Même langage que l'atelier cinématique :
+   la scène remplit l'écran, on règle à gauche, on lit à droite, le temps est en bas. Tout est en rem : les panneaux grandissent avec l'écran. */
+html{font-size:clamp(14px,calc(.52vw + .52vh + 3.8px),25px)}
+body{margin:0}
+.app{
+  --b:#5B9BFF;--bt:#A5C6FF;--o:#FF8748;--ot:#FFB890;--v:#34C796;--vt:#86E3BD;--r:#F2665F;--rt:#FFA59F;--j:#FFD43B;--jt:#FFE17A;
+  --n:#F4F6F9;--n2:#BAC3CD;--fond1:#2B3139;--fond2:#12151A;
+  --fondp:#22272E;--verre:rgba(27,31,37,.9);--bord:rgba(255,255,255,.1);--om:0 1.1rem 2.4rem -1.1rem rgba(0,0,0,.75);
+  --rang:rgba(255,255,255,.075);--rang2:rgba(255,255,255,.14);--l:rgba(255,255,255,.12);--actif:#FFFFFF;--suractif:#12161C;--grille:rgba(255,255,255,.1);
+  position:relative;box-sizing:border-box;width:100%;height:100vh;min-height:44rem;overflow:hidden;color:var(--n);
+  background:radial-gradient(70% 62% at 50% 47%,var(--fond1),var(--fond2) 100%) var(--fond2);
+  font:1rem/1.42 Chiffres,'Atkinson Hyperlegible Next',Inter,system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;color-scheme:dark;
+  display:grid;grid-template:"haut haut haut" 3.5rem "g but d" auto "g centre d" minmax(0,1fr) "g dock d" auto "g barre d" auto / 17.75rem minmax(0,1fr) 18.75rem;gap:.75rem;padding:.85rem 1rem 1rem;
+}
+.app.jour{
+  --b:#1668F5;--bt:#0B47B0;--o:#D9530A;--ot:#983400;--v:#0E8F63;--vt:#0A6344;--r:#C8322B;--rt:#A81F19;--jt:#7A5B00;
+  --n:#12161C;--n2:#47515C;--fond1:#F4F6F8;--fond2:#CDD3DA;
+  --fondp:#F3F4F5;--verre:rgba(255,255,255,.93);--bord:rgba(18,28,44,.1);--om:0 1.1rem 2.4rem -1.3rem rgba(18,28,44,.5);
+  --rang:rgba(18,28,44,.055);--rang2:rgba(18,28,44,.11);--l:rgba(18,28,44,.13);--actif:#12161C;--suractif:#FFFFFF;--grille:rgba(18,28,44,.12);color-scheme:light;
+}
+.app *,.app *::before,.app *::after{box-sizing:border-box}
+:where(.app) :where(h1,h2,h3,p,dl,dd,ul){margin:0;padding:0}
+:where(.app) :where(button,input,select){font:inherit;color:inherit}
+:where(.app button){cursor:pointer;border:0;background:none;text-align:left}
+.app :focus-visible{outline:.17rem solid var(--b);outline-offset:.13rem}
+.app .menu a{color:var(--n)}
+:where(.app svg){flex:none}
+.m{font-family:'STIX Two Text','Times New Roman',Times,serif;font-style:italic;font-size:1.12em;line-height:1}.m sub{font-style:normal;font-size:.68em;line-height:0}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;text-align:center}.frac>*{padding:0 .3em;align-self:stretch}.frac>:first-child{border-bottom:.09em solid currentColor;padding-bottom:.12em}.frac>:last-child{padding-top:.12em}
+.cb{color:var(--bt)}.co{color:var(--ot)}.cv{color:var(--vt)}.cr{color:var(--rt)}.cj{color:var(--jt)}
+
+/* ---- la scène : derrière tout, plein écran ---- */
+.scene{position:absolute;inset:0;z-index:0}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.centre{grid-area:centre;min-height:0;pointer-events:none}   /* la zone libre entre les panneaux : la scène s'y cadre */
+
+/* ---- verre ---- */
+.verre{background:var(--verre);border-radius:1.15rem;box-shadow:inset 0 0 0 1px var(--bord),var(--om);position:relative}
+
+/* ---- en-tête ---- */
+.haut{grid-area:haut;display:flex;align-items:stretch;justify-content:space-between;gap:.75rem;z-index:20;min-width:0}
+.marque{display:flex;align-items:center;gap:.7rem;padding:0 1.1rem 0 .55rem;min-width:0}
+.marque>i{flex:none;width:2.4rem;height:2.4rem;border-radius:.75rem;background:var(--j);color:#12161C;display:grid;place-items:center}
+.app.jour .marque>i{background:#12161C;color:var(--j)}
+.marque h1{font-size:1.06rem;font-weight:700;letter-spacing:-.012em;line-height:1.15;white-space:nowrap}
+.marque p{font-size:.88rem;line-height:1.2;color:var(--n2);white-space:nowrap}
+.onglets{display:flex;gap:.15rem;padding:.3rem;min-width:0}
+.onglet{display:flex;align-items:center;gap:.6rem;padding:0 .95rem 0 .75rem;border-radius:.9rem;white-space:nowrap}
+.onglet b{display:block;font-size:.95rem;font-weight:650;line-height:1.2}
+.onglet small{display:block;font-size:.88rem;line-height:1.2;color:var(--n2)}
+.onglet>svg,.onglet>em{color:var(--n2)}
+.onglet>em{flex:none;width:1.5rem;height:1.5rem;border-radius:.5rem;display:grid;place-items:center;font-style:normal;font-size:.88rem;font-weight:700;background:var(--rang2);color:var(--n)}
+.onglet:hover{background:var(--rang)}
+.onglet[aria-selected=true]{background:var(--actif);color:var(--suractif)}
+.onglet[aria-selected=true] small,.onglet[aria-selected=true]>svg{color:inherit;opacity:.72}
+.onglet[aria-selected=true]>em{background:var(--j);color:#12161C}
+.outils{display:flex;align-items:center;gap:.25rem;padding:.3rem}
+.outil{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-width:2.9rem;height:2.9rem;padding:0 .8rem;border-radius:.9rem;font-size:.93rem;font-weight:600;white-space:nowrap}
+.outil:hover,.outil[aria-expanded=true]{background:var(--rang2)}
+/* menu des ateliers */
+.menu{position:absolute;right:0;top:calc(100% + .55rem);width:21rem;padding:.5rem;z-index:40;display:flex;flex-direction:column;gap:.2rem;background:var(--fond2)}
+.app.jour .menu{background:#fff}
+.menu a{display:flex;align-items:center;gap:.75rem;padding:.5rem .6rem;border-radius:.85rem;text-decoration:none;min-height:3.1rem}
+.menu a:hover{background:var(--rang2);color:var(--n)}
+.menu a>i{flex:none;width:2.2rem;height:2.2rem;border-radius:.7rem;display:grid;place-items:center;background:var(--rang2)}
+.menu a[aria-current=page]{background:var(--rang)}.menu a[aria-current=page]>i{background:var(--j);color:#12161C}
+.menu b{display:block;font-size:.95rem;font-weight:650;line-height:1.25}.menu small{display:block;font-size:.88rem;line-height:1.25;color:var(--n2)}
+
+/* ---- la phrase : ce qu'il faut regarder ---- */
+.but{grid-area:but;justify-self:center;max-width:100%;display:flex;align-items:baseline;gap:.7rem;padding:.6rem 1.15rem;font-size:1rem;line-height:1.35;z-index:6;text-wrap:balance}
+.but b{flex:none;font-weight:700}
+
+/* ---- panneaux ---- */
+.cote{display:flex;flex-direction:column;gap:.75rem;min-width:0;min-height:0;z-index:8}
+.cote.g{grid-area:g}.cote.d{grid-area:d}
+.pan{padding:.85rem .8rem .8rem}
+.tete{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;padding:0 .25rem;margin-bottom:.65rem}
+.tete h2{font-size:1.06rem;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.tete p{font-size:.88rem;line-height:1.3;color:var(--n2);margin-top:.12rem}
+.role{flex:none;padding:.22rem .6rem;border-radius:.6rem;font-size:.88rem;font-weight:650;background:var(--rang);color:var(--n2);white-space:nowrap}
+.role.agir{background:color-mix(in srgb,var(--b) 20%,transparent);color:var(--bt)}
+.pile{display:flex;flex-direction:column;gap:.35rem}
+.fil{height:1px;margin:.7rem .25rem;background:var(--l);border:0}
+
+/* réglage : toute la rangée est le curseur */
+.rg{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:3rem;padding:.35rem .85rem;border-radius:.85rem;background:var(--rang);overflow:hidden;--c:var(--b);--p:0%;cursor:ew-resize}
+.rg::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:color-mix(in srgb,var(--c) 34%,transparent)}
+.rg::after{content:"";position:absolute;top:.5rem;bottom:.5rem;left:clamp(.12rem,var(--p),calc(100% - .4rem));width:.26rem;border-radius:.2rem;background:var(--c)}
+.rg:hover{background:var(--rang2)}
+.rg>*{position:relative;z-index:1}
+.rg span{font-size:.96rem;font-weight:600;line-height:1.2}.rg span small{display:block;font-size:.88rem;font-weight:400;color:var(--n2)}
+.rg output{font-size:1.12rem;font-weight:700;white-space:nowrap;margin-right:-.3rem;padding:.05rem .35rem;border-radius:.5rem;background:color-mix(in srgb,var(--fondp) 78%,transparent)}.rg output small{font-size:.88rem;font-weight:500;color:var(--n2);margin-left:.18rem}
+.rg input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.rg:has(input:focus-visible){outline:.17rem solid var(--b);outline-offset:.13rem}
+.rg.off{opacity:.45}
+
+/* choix */
+.seg{display:flex;gap:.15rem;padding:.2rem;border-radius:.85rem;background:var(--rang)}
+.seg button{flex:1;min-height:2.55rem;padding:0 .7rem;border-radius:.68rem;font-size:.93rem;font-weight:600;text-align:center;white-space:nowrap}
+.seg button:hover{background:var(--rang2)}
+.seg [aria-pressed=true],.seg [aria-pressed=true]:hover{background:var(--actif);color:var(--suractif)}
+
+/* essai : ce qu'on lance, et ce que ça montre */
+.essai{display:flex;align-items:center;gap:.7rem;width:100%;min-height:3.1rem;padding:.42rem .75rem;border-radius:.85rem;background:var(--rang)}
+.essai:hover{background:var(--rang2)}
+.essai>em{flex:none;width:1.6rem;height:1.6rem;border-radius:.52rem;display:grid;place-items:center;font-style:normal;font-size:.88rem;font-weight:700;background:var(--rang2)}
+.essai b{display:block;font-size:.97rem;font-weight:650;line-height:1.2}.essai small{display:block;font-size:.88rem;line-height:1.25;color:var(--n2)}
+.essai[aria-pressed=true]{background:var(--actif);color:var(--suractif)}.essai[aria-pressed=true] small{color:inherit;opacity:.72}.essai[aria-pressed=true]>em{background:var(--j);color:#12161C}
+
+/* interrupteur */
+.inter{display:flex;align-items:center;gap:.7rem;width:100%;min-height:3rem;padding:.35rem .75rem;border-radius:.85rem;background:var(--rang);--c:var(--b)}
+.inter:hover{background:var(--rang2)}
+.inter>i{flex:none;position:relative;width:2.5rem;height:1.45rem;border-radius:1rem;background:var(--l)}
+.inter>i::after{content:"";position:absolute;left:.18rem;top:.18rem;width:1.09rem;height:1.09rem;border-radius:50%;background:#fff;box-shadow:0 .06rem .2rem rgba(0,0,0,.4)}
+.inter[aria-pressed=true]>i{background:var(--c)}.inter[aria-pressed=true]>i::after{left:1.23rem}
+.inter b{display:block;font-size:.96rem;font-weight:650;line-height:1.2}.inter small{display:block;font-size:.88rem;line-height:1.25;color:var(--n2)}
+
+/* résultat */
+.grand{display:flex;align-items:baseline;gap:.35rem;font-size:2.5rem;font-weight:700;letter-spacing:-.025em;line-height:1.05}
+.grand small{font-size:1.05rem;font-weight:600;letter-spacing:0;color:var(--n2)}
+.lig{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:2.5rem;padding:.3rem .75rem;border-radius:.75rem;background:var(--rang);font-size:.95rem}
+.lig dt,.lig>span:first-child{color:var(--n2)}.lig dd,.lig>b{font-size:1.1rem;font-weight:700;white-space:nowrap}.lig dd small,.lig>b small{font-size:.88rem;font-weight:500;color:var(--n2)}
+.dit{padding:.7rem .85rem;border-radius:.85rem;background:var(--rang);font-size:.98rem;line-height:1.42;text-wrap:pretty}
+.dit.non{background:color-mix(in srgb,var(--r) 18%,transparent)}.dit.oui{background:color-mix(in srgb,var(--v) 18%,transparent)}
+
+/* ---- en bas : courbes, puis temps ---- */
+.dock{grid-area:dock;z-index:7;padding:.7rem .9rem .75rem;min-width:0}
+.dock canvas{display:block;width:100%}
+.barre{grid-area:barre;justify-self:center;display:flex;align-items:center;gap:.25rem;padding:.3rem;z-index:9;max-width:100%}
+.barre .outil[aria-pressed=true]{background:var(--rang2)}
+.barre .outil.fort{background:var(--actif);color:var(--suractif);padding:0 1.15rem 0 .95rem}
+.barre .sep{width:1px;height:1.7rem;margin:0 .3rem;background:var(--l)}
+.barre .info{padding:0 .8rem;font-size:.9rem;color:var(--n2);white-space:nowrap}
+
+/* ---- sur la scène ---- */
+.etq{position:absolute;padding:.24rem .65rem;border-radius:.65rem;background:rgba(15,18,22,.92);color:#F4F6F9;font-size:.92rem;font-weight:650;line-height:1.35;white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 .5rem 1rem -.5rem rgba(0,0,0,.6)}
+.app.jour .etq{background:#fff;color:#12161C;box-shadow:0 0 0 1px rgba(18,28,44,.13),0 .5rem 1rem -.5rem rgba(18,28,44,.45)}
+/* « Commence ici » : une seule par écran, à côté du premier geste, elle part dès qu'on a agi */
+.commence{position:absolute;z-index:12;display:flex;align-items:baseline;gap:.5rem;padding:.55rem .95rem;border-radius:.8rem;background:#FFD43B;color:#12161C;font-size:.96rem;line-height:1.25;white-space:nowrap;box-shadow:0 .8rem 1.6rem -.7rem rgba(0,0,0,.6);pointer-events:none;animation:appel 1.6s ease-in-out infinite alternate}
+.commence b{font-weight:700}
+.commence::before{content:"";position:absolute;width:.75rem;height:.75rem;background:inherit;border-radius:.12rem;transform:rotate(45deg)}
+.commence.vg{left:calc(100% + .95rem);top:50%;translate:0 -50%}.commence.vg::before{left:-.3rem;top:calc(50% - .375rem)}      /* à droite d'un panneau de gauche */
+.commence.vb{bottom:calc(100% + .9rem);left:50%;translate:-50% 0}.commence.vb::before{bottom:-.3rem;left:calc(50% - .375rem)}      /* au-dessus d'un bouton du bas */
+@keyframes appel{from{transform:none}to{transform:translateX(.3rem)} }
+.commence.vb{animation-name:appelb}@keyframes appelb{from{transform:none}to{transform:translateY(-.25rem)} }
+
+/* ---- tiroir : sources, mots, simplifications ---- */
+.tiroir{position:absolute;z-index:30;right:1rem;top:5.1rem;bottom:1rem;width:min(30rem,calc(100% - 2rem));padding:1.1rem 1.2rem;overflow:auto;background:var(--fond2)}
+.app.jour .tiroir{background:#fff}
+.tiroir h2{font-size:1.2rem;font-weight:700}.tiroir h3{font-size:1rem;font-weight:700;margin-top:1.1rem}
+.tiroir p,.tiroir li{font-size:.96rem;line-height:1.5;color:var(--n2)}.tiroir ul{padding-left:1.1rem;display:flex;flex-direction:column;gap:.4rem;margin-top:.45rem}
+@media (prefers-reduced-motion:reduce){.commence{animation:none} }
+@media (prefers-reduced-motion:no-preference){.onglet,.outil,.essai,.inter,.seg button,.rg{transition:background .16s}.inter>i::after{transition:left .16s} }
+
+/* ---- téléphone et tablette droite : la scène en haut, les panneaux dessous ---- */
+@media (max-width:940px){
+  html{font-size:16px}
+  .app{height:auto;min-height:100vh;overflow:visible;display:flex;flex-direction:column;padding:.6rem;gap:.6rem}
+  .haut{flex-wrap:wrap}.marque{flex:1}.onglets{order:3;width:100%;overflow-x:auto}.onglet{min-height:3rem}.outil .txt{display:none}
+  .but{flex-direction:column;gap:.1rem;align-self:stretch}
+  .centre{height:58vh;min-height:22rem;order:1}.scene{position:absolute;inset:0;height:var(--hs,34rem)}
+  .barre{order:2;align-self:stretch;overflow-x:auto;justify-content:flex-start}.barre>*{flex:none}.marque p{white-space:normal}.dock{order:3}.cote.g{order:4}.cote.d{order:5}
+  .commence{display:none}
+}

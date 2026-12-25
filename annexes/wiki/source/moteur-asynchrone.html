@@ -1,323 +1,416 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
+<html lang="fr"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Moteur asynchrone : le rotor suit le champ avec du retard</title>
-<meta name="description" content="Animation à manipuler : champ tournant, glissement et couple d’un moteur asynchrone.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312161C'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FFD43B' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23FFD43B'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moteur asynchrone : trois courants, un champ qui tourne</title>
+<meta name="description" content="Le moteur asynchrone en cinq étapes animées : le champ qui bat, le champ qui tourne, le rotor entraîné, le glissement, les pièces du vrai moteur.">
 <style>
 /* @polices */
-/* @commun */
-.scene{grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)} .vedette{grid-row:1/-1}
-.barre{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex:none;min-height:38px} .barre.bas{justify-content:center}
-.tours{display:flex;gap:12px;font-size:13px;line-height:1.2;color:var(--n2);white-space:nowrap} .tours b{color:var(--n);font-weight:650} .tours span{display:inline-flex;align-items:baseline;gap:5px} .tours i{flex:none;width:12px;height:12px;align-self:center;border-radius:3px;background:var(--c)} .tours .jaune{--c:#FFD43B;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
-#gl{cursor:grab;border-radius:12px;-webkit-mask-image:linear-gradient(#000 94%,transparent);mask-image:linear-gradient(#000 94%,transparent)} #gl.tient{cursor:grabbing}
-.noms{position:absolute;inset:0;pointer-events:none;overflow:hidden} .noms svg{position:absolute;inset:0;width:100%;height:100%} .noms line{stroke:var(--n);stroke-opacity:.5} .noms circle{fill:var(--n);stroke:var(--carte);stroke-width:1.5}
-.noms span,.noms b{position:absolute;left:0;top:0;white-space:nowrap;padding:0 9px;border-radius:8px;background:var(--carte);color:var(--n);box-shadow:var(--leve);font-size:12.5px;font-weight:600;line-height:23px} .noms b{padding:0 7px;font-size:13px;font-weight:700;line-height:20px;background:#12161C;color:#fff} .noms .a-champ{background:#C8322B} .noms .a-rotor{background:#FFD43B;color:#12161C}
-.attente{position:absolute;inset:0;margin:0;display:grid;place-content:center;color:var(--n2);font-size:14px} .sans3d{margin:0 0 4px;font-size:13px;color:var(--n2)}
-details a{color:inherit} #mot{min-height:56px} @media (min-width:1000px) and (max-height:820px){ .bloc{padding:10px 14px} .rg input{height:24px} summary{padding:9px 14px} }
-@media (max-width:999px){ .page{--hv:404px;--hs:290px} .fin{height:190px} .tours{flex-direction:column;gap:1px;font-size:12.5px} .barre.bas .seg button{padding:0 9px} .noms span{font-size:12px;padding:0 6px;line-height:21px} }
+/* @coque */
+a{color:#1668F5}a:hover{color:#0B47B0}
+@media (max-width:940px){.dock .titres span{display:none}}
+.app{--amb:#F0A03C}.app.jour{--amb:#C77A12}
+.app.jour .maillon>em{color:#fff}
+.ph{flex:none;width:1.75rem;height:1.75rem;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.95rem;color:#fff;background:var(--c)}
+.app:not(.jour) .ph{color:#12161C}
+.jauge{display:grid;grid-template-columns:1.75rem minmax(0,1fr) 3.4rem;align-items:center;gap:.65rem;min-height:2.3rem;padding:0 .25rem}
+.jauge .rail{position:relative;height:.62rem;border-radius:.4rem;background:var(--rang2)}
+.jauge .rail::after{content:"";position:absolute;left:calc(50% - 1px);top:-.22rem;bottom:-.22rem;width:2px;background:var(--n2);border-radius:1px}
+.jauge .rail i{position:absolute;top:0;bottom:0;left:var(--g);width:var(--w);background:var(--c);border-radius:.3rem}
+.jauge b{text-align:right;font-size:1.02rem;font-weight:700}
+.jauge.eteint{opacity:.42}
+.chaine{display:flex;flex-direction:column;gap:.35rem}
+.maillon{display:grid;grid-template-columns:1.7rem minmax(0,1fr);gap:.15rem .7rem;padding:.6rem .75rem .65rem;border-radius:.85rem;background:var(--rang)}
+.maillon>em{grid-row:span 2;width:1.7rem;height:1.7rem;border-radius:.52rem;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.92rem;background:var(--c);color:#12161C}
+.app.jour .maillon>em{color:#fff}.app.jour .maillon:last-child>em{color:#12161C}
+.maillon b{font-size:.97rem;font-weight:650;line-height:1.25}
+.maillon .bas{display:flex;align-items:center;gap:.7rem}
+.maillon .rail{flex:1;height:.5rem;border-radius:.3rem;background:var(--rang2);overflow:hidden}.maillon .rail i{display:block;height:100%;width:var(--w);background:var(--c)}
+.maillon .bas span{min-width:5.4rem;text-align:right;font-size:.95rem;font-weight:700;white-space:nowrap}.maillon .bas small{font-size:.84rem;font-weight:500;color:var(--n2)}
+.formule{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.1rem .7rem;padding:.6rem .8rem;border-radius:.85rem;background:var(--rang);border:0}
+.formule dt{font-size:.9rem;line-height:1.25;color:var(--n2)}.formule dt b{display:block;font-size:.97rem;font-weight:650;color:var(--n)}
+.formule dd{font-size:1.55rem;font-weight:700;line-height:1.1;text-align:right;white-space:nowrap}.formule dd small{font-size:.9rem;font-weight:500;color:var(--n2)}
+.formule .eq{grid-column:1/-1;display:flex;align-items:center;gap:.4rem;margin-top:.3rem;font-size:1rem;color:var(--n2)}.formule .eq .m{color:var(--n)}
+.etat{display:flex;align-items:center;gap:.75rem;padding:0 .25rem;margin-bottom:.7rem}
+.etat canvas{width:3.6rem;height:3.6rem;flex:none}
+.etat b{display:block;font-size:1.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}.etat small{display:block;margin-top:.15rem;font-size:.93rem;line-height:1.3;color:var(--n2)}
+.piece{display:grid;grid-template-columns:.85rem minmax(0,1fr);gap:0 .7rem;width:100%;padding:.55rem .75rem;border-radius:.85rem;background:var(--rang);align-items:start}
+.piece i{width:.85rem;height:.85rem;border-radius:.28rem;background:var(--c);margin-top:.22rem}
+.piece b{display:block;font-size:.98rem;font-weight:650;line-height:1.25}.piece small{display:block;font-size:.88rem;line-height:1.3;color:var(--n2)}
+.piece:hover{background:var(--rang2)}.piece[aria-pressed=true]{background:var(--actif);color:var(--suractif)}.piece[aria-pressed=true] small{color:inherit;opacity:.74}
+.etiq3d{position:absolute;inset:0;pointer-events:none!important}
+.vrai{position:absolute;inset:0}.scene .vrai{touch-action:pan-y}
+.dock .titres{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.2rem;font-size:.92rem;color:var(--n2)}.dock .titres b{color:var(--n);font-size:.97rem;font-weight:650}
+.dock canvas.libre{touch-action:none;cursor:ew-resize}
+.surj{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;padding:0 .25rem;margin-bottom:.2rem;font-size:.95rem}.surj b{font-weight:650}.surj span,.lig dt small{font-size:.88rem;color:var(--n2)}.lig dt small{display:block;line-height:1.25}
+.tiroir a{color:var(--bt)}
+.plus{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:2.75rem;margin-top:.7rem;padding:0 .75rem;border-radius:.85rem;font-size:.93rem;font-weight:600;color:var(--n2);box-shadow:inset 0 0 0 1px var(--l)}.plus:hover{background:var(--rang);color:var(--n)}.plus svg{transition:rotate .16s}.plus[aria-expanded=true] svg{rotate:180deg}
+.sous{margin-top:.5rem}
+.sens{width:1em;height:1em;vertical-align:-.13em}
 </style>
-</head>
-<body>
-<div class="page">
-  <header class="haut">
-    <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8.6"/><circle cx="11" cy="11" r="2.2" fill="currentColor"/><path d="M11 5.2v1.6M11 15.2v1.6M5.2 11h1.6M15.2 11h1.6" stroke-linecap="round"/></svg></i>
-      <div><h1>Moteur asynchrone</h1><p><span class="grand">Le rotor suit le champ, avec du retard</span><span class="petit">Temps ralenti 100 fois</span></p></div></div>
-    <div class="carte temps"><span>Temps ralenti 100 fois</span><button type="button" id="lecture"></button></div>
-  </header>
-  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>La flèche rouge suit le champ, l’aiguille jaune le rotor : il tourne un peu moins vite. Augmente la charge : l’écart se creuse plus vite.</p></section>
-  <main class="corps">
-    <div class="scene">
-      <section class="carte vue vedette" aria-label="Le moteur">
-        <div class="barre"><div class="seg" id="quoi" role="group" aria-label="Représentation"><button type="button" data-v="3d" aria-pressed="true">Modèle 3D</button><button type="button" data-v="coupe" aria-pressed="false">Coupe</button></div><div class="tours" id="tours"></div></div>
-        <p class="sans3d" id="sans3d" hidden></p>
-        <div class="boite">
-          <canvas id="gl" tabindex="0" role="img" aria-label="Moteur asynchrone en 3D, ouvert : stator et ses bobines U, V, W, rotor à cage, arbre, ventilateur, champ tournant en rouge et repère du rotor en jaune. Flèches du clavier : tourner ; plus et moins : rapprocher."></canvas>
-          <div class="noms" id="noms" aria-hidden="true"></div>
-          <p class="attente" id="attente">Le moteur arrive…</p>
-          <canvas id="coupe" role="img" aria-label="Coupe du moteur : stator et ses trois bobinages U, V, W, champ tournant, barres de la cage avec leurs courants et leurs forces" hidden></canvas>
-        </div>
-        <div class="barre bas" id="bas3d"><div class="seg" id="vue" role="group" aria-label="Vue du modèle 3D"><button type="button" data-v="ouvert" aria-pressed="true">Ouvert</button><button type="button" data-v="face" aria-pressed="false">De face</button><button type="button" data-v="ferme" aria-pressed="false">Fermé</button><button type="button" data-v="eclate" aria-pressed="false">Éclaté</button></div><div class="seg"><button type="button" id="b-noms" aria-pressed="true">Noms</button></div></div>
-        <div class="leg" id="leg2d" hidden><span style="--c:var(--b)">phase U</span><span style="--c:var(--o)">phase V</span><span style="--c:var(--v)">phase W</span><span style="--c:var(--cuivre)">barres de la cage</span><span class="trait" style="--c:var(--n)">force sur une barre</span><span style="--c:var(--r)">champ</span><span style="--c:var(--j)">repère du rotor</span><span class="sans">⊙ vers nous, ⊗ vers le fond</span></div>
-      </section>
-      <section class="carte vue suite" aria-label="Couple selon la vitesse">
-        <h3>Couple selon la vitesse <small>(1 = couple nominal)</small></h3>
-        <div class="boite"><canvas id="courbe" role="img" aria-label="Couple du moteur selon la vitesse du rotor, avec le point de fonctionnement et l’écart avec la vitesse du champ"></canvas></div>
-      </section>
-      <section class="carte vue fin" aria-label="Courants des trois phases">
-        <h3>Les trois courants du stator</h3>
-        <div class="boite"><canvas id="courants" role="img" aria-label="Courants des phases U, V et W, décalés d’un tiers de période"></canvas></div>
-      </section>
-    </div>
-    <div class="cote">
-      <section class="carte bloc" aria-label="Réglages">
-        <label class="rg"><span>Fréquence <span class="m">f</span></span><output></output><input type="range" id="f" min="10" max="60" step="1" value="50"></label>
-        <label class="rg"><span>Charge <small>(couple demandé)</small></span><output></output><input type="range" id="charge" min="0" max="200" step="5" value="100"></label>
-        <div class="lig"><span>Paires de pôles <span class="m">p</span></span><div class="seg" id="p" role="group" aria-label="Paires de pôles"><button type="button" data-v="1" aria-pressed="false">1</button><button type="button" data-v="2" aria-pressed="true">2</button><button type="button" data-v="3" aria-pressed="false">3</button><button type="button" data-v="4" aria-pressed="false">4</button></div></div>
-      </section>
-      <section class="carte bloc" aria-label="Valeurs">
-        <dl class="vals">
-          <div class="large"><dt class="c-r">Vitesse du champ <span class="m">n<sub>s</sub></span> = 60 × f / p</dt><dd id="v-ns"></dd></div>
-          <div class="large"><dt>Vitesse du rotor <span class="m">n</span></dt><dd id="v-n"></dd></div>
-          <div class="large"><dt>Glissement <span class="m">g</span> = (<span class="m">n<sub>s</sub></span> − <span class="m">n</span>) / <span class="m">n<sub>s</sub></span></dt><dd id="v-g"></dd></div>
-        </dl>
-        <p class="mot" id="mot" role="status"></p>
-      </section>
-      <section class="carte bloc" aria-label="Essais">
-        <h3>Essais en un clic</h3>
-        <div class="essais">
-          <button type="button" id="e-vide">À vide</button><button type="button" id="e-nom">Charge nominale</button>
-          <button type="button" id="e-ns" aria-pressed="false">Forcer n = n<sub>s</sub></button><button type="button" id="e-dem">Démarrer de l’arrêt</button>
-          <button type="button" id="e-inv" aria-pressed="false">Inverser deux phases</button><button type="button" id="e-cam" aria-pressed="false">Tourner avec le champ</button>
-        </div>
-      </section>
-      <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
-        <ul><li>Moteur pris comme modèle : Leroy-Somer FLSES 100 LK, 3 kW, 4 pôles, 1450 tr/min. Couple de démarrage : 2 fois le nominal ; couple maximal : 2,8 fois (catalogue 4608).</li>
-        <li>Couple : formule du cours, <span class="m">C</span> = 2·<span class="m">C<sub>m</sub></span> / (<span class="m">g</span>/<span class="m">g<sub>m</sub></span> + <span class="m">g<sub>m</sub></span>/<span class="m">g</span>), en deux termes pour retrouver les deux couples du catalogue.</li>
-        <li>Les courants des barres et leurs forces sont calculés : ensemble, les forces donnent le couple affiché. Les flèches gardent la même échelle jusqu’à 200 % de charge ; au démarrage, elle est réduite.</li>
-        <li>La fréquence change par un variateur à U/f constant. Au-dessus de 50 Hz, la tension ne monte plus : le couple maximal baisse.</li></ul>
-        <p><b>Ce qui est simplifié.</b> Pas de frottement, même glissement nominal pour toutes les valeurs de <span class="m">p</span>, à-coups électriques ignorés, résistance du stator négligée (en vrai, le couple maximal baisse aux basses fréquences). Les courants du stator sont dessinés à hauteur fixe : en vrai ils augmentent avec la charge, jusqu’à 6,5 fois le nominal au démarrage. Seule la rotation est ralentie : un démarrage dure 1 à 3 s, une durée choisie.</p>
-        <p><b>Dans le modèle 3D.</b> L’entrefer est agrandi : sur un vrai moteur, on le voit à peine. Les barres affleurent pour qu’on les voie ; elles sont droites et en cuivre, alors que ce moteur a une cage en aluminium coulé, à encoches inclinées. Les couleurs des bobines, les deux aiguilles et la bande rouge du champ sont ajoutées. 24, 36 ou 48 encoches et 28 barres : nombres choisis.</p>
-        <p><b>Modèles 3D</b>, modifiés pour cette page : carcasse, <a href="https://sketchfab.com/3d-models/048b9dc3095e44c0883b6b7944ad4916">« Electric Motor (high poly) »</a> de Scarecrow_original ; rotor, <a href="https://sketchfab.com/3d-models/2a46881bb0384c6397b307b4158b7a37">« AC Induction Motor - Rotor »</a> de ciobanumihaiioan ; licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>. Le stator bobiné et les roulements sont construits pour cette page.</p>
-      </div></details>
-    </div>
-  </main>
-</div>
+<script>
+// @affichage
+</script>
+<script>
+// @coque
+Coque.etapes(['phase', 'champ', 'rotor', 'glissement', 'moteur']);      // l'adresse peut ouvrir une étape : moteur-asynchrone.html#rotor
+</script>
 <script>
 // @inclure src/vendor/three.r128.min.js
+// @inclure annexes/wiki/source/moteur3d.js
 </script>
-<script>
-// @commun
-
-// ---------- Le moteur ----------
-// Catalogue (FLSES 100 LK, 4 pôles, 50 Hz) : 1450 tr/min, Md/Mn = 2,0, MM/Mn = 2,8. Deux cages en parallèle, chacune avec la formule du cours ;
-// les quatre nombres sont ajustés pour C(1/30) = 1, C(1) = 2,0 et un maximum de 2,8 (tests intégrés, en fin de page).
-const CAGES = [{ c: 2.2254, g: 0.16 }, { c: 1.3383, g: 0.8 }], F0 = 50, RALENTI = 100, BARRES = 28;
-const M = { f: 50, p: 2, charge: 1, sens: 1, n: 1450, force: false, phi: 0, tc: 0, tr: 0, cam: 'fixe', ar: 0, dem: false };
-const vitesseChamp = (f, p) => 60 * f / p;                                   // ns, en tr/min
-const flux = f => Math.min(1, F0 / f);                                       // U/f constant jusqu'à 50 Hz, puis tension bloquée
-// Glissement ramené à 50 Hz : à flux constant, courants et couple ne dépendent que de l'écart de vitesse ns − n
-const ecartG = (dn, p) => dn / vitesseChamp(F0, p);
+</head>
+<body>
+<noscript><p style="padding:2rem;font:1.1rem system-ui,sans-serif">Cette page est une animation : elle a besoin de JavaScript.</p></noscript>
+<x-dc>
+<div class="{{app}}" ref="{{refApp}}">
+  <div class="scene">
+    <canvas ref="{{refGL}}" sc-camel-on-pointer-down="{{bas}}" sc-camel-on-pointer-move="{{suit}}" sc-camel-on-pointer-up="{{lache}}" sc-camel-on-pointer-cancel="{{lache}}" style="cursor:grab;opacity:{{glVis}}" role="img" aria-label="{{sceneA}}"></canvas>
+    <sc-if value="{{sans3d}}" hint-placeholder-val="{{ false }}"><p class="etq" style="left:50%;top:44%;transform:translate(-50%,-50%);white-space:normal;max-width:22rem;padding:.7rem 1rem">Ton navigateur n’affiche pas la 3D. Les courbes et les valeurs marchent quand même.</p></sc-if>
+    <sc-if value="{{e5}}" hint-placeholder-val="{{ false }}"><canvas class="vrai" ref="{{refVrai}}" sc-camel-on-pointer-down="{{bas}}" sc-camel-on-pointer-move="{{suit}}" sc-camel-on-pointer-up="{{lache}}" sc-camel-on-pointer-cancel="{{lache}}" style="cursor:{{main6}}" role="img" aria-label="Le moteur asynchrone réel, ouvert"></canvas></sc-if>
+    <canvas ref="{{refSur}}" class="etiq3d" aria-hidden="true"></canvas>
+  </div>
+  <header class="haut">
+    <div class="marque verre"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8.6"></circle><circle cx="11" cy="11" r="2.2" fill="currentColor"></circle><path d="M11 5.2v1.6M11 15.2v1.6M5.2 11h1.6M15.2 11h1.6" stroke-linecap="round"></path></svg></i><div><h1>Moteur asynchrone</h1><p>Du courant au mouvement</p></div></div>
+    <nav class="onglets verre" role="tablist" aria-label="Comprendre en cinq étapes"><button type="button" role="tab" class="onglet" aria-selected="{{e1}}" sc-camel-on-click="{{va1}}"><em>1</em><span><b>Une phase</b><small>le champ bat</small></span></button><button type="button" role="tab" class="onglet" aria-selected="{{e2}}" sc-camel-on-click="{{va2}}"><em>2</em><span><b>Trois phases</b><small>le champ tourne</small></span></button><button type="button" role="tab" class="onglet" aria-selected="{{e3}}" sc-camel-on-click="{{va3}}"><em>3</em><span><b>Le rotor</b><small>il est entraîné</small></span></button><button type="button" role="tab" class="onglet" aria-selected="{{e4}}" sc-camel-on-click="{{va4}}"><em>4</em><span><b>Le glissement</b><small>il est en retard</small></span></button><button type="button" role="tab" class="onglet" aria-selected="{{e5}}" sc-camel-on-click="{{va5}}"><em>5</em><span><b>Le vrai moteur</b><small>les pièces</small></span></button></nav>
+    <div class="outils verre">
+      <button type="button" class="outil" sc-camel-on-click="{{menuOuvre}}" aria-expanded="{{menuOn}}"><svg width="18" height="18" sc-camel-view-box="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="6.4" height="6.4" rx="1.8"></rect><rect x="10.1" y="1.5" width="6.4" height="6.4" rx="1.8"></rect><rect x="1.5" y="10.1" width="6.4" height="6.4" rx="1.8"></rect><rect x="10.1" y="10.1" width="6.4" height="6.4" rx="1.8"></rect></svg><span class="txt">Ateliers</span></button>
+      <button type="button" class="outil" sc-camel-on-click="{{sourcesOuvre}}" aria-expanded="{{sourcesOn}}" aria-label="Sources et simplifications"><svg width="19" height="19" sc-camel-view-box="0 0 19 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="7.8"></circle><path d="M7.4 7.4a2.2 2.2 0 1 1 3.1 2c-.7.3-1 .7-1 1.4M9.5 13.4v.1"></path></svg></button>
+      <sc-if value="{{menuOn}}" hint-placeholder-val="{{ false }}"><nav class="menu verre" aria-label="Les ateliers du glossaire">
+        <a href="moteur-asynchrone.html" aria-current="page"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8.6"></circle><circle cx="11" cy="11" r="2.2" fill="currentColor"></circle><path d="M11 5.2v1.6M11 15.2v1.6M5.2 11h1.6M15.2 11h1.6" stroke-linecap="round"></path></svg></i><span><b>Moteur asynchrone</b><small>Du courant au mouvement</small></span></a>
+        <a href="correcteur-pid.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 7.5h18" stroke-width="1.6" stroke-dasharray="2.4 2.4"></path><path d="M2 19c3.6 0 3.8-14.5 7.2-14.5S12.4 9 20 7.5" stroke-width="2.2" stroke-linecap="round"></path></svg></i><span><b>Correcteur PID</b><small>Amener un axe sur sa consigne</small></span></a>
+        <a href="os-temps-reel.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="12.4" r="7.6"></circle><path d="M11 8.2v4.4l3 1.8M8.6 1.8h4.8"></path></svg></i><span><b>OS temps réel</b><small>Faire passer l’urgence en premier</small></span></a>
+        <a href="systemes-communication.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15h18M6.5 15V9M15.5 15V9"></path><circle cx="6.5" cy="6.5" r="2.3" fill="currentColor"></circle><circle cx="15.5" cy="6.5" r="2.3" fill="currentColor"></circle></svg></i><span><b>Bus CAN</b><small>Plusieurs cartes sur deux fils</small></span></a>
+        <a href="ros2.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.4 11h9.2" stroke-linecap="round"></path><circle cx="4" cy="11" r="2.6" fill="currentColor"></circle><circle cx="18" cy="11" r="2.6" fill="currentColor"></circle></svg></i><span><b>ROS 2</b><small>Des nœuds qui s’échangent des messages</small></span></a>
+      </nav></sc-if>
+    </div>
+  </header>
+  <p class="but verre"><span>{{but}}</span></p>
+  <aside class="cote g"><sc-if value="{{champ}}" hint-placeholder-val="{{ true }}"><section class="pan verre" aria-label="Alimenter les bobines">
+      <div class="tete"><div><h2>Les bobines</h2><p>flèche : sens du courant</p></div><span class="role agir">Tu règles</span></div>
+      <div class="pile" style="position:relative"><button type="button" class="inter" aria-pressed="{{on0}}" sc-camel-on-click="{{onCh0}}" style="--c:var(--b)"><i></i><span><b>Phase U</b><small>bobines U et U′</small></span><span class="ph" style="margin-left:auto" aria-hidden="true">U</span></button><button type="button" class="inter" aria-pressed="{{on1}}" sc-camel-on-click="{{onCh1}}" style="--c:var(--o)"><i></i><span><b>Phase V</b><small>tournée de 120°</small></span><span class="ph" style="margin-left:auto" aria-hidden="true">V</span></button><button type="button" class="inter" aria-pressed="{{on2}}" sc-camel-on-click="{{onCh2}}" style="--c:var(--v)"><i></i><span><b>Phase W</b><small>tournée de 240°</small></span><span class="ph" style="margin-left:auto" aria-hidden="true">W</span></button>
+      <sc-if value="{{debutA}}" hint-placeholder-val="{{ true }}"><div class="commence vg" style="top:66%"><b>Commence ici</b><span>allume V, puis W</span></div></sc-if></div>
+      <button type="button" class="plus" aria-expanded="{{plusG}}" sc-camel-on-click="{{plusGva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button><sc-if value="{{plusG}}" hint-placeholder-val="{{ false }}"><div class="pile sous"><sc-if value="{{trois}}" hint-placeholder-val="{{ false }}"><label class="rg" style="--p:{{decP}};--c:var(--n2)"><span>Décalage<small>entre deux courants</small></span><output>{{dec}}<small>°</small></output><input type="range" min="0" max="180" step="5" value="{{dec}}" sc-camel-on-change="{{decCh}}" aria-label="Décalage entre deux courants en degrés"></label><button type="button" class="inter" aria-pressed="{{inv}}" sc-camel-on-click="{{invCh}}" style="--c:var(--r)"><i></i><span><b>Échanger V et W</b><small>le champ change de sens</small></span></button></sc-if><button type="button" class="inter" aria-pressed="{{vLig}}" sc-camel-on-click="{{vLigCh}}" style="--c:var(--r)"><i></i><span><b>Lignes de champ</b><small>du pôle N vers le pôle S</small></span></button><button type="button" class="inter" aria-pressed="{{vTr}}" sc-camel-on-click="{{vTrCh}}" style="--c:var(--r)"><i></i><span><b>Chemin de la pointe</b><small>ce que trace la flèche rouge</small></span></button><sc-if value="{{plusieurs}}" hint-placeholder-val="{{ false }}"><button type="button" class="inter" aria-pressed="{{vCh}}" sc-camel-on-click="{{vChCh}}" style="--c:var(--r)"><i></i><span><b>Flèches bout à bout</b><small>comment on les additionne</small></span></button></sc-if></div></sc-if>
+    </section></sc-if><sc-if value="{{e3}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Le rotor">
+      <div class="tete"><div><h2>Le rotor</h2><p>une cage de cuivre</p></div><span class="role agir">Tu règles</span></div>
+      <div style="position:relative"><div class="seg" role="group" aria-label="Rotor"><button type="button" aria-pressed="{{bloque}}" sc-camel-on-click="{{bloquer}}">Bloqué</button><button type="button" aria-pressed="{{libre}}" sc-camel-on-click="{{lacher}}">Libre</button></div>
+      <sc-if value="{{debutB}}" hint-placeholder-val="{{ true }}"><div class="commence vg"><b>Commence ici</b><span>lâche le rotor</span></div></sc-if></div>
+      <label class="rg" style="--p:{{chP}};--c:var(--j);margin-top:.35rem"><span>Charge<small>couple demandé</small></span><output>{{chT}}<small>%</small></output><input type="range" min="0" max="180" step="5" value="{{ch}}" sc-camel-on-change="{{chCh}}" aria-label="Charge en pourcentage du couple nominal"></label>
+      <p class="dit" style="margin-top:.35rem">Le rotor n’est branché à rien. Son courant vient du champ qui défile.</p>
+      <button type="button" class="plus" aria-expanded="{{plusG}}" sc-camel-on-click="{{plusGva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button><sc-if value="{{plusG}}" hint-placeholder-val="{{ false }}"><div class="pile sous"><button type="button" class="inter" aria-pressed="{{vI}}" sc-camel-on-click="{{vICh}}" style="--c:#E0922E"><i></i><span><b>Courant des barres</b><small><svg class="sens" sc-camel-view-box="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="un point"><circle cx="8" cy="8" r="6.6"></circle><circle cx="8" cy="8" r="2.3" fill="currentColor" stroke="none"></circle></svg> vers toi, <svg class="sens" sc-camel-view-box="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="une croix"><circle cx="8" cy="8" r="6.6"></circle><path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8"></path></svg> vers le fond</small></span></button><button type="button" class="inter" aria-pressed="{{vF}}" sc-camel-on-click="{{vFCh}}" style="--c:var(--n2)"><i></i><span><b>Force sur chaque barre</b><small>la flèche à côté de la barre</small></span></button><button type="button" class="inter" aria-pressed="{{vLig}}" sc-camel-on-click="{{vLigCh}}" style="--c:var(--r)"><i></i><span><b>Lignes de champ</b><small>du pôle N vers le pôle S</small></span></button></div></sc-if>
+    </section></sc-if><sc-if value="{{e4}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Réglages">
+      <div class="tete"><h2>Règle le moteur</h2><span class="role agir">Tu règles</span></div>
+      <div class="pile"><div style="position:relative"><label class="rg" style="--p:{{chP}};--c:var(--j)"><span>Charge<small>couple demandé</small></span><output>{{chT}}<small>%</small></output><input type="range" min="0" max="200" step="5" value="{{ch}}" sc-camel-on-change="{{chCh}}" aria-label="Charge en pourcentage du couple nominal"></label>
+      <sc-if value="{{debutC}}" hint-placeholder-val="{{ true }}"><div class="commence vg"><b>Commence ici</b><span>monte la charge</span></div></sc-if></div>
+</div>
+    </section></sc-if><sc-if value="{{e4}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Essais">
+      <div class="tete"><h2>Essais</h2></div>
+      <div class="pile"><button type="button" class="essai" aria-pressed="{{es0}}" sc-camel-on-click="{{esCh0}}"><span><b>À vide</b><small>presque pas d’écart</small></span></button><button type="button" class="essai" aria-pressed="{{es1}}" sc-camel-on-click="{{esCh1}}"><span><b>Démarrer de l’arrêt</b><small>le rotor rattrape le champ</small></span></button><button type="button" class="essai" aria-pressed="{{es3}}" sc-camel-on-click="{{esCh3}}"><span><b>Inverser deux phases</b><small>il freine puis repart à l’envers</small></span></button></div>
+      <button type="button" class="plus" aria-expanded="{{plusG}}" sc-camel-on-click="{{plusGva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button><sc-if value="{{plusG}}" hint-placeholder-val="{{ false }}"><div class="pile sous"><label class="rg" style="--p:{{fP}};--c:var(--r)"><span>Fréquence <span class="m">f</span><small>réglée par le variateur</small></span><output>{{fT}}<small>Hz</small></output><input type="range" min="10" max="60" step="1" value="{{f}}" sc-camel-on-change="{{fCh}}" aria-label="Fréquence d’alimentation en hertz"></label>
+      <div style="display:flex;align-items:center;gap:.6rem;padding:.1rem 0 0 .85rem"><span style="flex:1;font-size:.96rem;font-weight:600;line-height:1.2">Paires de pôles <span class="m">p</span></span><div class="seg" role="group" aria-label="Paires de pôles"><sc-for list="{{pp}}" as="q" hint-placeholder-count="4"><button type="button" aria-pressed="{{q.on}}" sc-camel-on-click="{{q.va}}" style="padding:0 .72rem">{{q.t}}</button></sc-for></div></div><button type="button" class="essai" aria-pressed="{{es2}}" sc-camel-on-click="{{esCh2}}"><span><b>Forcer <span class="m">n</span> = <span class="m">n<sub>s</sub></span></b><small>écart nul, couple nul</small></span></button><button type="button" class="essai" aria-pressed="{{es4}}" sc-camel-on-click="{{esCh4}}"><span><b>Tourner avec le champ</b><small>on voit le rotor reculer</small></span></button></div></sc-if>
+    </section></sc-if><sc-if value="{{e5}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Voir le moteur">
+      <div class="tete"><div><h2>Ouvre-le</h2><p>moteur de 3&nbsp;kW, 1450&nbsp;tr/min</p></div></div>
+      <div class="pile"><sc-for list="{{vues}}" as="q" hint-placeholder-count="4"><button type="button" class="essai" aria-pressed="{{q.on}}" sc-camel-on-click="{{q.va}}"><span><b>{{q.t}}</b><small>{{q.s}}</small></span></button></sc-for></div>
+    </section>
+    <section class="pan verre"><p class="dit" style="background:none;padding:.1rem .25rem">Les étapes 1 à 4 montrent une bobine par phase et par pôle. Ici chaque phase est répartie dans 8 encoches sur 24. Le champ tourne de la même façon.</p></section></sc-if></aside>
+  <div class="centre"></div>
+  <aside class="cote d"><sc-if value="{{champ}}" hint-placeholder-val="{{ true }}"><section class="pan verre" aria-label="Le champ">
+      <div class="tete"><div><h2>Le champ</h2></div><span class="role">Calculé</span></div>
+      <div class="etat"><canvas ref="{{refForme}}" role="img" aria-label="{{etatT}}"></canvas><div><b class="{{etatC}}">{{etatT}}</b><small>{{etatS}}</small></div></div>
+      <p class="dit" style="margin-top:.35rem;min-height:5.1rem">{{ditA}}</p>
+      <button type="button" class="plus" aria-expanded="{{plusD}}" sc-camel-on-click="{{plusDva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button><sc-if value="{{plusD}}" hint-placeholder-val="{{ false }}"><div class="pile sous"><p class="surj" style="margin:.35rem 0 0"><b>Courant par phase</b><span>1 = maximum</span></p><div class="jauge {{jc0}}" style="--c:var(--b);--g:{{jg0}};--w:{{jw0}}"><span class="ph">U</span><span class="rail"><i></i></span><b>{{ji0}}</b></div><div class="jauge {{jc1}}" style="--c:var(--o);--g:{{jg1}};--w:{{jw1}}"><span class="ph">V</span><span class="rail"><i></i></span><b>{{ji1}}</b></div><div class="jauge {{jc2}}" style="--c:var(--v);--g:{{jg2}};--w:{{jw2}}"><span class="ph">W</span><span class="rail"><i></i></span><b>{{ji2}}</b></div><dl class="pile"><div class="lig"><dt>Longueur de la flèche rouge<small>1 = une phase au maximum</small></dt><dd>{{lon}}</dd></div></dl></div></sc-if>
+    </section></sc-if><sc-if value="{{e3}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Pourquoi il tourne">
+      <div class="tete"><div><h2>Pourquoi il tourne</h2></div><span class="role">Calculé</span></div>
+      <ol class="chaine" style="margin:0;padding:0"><li class="maillon" style="--c:var(--r);--w:{{mw0}};list-style:none"><em>1</em><b>Le champ balaie les barres</b><div class="bas"><span class="rail" style="min-width:0"><i></i></span><span>{{mv0}} <small>{{mu0}}</small></span></div></li><li class="maillon" style="--c:var(--amb);--w:{{mw1}};list-style:none"><em>2</em><b>Un courant apparaît</b><div class="bas"><span class="rail" style="min-width:0"><i></i></span><span>{{mv1}} <small>{{mu1}}</small></span></div></li><li class="maillon" style="--c:var(--n);--w:{{mw2}};list-style:none"><em>3</em><b>Une force pousse les barres</b><div class="bas"><span class="rail" style="min-width:0"><i></i></span><span>{{mv2}} <small>{{mu2}}</small></span></div></li><li class="maillon" style="--c:var(--j);--w:{{mw3}};list-style:none"><em>4</em><b>Le rotor part avec lui</b><div class="bas"><span class="rail" style="min-width:0"><i></i></span><span>{{mv3}} <small>{{mu3}}</small></span></div></li></ol>
+      <p class="dit" style="margin-top:.35rem;min-height:5.1rem">{{ditB}}</p>
+    </section></sc-if><sc-if value="{{e4}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Vitesses et glissement">
+      <div class="tete"><h2>L’écart de vitesse</h2><span class="role">Calculé</span></div>
+      <dl class="pile">
+        <div class="formule"><dt><b class="cr">Champ</b></dt><dd class="cr">{{nsT}} <small>tr/min</small></dd></div>
+        <div class="formule"><dt><b class="cj">Rotor</b></dt><dd class="cj">{{nT}} <small>tr/min</small></dd></div>
+        <div class="formule"><dt><b>Glissement</b></dt><dd>{{gT}} <small>%</small></dd></div>
+      </dl>
+      <p class="dit" style="margin-top:.35rem;min-height:5.1rem">{{ditC}}</p>
+      <button type="button" class="plus" aria-expanded="{{plusD}}" sc-camel-on-click="{{plusDva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button><sc-if value="{{plusD}}" hint-placeholder-val="{{ false }}"><div class="pile sous"><dl class="pile"><div class="formule"><dt><b>Vitesse du champ</b></dt><dd></dd><div class="eq"><span class="m">n<sub>s</sub></span> = <span class="frac"><span>60 × <span class="m">f</span></span><span><span class="m">p</span></span></span> = <span class="frac"><span>60 × {{f}}</span><span>{{p}}</span></span></div></div><div class="formule"><dt><b>Glissement</b></dt><dd></dd><div class="eq"><span class="m">g</span> = <span class="frac"><span><span class="m">n<sub>s</sub></span> − <span class="m">n</span></span><span><span class="m">n<sub>s</sub></span></span></span> = <span class="frac"><span>{{nsT}} {{sg}} {{nA}}</span><span>{{nsT}}</span></span></div></div></dl></div></sc-if>
+    </section></sc-if><sc-if value="{{e5}}" hint-placeholder-val="{{ false }}"><section class="pan verre" aria-label="Les pièces">
+      <div class="tete"><div><h2>Les pièces</h2><p>clique sur une pièce pour la trouver</p></div></div>
+      <div class="pile"><sc-for list="{{pieces}}" as="q" hint-placeholder-count="6"><button type="button" class="piece" aria-pressed="{{q.on}}" sc-camel-on-click="{{q.va}}" style="--c:{{q.c}}"><i></i><span><b>{{q.t}}</b><small>{{q.s}}</small></span></button></sc-for></div>
+    </section></sc-if></aside>
+  <sc-if value="{{labo}}" hint-placeholder-val="{{ true }}"><section class="dock verre" aria-label="{{dockA}}"><div class="titres"><b>{{dockT}}</b><span>{{dockS}}</span></div><canvas ref="{{refDock}}" class="{{dockC}}" style="height:7.6rem" sc-camel-on-pointer-down="{{dBas}}" sc-camel-on-pointer-move="{{dSuit}}" sc-camel-on-pointer-up="{{dLache}}" sc-camel-on-pointer-cancel="{{dLache}}" role="img" aria-label="{{dockA}}"></canvas></section></sc-if>
+  <div class="barre verre" role="toolbar" aria-label="Temps et vue">
+    <sc-if value="{{labo}}" hint-placeholder-val="{{ true }}"><button type="button" class="outil fort" sc-camel-on-click="{{lecture}}" style="min-width:7rem"><sc-if value="{{marche}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" sc-camel-view-box="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2.5" y="1.5" width="4" height="13" rx="1.2"></rect><rect x="9.5" y="1.5" width="4" height="13" rx="1.2"></rect></svg></sc-if><sc-if value="{{arret}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" sc-camel-view-box="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 1.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L4.7 1.1a.8.8 0 0 0-1.2.7z"></path></svg></sc-if>{{lectureT}}</button></sc-if>
+    <sc-if value="{{champ}}" hint-placeholder-val="{{ true }}"><button type="button" class="outil" sc-camel-on-click="{{avantB}}" aria-label="Un sixième de tour en arrière"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"></path></svg></button><span class="info" style="padding:0 .1rem">un sixième de tour</span><button type="button" class="outil" sc-camel-on-click="{{apresB}}" aria-label="Un sixième de tour en avant"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"></path></svg></button></sc-if>
+    <sc-if value="{{labo}}" hint-placeholder-val="{{ true }}"><button type="button" class="outil" sc-camel-on-click="{{vitCh}}" aria-label="Changer la vitesse de l’animation"><span style="font-weight:500">{{ralenti}}</span></button><i class="sep"></i></sc-if><sc-if value="{{labo}}" hint-placeholder-val="{{ true }}"><button type="button" class="outil" aria-pressed="{{face}}" sc-camel-on-click="{{vFace}}">De face</button><button type="button" class="outil" aria-pressed="{{biais}}" sc-camel-on-click="{{vBiais}}">De biais</button><i class="sep"></i></sc-if>
+    <sc-if value="{{e5}}" hint-placeholder-val="{{ false }}"><span class="info">{{tourneT}}</span><i class="sep"></i></sc-if>
+    <button type="button" class="outil" sc-camel-on-click="{{themeCh}}" aria-label="{{themeNom}}"><svg width="19" height="19" sc-camel-view-box="0 0 19 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 11.3A6.8 6.8 0 0 1 7.7 3.2a6.8 6.8 0 1 0 8.1 8.1z"></path></svg></button>
+  </div>
+  <sc-if value="{{sourcesOn}}" hint-placeholder-val="{{ false }}"><aside class="tiroir verre" aria-label="Sources"><div class="tete" style="padding:0"><h2>D’où viennent ces valeurs</h2><button type="button" class="outil" sc-camel-on-click="{{sourcesOuvre}}" aria-label="Fermer"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"></path></svg></button></div><ul>
+<li>Moteur pris comme modèle : Leroy-Somer FLSES 100 LK, 3&nbsp;kW, 4 pôles, 1450&nbsp;tr/min. Couple de démarrage : 2 fois le nominal. Couple maximal : 2,8 fois (catalogue 4608).</li>
+<li>Somme des trois champs : trois courants égaux et décalés de 120° donnent un champ de longueur fixe, égal à 1,5 fois le maximum d’une seule phase.</li>
+<li>Couple : <span class="m">C</span> = <span class="frac"><span>2 · <span class="m">C<sub>m</sub></span></span><span><span class="frac"><span class="m">g</span><span class="m">g<sub>m</sub></span></span> + <span class="frac"><span class="m">g<sub>m</sub></span><span class="m">g</span></span></span></span>, en deux termes pour retrouver les deux couples du catalogue.</li>
+<li>Les courants des barres et leurs forces sont calculés : ensemble, les forces donnent le couple affiché.</li>
+<li>La fréquence change par un variateur à <span class="frac"><span class="m">U</span><span class="m">f</span></span> constant. Au-dessus de 50 Hz, la tension ne monte plus : le couple maximal baisse.</li>
+</ul>
+<h3>Ce qui est simplifié</h3>
+<ul>
+<li>Le moteur d’étude des étapes 1 à 4 a une bobine par phase et par pôle. Un vrai stator répartit chaque phase dans plusieurs encoches.</li>
+<li>Même glissement nominal pour toutes les valeurs de <span class="m">p</span>, à-coups électriques ignorés, résistance du stator négligée.</li>
+<li>Frottements : 2 % du couple nominal, une valeur choisie. Ils ne comptent qu’à vide.</li>
+<li>Seule la rotation est ralentie. Un démarrage dure quelques secondes, une durée choisie.</li>
+<li>Les courants des bobines gardent la même hauteur. En vrai, ils montent avec la charge.</li>
+<li>Les petites forces sont dessinées un peu plus grandes pour rester visibles.</li>
+<li>À l’étape 5, le stator a 24 encoches et le rotor 28 barres : des nombres choisis pour le modèle, le catalogue ne les donne pas.</li>
+<li>L’entrefer est agrandi. Sur un vrai moteur, on le voit à peine.</li>
+<li>16 barres dessinées, droites et en cuivre. Ce moteur a une cage en aluminium coulé, à encoches inclinées.</li>
+</ul>
+<h3>Modèles 3D du vrai moteur</h3>
+<ul><li>Carcasse : <a href="https://sketchfab.com/3d-models/048b9dc3095e44c0883b6b7944ad4916">« Electric Motor (high poly) »</a> de Scarecrow_original.</li>
+<li>Rotor : <a href="https://sketchfab.com/3d-models/2a46881bb0384c6397b307b4158b7a37">« AC Induction Motor - Rotor »</a> de ciobanumihaiioan.</li>
+<li>Licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>. Les deux sont modifiés pour cette page. Le stator bobiné et les roulements sont construits pour elle.</li>
+<li>Affichage 3D : <a href="https://threejs.org">three.js</a> r128, licence MIT.</li></ul>
+<h3>Documents</h3>
+<ul><li>Leroy-Somer, <a href="https://www.motralec.com/public/fichiers/docs/Leroy_Somer_LSES.pdf">catalogue 4608</a>, p. 97.</li>
+<li>E. Laroche, <a href="https://www.electronique-mixte.fr/wp-content/uploads/2018/07/Formation-capteurs-et-actionneurs-cours-8.pdf">Modélisation et commande des machines électriques</a>, éq. 2.42.</li>
+<li>P. Brunet, <a href="https://sti.eduscol.education.fr/sites/eduscol.education.fr.sti/files/ressources/pedagogiques/691/691-intro-cde-vectorielle-mas.pdf">Introduction à la commande vectorielle</a> : glissement, fréquence du rotor, variateur.</li>
+<li>S. D. Sudhoff, université Purdue, <a href="https://engineering.purdue.edu/~sudhoff/ECE32100ECE51012Spring2021/Lecture%20Set%205.pdf">Distributed Windings and Rotating MMF</a>, p. 77 à 79 : le champ de trois courants décalés de 120°.</li>
+<li>TU Darmstadt, <a href="https://www.ew.tu-darmstadt.de/media/ew/rd/ew_alte_lv/lv_emd/EMD_6.pdf">Electrical Machines and Drives</a>, p. 6/1 : cage en cuivre ou en aluminium, entrefer.</li></ul>
+</aside></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;nuit&quot;,&quot;jour&quot;],&quot;default&quot;:&quot;nuit&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+const { TAU, borne, fr } = Coque;
+// ---------- Le moteur : calcul repris tel quel de la page du glossaire ----------
+// Catalogue (FLSES 100 LK) : deux cages en parallèle, ajustées pour C(1/30) = 1, C(1) = 2,0 et un maximum de 2,8
+const CAGES = [{ c: 2.2254, g: .16 }, { c: 1.3383, g: .8 }], F0 = 50, NB = 28;
+const vitesseChamp = (f, p) => 60 * f / p, flux = f => Math.min(1, F0 / f), ecartG = (dn, p) => dn / vitesseChamp(F0, p);
 const couple = (dn, p, f) => flux(f) ** 2 * CAGES.reduce((s, k) => { const a = ecartG(dn, p) / k.g; return s + 2 * k.c * a / (1 + a * a); }, 0);
-// Courant d'une barre placée à l'angle électrique psi du champ (0 : champ sortant du rotor) ; positif : vers nous. L'inductance de la cage retarde le courant.
 const barre = (psi, dn, p, f) => -flux(f) * CAGES.reduce((s, k) => { const a = ecartG(dn, p) / k.g; return s + 4 * k.c * a / Math.sqrt(1 + a * a) * Math.cos(psi + Math.atan(a)); }, 0);
-const champ = (psi, f) => flux(f) * Math.cos(psi);
-const force = (psi, dn, p, f) => -barre(psi, dn, p, f) * champ(psi, f);      // le long du sens de rotation positif ; moyenne sur les barres = couple
-// Échelle des flèches de force : la même jusqu'à deux fois la charge nominale ; au-delà (démarrage), la plus grande force garde la longueur maximale
+const force = (psi, dn, p, f) => -barre(psi, dn, p, f) * flux(f) * Math.cos(psi);
 const echelle = (dn, p, f) => { let m = 4.4; for (let k = 0; k < 24; k++) m = Math.max(m, Math.abs(force(k * TAU / 24, dn, p, f))); return m; };
-// Vitesse d'équilibre pour une charge : là où le couple du moteur vaut celui de la charge, côté stable de la courbe
-const G_MAX = (() => { let m = 0, g = 0; for (let k = 1; k < 5000; k++) { const c = couple(k / 5000 * vitesseChamp(F0, 2), 2, F0); if (c > m) { m = c; g = k / 5000; } } return g; })();      // glissement du couple maximal : au-delà, le moteur décroche
+const courantEff = (dn, p, f) => { let s = 0; for (let k = 0; k < 24; k++) s += barre(k * TAU / 24, dn, p, f) ** 2; return Math.sqrt(s / 24); };
+const G_MAX = (() => { let m = 0, g = 0; for (let k = 1; k < 5000; k++) { const c = couple(k / 5000 * 1500, 2, F0); if (c > m) { m = c; g = k / 5000; } } return g; })();
+const resiste = ch => Math.max(ch, .02);      // à vide, il reste les frottements : 2 % du couple nominal
 function equilibre(f, p, ch) { let a = 0, b = G_MAX * vitesseChamp(F0, p); if (couple(b, p, f) < ch) return null; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (couple(m, p, f) < ch) a = m; else b = m; } return vitesseChamp(f, p) - (a + b) / 2; }
-
-function pas(dt) {
-  const ns = M.sens * vitesseChamp(M.f, M.p), K = 0.42 * vitesseChamp(F0, M.p);      // K : accélération (tr/min par seconde) sous un couple nominal, soit un démarrage en 2 s environ
-  if (M.force) M.n += (ns - M.n) * Math.min(1, dt * 6);
-  else for (let i = 0; i < 20; i++) {
-    const h = dt / 20, v = M.n + K * couple(ns - M.n, M.p, M.f) * h, frein = K * M.charge * h;      // la charge s'oppose au mouvement ; à l'arrêt, elle retient le rotor (frottement sec)
-    M.n = Math.abs(v) <= frein ? 0 : v - Math.sign(v) * frein;
-  }
-  if (Math.abs(ns - M.n) < 0.005) M.n = ns;
-  M.phi += TAU * M.sens * M.f / RALENTI * dt; M.ar += TAU * M.n / 60 / RALENTI * dt;
-  M.tc += ns / 60 / RALENTI * dt; M.tr += M.n / 60 / RALENTI * dt;
+const I_NOM = courantEff(3000 - equilibre(50, 1, 1), 1, 50), I_DEM = courantEff(3000, 1, 50), A0 = -Math.PI / 2;
+const LET = ['U', 'V', 'W'], RAL = [0, 250, 250, 150, 150, 150];
+const BUTS = [null, '', '', 'Le champ défile devant les barres du rotor et y fait naître un courant. Lâche le rotor : il part avec le champ.', 'Le rotor (jaune) prend du retard sur le champ (rouge). Plus la charge est forte, plus l’écart est grand.', 'Les mêmes pièces, à leur place dans un vrai moteur.'];
+// Étapes 1 et 2 : la phrase du haut suit les bobines allumées et le décalage
+const butChamp = (nb, dec) => nb === 0 ? 'Allume une bobine pour créer un champ.' : nb === 1 ? 'Une phase seule : la flèche rouge s’allonge, raccourcit et se retourne. Elle ne tourne pas.' : nb === 2 ? 'Deux phases : la flèche rouge tourne, mais sa longueur change. Il manque la troisième.' : dec === 120 ? 'Trois courants décalés : la somme des trois flèches garde sa longueur et tourne.' : dec === 0 ? 'Trois courants sans décalage : les trois flèches s’annulent. Il n’y a plus de champ.' : dec === 180 ? 'Trois courants décalés de 180° : la flèche rouge bat sur place. Elle ne tourne plus.' : `Trois courants décalés de ${dec}° : la flèche rouge tourne, mais sa longueur change.`;
+const PIECES = [['Bobines U, V, W', 'créent le champ qui tourne (étapes 1 et 2)', 'linear-gradient(90deg,#5B9BFF 0 33%,#FF8748 33% 66%,#34C796 66%)', 'bobine'], ['Tôles du stator', 'portent les bobines et guident le champ', '#8D98A5', 'stator'], ['Entrefer', 'le vide entre stator et rotor', '#F2665F', 'entrefer'], ['Cage du rotor', 'ses barres portent le courant induit (étape 3)', '#C98246', 'cage'], ['Arbre', 'entraîne la charge (étape 4)', '#D5DBE1', 'arbre'], ['Ventilateur', 'refroidit la carcasse', '#5A636E', 'ventilo']];
+const VRAI = { u: {"eclate":"@image(moteur-asynchrone/eclate)","face":"@image(moteur-asynchrone/face)","ferme":"@image(moteur-asynchrone/ferme)","m_eclate_arbre":"@image(moteur-asynchrone/masque_eclate_arbre)","m_eclate_bobine":"@image(moteur-asynchrone/masque_eclate_bobine)","m_eclate_cage":"@image(moteur-asynchrone/masque_eclate_cage)","m_eclate_entrefer":"@image(moteur-asynchrone/masque_eclate_entrefer)","m_eclate_stator":"@image(moteur-asynchrone/masque_eclate_stator)","m_eclate_ventilo":"@image(moteur-asynchrone/masque_eclate_ventilo)","m_face_arbre":"@image(moteur-asynchrone/masque_face_arbre)","m_face_bobine":"@image(moteur-asynchrone/masque_face_bobine)","m_face_cage":"@image(moteur-asynchrone/masque_face_cage)","m_face_entrefer":"@image(moteur-asynchrone/masque_face_entrefer)","m_face_stator":"@image(moteur-asynchrone/masque_face_stator)","m_ouvert_arbre":"@image(moteur-asynchrone/masque_ouvert_arbre)","m_ouvert_bobine":"@image(moteur-asynchrone/masque_ouvert_bobine)","m_ouvert_cage":"@image(moteur-asynchrone/masque_ouvert_cage)","m_ouvert_entrefer":"@image(moteur-asynchrone/masque_ouvert_entrefer)","m_ouvert_stator":"@image(moteur-asynchrone/masque_ouvert_stator)","m_ouvert_ventilo":"@image(moteur-asynchrone/masque_ouvert_ventilo)","ouvert":"@image(moteur-asynchrone/ouvert)","t01":"@image(moteur-asynchrone/tour_01)","t02":"@image(moteur-asynchrone/tour_02)","t03":"@image(moteur-asynchrone/tour_03)","t04":"@image(moteur-asynchrone/tour_04)","t05":"@image(moteur-asynchrone/tour_05)","t06":"@image(moteur-asynchrone/tour_06)","t07":"@image(moteur-asynchrone/tour_07)","t08":"@image(moteur-asynchrone/tour_08)","t09":"@image(moteur-asynchrone/tour_09)","t10":"@image(moteur-asynchrone/tour_10)","t11":"@image(moteur-asynchrone/tour_11)","t12":"@image(moteur-asynchrone/tour_12)","t13":"@image(moteur-asynchrone/tour_13)","t14":"@image(moteur-asynchrone/tour_14)","t15":"@image(moteur-asynchrone/tour_15)","t16":"@image(moteur-asynchrone/tour_16)","t17":"@image(moteur-asynchrone/tour_17)","t18":"@image(moteur-asynchrone/tour_18)","t19":"@image(moteur-asynchrone/tour_19)","t20":"@image(moteur-asynchrone/tour_20)","t21":"@image(moteur-asynchrone/tour_21)","t22":"@image(moteur-asynchrone/tour_22)","t23":"@image(moteur-asynchrone/tour_23)"},
+  pt: {"ouvert_bobine":[555,648],"ouvert_stator":[419,594],"ouvert_entrefer":[454,550],"ouvert_cage":[473,502],"ouvert_arbre":[793,546],"ouvert_ventilo":[292,286],"face_bobine":[706,459],"face_stator":[337,324],"face_entrefer":[341,413],"face_cage":[357,545],"face_arbre":[500,487],"eclate_bobine":[585,332],"eclate_stator":[479,336],"eclate_entrefer":[503,324],"eclate_cage":[604,566],"eclate_arbre":[671,518],"eclate_ventilo":[211,181]} };
+const NOMS_V = { bobine: 'Bobines', stator: 'Tôles du stator', entrefer: 'Entrefer', cage: 'Cage du rotor', arbre: 'Arbre', ventilo: 'Ventilateur' };
+// Le vrai moteur : images rendues avec les modèles 3D de la page. Glisser le fait tourner, choisir une pièce éclaire celle-ci et assombrit le reste.
+function imageVraie(o, n) { o.iv = o.iv || {}; return o.iv[n] || (VRAI.u[n] ? o.iv[n] = Coque.image(VRAI.u[n], () => o.encore()) : null); }
+function dessineVrai(o, x, z) {
+  const G = o.toiles.vrai; if (!G) return; const S = o.state, C = o.C, g = G.vide(), W = 1000, H = 860, etroit = G.w < 800, s = Math.min((z.w - (etroit ? 0 : 60)) / W, z.h / H), X = z.x + (z.w - W * s) / 2, Y = z.y + (z.h - H * s) / 2, q = S.piece;
+  if (q) o.tour = 0; const k = S.vue === 'ouvert' ? ((Math.round((o.tour || 0) * .4 / 15) % 24) + 24) % 24 : 0, n = k ? 't' + String(k).padStart(2, '0') : S.vue, im = imageVraie(o, n), mq = q && VRAI.pt[S.vue + '_' + q] ? imageVraie(o, 'm_' + S.vue + '_' + q) : null;
+  if (S.vue === 'ouvert' && im && im.ok && !o.tout) { o.tout = 1; for (let i = 1; i < 24; i++) imageVraie(o, 't' + String(i).padStart(2, '0')); }
+  const pret = im && im.ok ? im : o.derV; if (!pret) return; o.derV = pret; g.imageSmoothingQuality = 'high'; g.globalAlpha = mq && mq.ok ? (C.jour ? .3 : .24) : 1; g.drawImage(pret, X, Y, W * s, H * s); g.globalAlpha = 1;
+  if (mq && mq.ok) { const c = o.cv || (o.cv = document.createElement('canvas')); c.width = W; c.height = H; const y = c.getContext('2d'); y.drawImage(mq, 0, 0); y.globalCompositeOperation = 'source-in'; if (q === 'entrefer') { y.fillStyle = C.r; y.fillRect(0, 0, W, H); } else y.drawImage(pret, 0, 0, W, H); g.drawImage(c, X, Y, W * s, H * s); }
+  if (k || S.vue === 'ferme') return;
+  // noms reliés à leur pièce, rangés de chaque côté
+  const L = Object.keys(NOMS_V).filter(p => VRAI.pt[S.vue + '_' + p] && (!q || p === q)).map(p => { const [a, b] = VRAI.pt[S.vue + '_' + p]; return { p, a: X + a * s, b: Y + b * s }; }), t = Math.max(14, Math.min(20, Coque.rem() * .92)), m = z.x + z.w / 2;
+  for (const d of [0, 1]) { const M = L.filter(l => (l.p === 'cage' || l.p === 'ventilo' || l.p === 'stator' || l.p === 'entrefer' ? 0 : 1) === d).sort((a, b) => a.b - b.b); let bas = z.y + 14; M.forEach(l => { l.y = Math.max(bas, l.b - 6); bas = l.y + t * 2.3; }); let h = z.y + z.h - 14; for (let i = M.length - 1; i >= 0; i--) { M[i].y = Math.min(M[i].y, h); h = M[i].y - t * 2.3; }
+    M.forEach(l => { const px = d ? z.x + z.w - 6 : z.x + 6, r = Coque.etiquette(x, NOMS_V[l.p], px, l.y, { t, al: d ? 'right' : 'left', jour: C.jour }), ex = d ? r.x : r.x + r.w; Coque.trait(x, [[ex, l.y], [l.a, l.b]], C.jour ? 'rgba(255,255,255,.9)' : 'rgba(10,12,15,.8)', 3.4); Coque.trait(x, [[ex, l.y], [l.a, l.b]], C.n, 1.5); Coque.rond(x, l.a, l.b, 4.5, C.j, '#12161C', 1.6); }); }
 }
 
-// Avance le calcul de s secondes sans rien dessiner. À l'ouverture, le champ a déjà fait presque deux tours : l'écart se voit tout de suite, loin de l'arbre qui le cacherait, et continue de se creuser
-const ELAN = 7.5;
-function avant(s) { for (let i = 0; i < Math.round(s / .02); i++) pas(.02); }
 
-// ---------- Dessin de la coupe ----------
-const kCoupe = toile('coupe'), kCourbe = toile('courbe'), kI = toile('courants');
-// Le repère du champ (flèche rouge) et celui du rotor (barre noire) partent ensemble : l'écart qui se creuse est le retard
-const depart = p => Math.PI + Math.PI / 2 / p;
-// Écart entre les deux repères, en radians : positif si le rotor est derrière le champ, ramené à moins d'un tour
-const retard = () => ((depart(M.p) + M.phi / M.p - M.ar) * M.sens) % TAU;
-function aligne() { M.phi = 0; M.ar = depart(M.p); M.tc = M.tr = 0; }
-const encoches = p => p === 1 ? 24 : 12 * p, ORDRE = [[0, 1], [2, -1], [1, 1], [0, -1], [2, 1], [1, -1]];      // U, W', V, U', W, V'
-function coupe() {
-  if (kCoupe.w < 60) return; const x = kCoupe.vide(), { w, h } = kCoupe, R = Math.min(w, h) / 2 - 4, p = M.p, ns = M.sens * vitesseChamp(M.f, p), dn = ns - M.n;
-  const petit = R < 160, a0 = depart(p), vue = M.cam === 'champ' ? -M.phi / p : 0;
-  const rc = .905 * R, ra = .64 * R, ro = .615 * R, rb = .545 * R, psi = a => p * (a - a0) - M.phi;
-  x.save(); x.translate(w / 2, h / 2); x.rotate(vue);
-  // Carcasse à ailettes, puis tôles du stator
-  x.fillStyle = C.acier2; const N = 40; x.beginPath();
-  for (let i = 0; i < N; i++) { const a = i * TAU / N, d = TAU / N * .24; x.moveTo(.92 * R * Math.cos(a - d), .92 * R * Math.sin(a - d)); x.lineTo(R * Math.cos(a - d * .7), R * Math.sin(a - d * .7)); x.lineTo(R * Math.cos(a + d * .7), R * Math.sin(a + d * .7)); x.lineTo(.92 * R * Math.cos(a + d), .92 * R * Math.sin(a + d)); x.closePath(); }
-  x.fill(); rond(x, 0, 0, .945 * R, C.acier2, C.acier3, 1); rond(x, 0, 0, rc, C.acier, C.acier3, 1);
-  // Encoches : une phase par groupe, dans l'ordre U, W', V, U', W, V'
-  const Z = encoches(p), q = Z / (6 * p), cote = Math.min(.115 * R, TAU * .72 * R / Z * .66), i3 = [0, 1, 2].map(k => Math.cos(M.phi - k * TAU / 3)), coul = [C.b, C.o, C.v];
-  for (let e = 0; e < Z; e++) {
-    const g = Math.floor(e / q), a = Math.PI + (e + .5 - q / 2) * TAU / Z, [ph, s] = ORDRE[g % 6], i = s * i3[ph];
-    x.save(); x.rotate(a);
-    boite(x, .645 * R, -cote / 2, .165 * R, cote, cote * .28, C.isolant, C.acier3, .8);
-    x.globalAlpha = .28 + .72 * Math.abs(i); boite(x, .668 * R, -cote / 2 + 1.5, .125 * R, cote - 3, cote * .22, coul[ph]); x.globalAlpha = 1;
-    x.translate(.73 * R, 0); x.rotate(-a - vue); sens(x, i, Math.min(cote * .4, .05 * R), '#fff', '#fff'); x.restore();
+class Component extends DCLogic {
+  constructor(p) {
+    super(p); const e = 1;
+    this.state = { theme: null, menu: false, sources: false, plusG: false, plusD: false, step: e, on: e === 1 ? [1, 0, 0] : [1, 1, 1], inv: false, vLig: true, vTr: true, vCh: false, vI: true, vF: true, bloque: true, ch: 100, f: 50, p: 1, cam: false, force: false, es: -1, face: false, dec: 120, vit: 1, dA: true, dB: true, dC: true, marche: true, v: {}, vue: 'ouvert', piece: null, sans3d: false };
+    this.M = { f: 50, p: 1, charge: 1, sens: 1, n: 0, force: false, phi: .55, ar: A0, dem: false }; this.phiVu = this.M.phi; this.h = []; this.th = 0; this.fr = 0;
+    this.refApp = { current: null }; this.toiles = {};
+    const T = nom => el => { if (this.toiles[nom]) { this.toiles[nom].fin(); this.toiles[nom] = null; } if (el) this.toiles[nom] = Coque.toile(el, () => this.encore()); };
+    this.refSur = T('sur'); this.refDock = T('dock'); this.refForme = T('forme'); this.refVrai = T('vrai');
+    this.refGL = el => { this.gl = el; };
   }
-  // Rotor : tôles, puis lignes de champ (solution exacte dans le fer : r^p·sin(pθ) dans le rotor, r^p et r^-p dans la culasse)
-  rond(x, 0, 0, ra, C.carte); rond(x, 0, 0, ro, C.tole, C.acier3, 1);
-  const lignes = p === 1 ? [.12, .36, .6, .84] : [.2, .5, .8];
-  x.lineWidth = petit ? 1 : 1.3; x.strokeStyle = C.r;
-  for (let k = 0; k < 2 * p; k++) {
-    const base = a0 + M.phi / p + k * Math.PI / p, signe = k % 2 ? -1 : 1;
-    for (const c of lignes) {
-      const d = Math.asin(c), P = [], Q = [], n = 26, ku = (Math.pow(rc / ra, p) - Math.pow(ra / rc, p)) * c;
-      for (let i = 0; i <= n; i++) {
-        const t = d + (Math.PI - 2 * d) * i / n, a = base + t / p, r = ra * Math.pow(c / Math.sin(t), 1 / p), u = ku / Math.sin(t), s = rc * .985 / Math.pow((u + Math.sqrt(u * u + 4)) / 2, 1 / p);
-        P.push([r * Math.cos(a), r * Math.sin(a)]); Q.push([Math.max(s, ra) * Math.cos(a), Math.max(s, ra) * Math.sin(a)]);
-      }
-      x.globalAlpha = .5 * flux(M.f); trait(x, P, C.r, petit ? 1 : 1.3); x.globalAlpha = .26 * flux(M.f); trait(x, Q, C.r, petit ? 1 : 1.2);
-      const m = n / 2, [ax, ay] = P[m], tg = base + Math.PI / 2 / p + Math.PI / 2, f = signe * 5; x.globalAlpha = .8;      // sens de la ligne, au milieu
-      if (Math.hypot(ax, ay) > .2 * R && !petit) fleche(x, ax + f * Math.cos(tg), ay + f * Math.sin(tg), ax - f * Math.cos(tg), ay - f * Math.sin(tg), C.r, 1.2, 6);
-      x.globalAlpha = 1;
+  encore() { if (this.T) this.T.encore(); }
+  get dl() { return this.state.step < 3 ? this.state.dec * Math.PI / 180 : TAU / 3; }      // décalage entre deux courants
+  componentDidMount() {
+    this.app = this.refApp.current; this.C = Coque.couleurs(this.app); this.T = new Coque.Temps(dt => this.pas(dt), () => this.dessine());
+    try { this.D = new Moteur3D(this.gl); } catch (e) { this.setState({ sans3d: true }); }
+    this.ro = new ResizeObserver(() => this.encore()); this.ro.observe(this.app); if (!this.T.marche) this.setState({ marche: false }); this.va(this.state.step, true); this.encore(); if (document.fonts) document.fonts.ready.then(() => this.encore());
+  }
+  componentDidUpdate() { const S = this.state, th = (S.theme || this.props.theme) + ''; if (th !== this.thVu) { this.thVu = th; this.C = Coque.couleurs(this.app); this.encore(); } if (S.v === this.vVu) this.encore(); this.vVu = S.v; }
+  componentWillUnmount() { this.T.fin(); this.ro.disconnect(); for (const k in this.toiles) if (this.toiles[k]) this.toiles[k].fin(); if (this.D) this.D.fin(); }
+
+  // ---------- Étapes ----------
+  va(e, premier) {
+    const M = this.M; Object.assign(M, { f: 50, p: 1, charge: 1, sens: 1, force: false, dem: false }); this.anim = null;
+    const s = { plusG: false, plusD: false, step: e, inv: false, dec: 120, ch: 100, f: 50, p: 1, cam: false, force: false, es: -1, menu: false, sources: false, face: e > 1 }; if (this.D) this.D.main = false;      // une phase : de biais, on voit la bobine autour de sa dent ; ensuite de face, dans le plan où tout se passe
+    if (e === 1) s.on = [1, 0, 0]; if (e >= 2) s.on = [1, 1, 1];
+    if (e === 3) { M.n = 0; s.bloque = true; this.h = []; this.th = 0; } if (e === 4) { M.n = equilibre(50, 1, 1); this.aligne(); this.avance(3.2); }
+    this.setState(s); this.encore();
+  }
+  aligne() { this.M.ar = A0 + this.M.phi / this.M.p; }
+  avance(s) { for (let i = 0; i < s / .02; i++) this.calcul(.02, 4); }
+  calcul(dt, e) {
+    const M = this.M, R = RAL[e]; M.phi += TAU * M.sens * M.f / R * dt; if (e < 3) return;
+    const ns = M.sens * vitesseChamp(M.f, M.p), K = .42 * vitesseChamp(F0, M.p) * 100 / R;
+    if (e === 3 && this.state.bloque) M.n = 0;
+    else if (M.force) M.n += (ns - M.n) * Math.min(1, dt * 6);
+    else for (let i = 0; i < 20; i++) { const h = dt / 20, v = M.n + K * couple(ns - M.n, M.p, M.f) * h, frein = K * resiste(M.charge) * h; M.n = Math.abs(v) <= frein ? 0 : v - Math.sign(v) * frein; }
+    if (Math.abs(ns - M.n) < .005) M.n = ns; M.ar += TAU * M.n / 60 / R * dt;
+  }
+  pas(dt) { const e = this.state.step; if (e === 5) return; dt *= this.state.vit; this.calcul(dt, e); if (e === 3) { this.th += dt; this.h.push([this.th, this.M.n]); while (this.h.length && this.h[0][0] < this.th - 9) this.h.shift(); } }
+  saut(d) { const M = this.M, k = Math.PI / 3, s = M.sens * d, c = s > 0 ? Math.floor(M.phi / k + 1.02) * k : Math.ceil(M.phi / k - 1.02) * k; this.T.met(false); this.setState({ marche: false }); this.anim = { a: M.phi, b: c, t: performance.now() }; this.encore(); }
+
+  // ---------- Image ----------
+  dessine() {
+    const S = this.state, M = this.M, C = this.C, e = S.step; if (!this.toiles.sur) return;
+    if (this.anim) { const u = borne((performance.now() - this.anim.t) / 420, 0, 1), k = u * u * (3 - 2 * u); M.phi = this.anim.a + (this.anim.b - this.anim.a) * k; if (u >= 1) this.anim = null; else setTimeout(() => this.encore()); }
+    if (this.app.offsetWidth <= 940) { const b = this.app.querySelector('.centre'), hs = b ? Math.ceil(b.offsetTop + b.offsetHeight + 6) + 'px' : ''; if (hs && hs !== this.hs) { this.hs = hs; this.app.style.setProperty('--hs', hs); } }      // téléphone : la scène s'arrête où commencent les panneaux
+    const K = this.toiles.sur, x = K.vide(), z = Coque.zone(this.app), D = this.D;
+    if (e === 5) { this.vrai(x, z); return; }
+    const i = [0, 1, 2].map(k => Math.cos(M.phi - k * this.dl)), ns = M.sens * vitesseChamp(M.f, M.p), dn = ns - M.n, psi = a => M.p * (a - A0) - M.phi, rot = e >= 3;
+    const dph = (M.phi - this.phiVu) * M.sens; this.phiVu = M.phi; const vue = S.cam && e === 4 ? M.phi / M.p : 0;
+    this.yaw = this.yaw === undefined ? (S.face ? 0 : -24) : this.yaw; let r = { bout: null, n: 0 };
+    if (D) {
+      if (D.w !== K.w || D.h !== K.h) D.taille(K.w, K.h, z); D.z = z; const by = S.face ? 0 : -20, bp = S.face ? 0 : 11; if (!D.main) { const v = (b, a) => Math.abs(b - a) < .05 ? b : a + (b - a) * (this.T.mq.matches ? 1 : .16); const y = v(by, D.yaw), q = v(bp, D.pit); if (y !== D.yaw || q !== D.pit) { D.yaw = y; D.pit = q; setTimeout(() => this.encore()); } }
+      this.ch = this.ch === undefined ? 0 : this.ch; const vc = S.vCh && e < 3 ? 1 : 0; if (Math.abs(vc - this.ch) > .004) { this.ch += (vc - this.ch) * (this.T.mq.matches ? 1 : .14); setTimeout(() => this.encore()); } else this.ch = vc;
+      const plusieurs = S.on.reduce((a, b) => a + b, 0) > 1;
+      r = D.image({ C, p: M.p, phi: M.phi, on: S.on, i, dt: dph / (TAU * F0 / RAL[e]), rotor: rot ? 1 : 0, ar: M.ar, vue, I: S.vI && rot ? a => barre(psi(a), dn, M.p, M.f) / 7 : null, chaine: this.ch, phases: rot ? 0 : plusieurs ? .95 : 0, somme: 1, lignes: S.vLig, trace: S.vTr, dl: this.dl, marques: e === 4 });
+    } else { let X = 0, Y = 0; for (let k = 0; k < 3; k++) if (S.on[k]) { X += i[k] * Math.cos(k * TAU / 3); Y += i[k] * Math.sin(k * TAU / 3); } r.n = Math.hypot(X, Y); }
+    if (D) this.surcouche(x, r, i, dn, psi, e); this.r = r;
+    if (e < 3) { this.dockCourants(i); this.forme(); } else if (e === 3) this.dockVitesse(); else this.dockCouple();
+    this.live(i, r.n, dn);
+  }
+  // flèche pleine avec un contour, tracée d'un seul tenant : nette même toute petite
+  dard(x, A, B, l, t, c) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 9) return; const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, q = Math.min(t, L * .7), k = q / t, a = l / 2 * Math.max(.6, k), b = t * .55 * k, p = (d, e) => [A[0] + ux * d - uy * e, A[1] + uy * d + ux * e], P = [p(0, -a), p(L - q, -a), p(L - q, -b), p(L, 0), p(L - q, b), p(L - q, a), p(0, a)]; x.beginPath(); P.forEach((v, i) => i ? x.lineTo(...v) : x.moveTo(...v)); x.closePath(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, l * .9); x.strokeStyle = this.C.jour ? 'rgba(255,255,255,.95)' : 'rgba(10,12,15,.82)'; x.stroke(); x.fillStyle = c || (this.C.jour ? '#12161C' : '#fff'); x.fill(); }
+  surcouche(x, r, i, dn, psi, e) {
+    const S = this.state, M = this.M, C = this.C, D = this.D, col = [C.b, C.o, C.v], Z = Moteur3D.Z, p = M.p, [ax] = D.ecranXY(0, 0, Z), [bx] = D.ecranXY(1, 0, Z), u = Math.abs(bx - ax), n = 6 * p, T = Math.max(13, u * (p === 1 ? .36 : .3)), nuit = !C.jour;
+    let fort = -1; if (e < 3 && S.dec === 120 && S.on.every(v => v)) { fort = 0; for (const k of [1, 2]) if (Math.abs(i[k]) > Math.abs(i[fort])) fort = k; }      // la phase au courant le plus fort : le champ pointe vers sa bobine
+    // noms des bobines, sur la culasse ; sens du courant devant chaque bobine
+    for (let j = 0; j < n; j++) {
+      const [ph, s] = Moteur3D.PH[j % 6], a = A0 + j * TAU / n, on = S.on[ph], [X, Y] = D.ecran(4.44, a, Z + .06), R = Math.max(10, u * (p === 1 ? .32 : p === 2 ? .28 : .22));
+      if (e < 3 && on) { const L = i[ph] * s, d = .36 * Math.sign(L) * Math.sqrt(Math.abs(L)); if (Math.abs(L) > .06) { const q = (r2, dd) => { const c = Math.cos(a), ss = Math.sin(a); return D.ecranXY(r2 * c - dd * ss, -(r2 * ss + dd * c), Z + .62); }, A = q(3.68, -d * 1.25), B = q(3.68, d * 1.25); this.dard(x, A, B, u * .11, u * .34, nuit ? '#FFC56B' : '#8A4A00'); } }
+      if (p > 2 && s < 0) continue; if (ph === fort && i[ph] * s > 0) Coque.rond(x, X, Y, R + 4.5, null, C.n, 2.6); Coque.rond(x, X, Y, R, on ? col[ph] : nuit ? '#59636E' : '#AEB7C0', nuit ? 'rgba(8,10,13,.55)' : 'rgba(255,255,255,.8)', 1.5); Coque.texte(x, LET[ph] + (s < 0 ? '′' : ''), X, Y + 1, { t: T, g: 700, al: 'center', c: on ? (nuit ? '#0B0E12' : '#fff') : nuit ? '#D9DFE5' : '#fff' });
+    }
+    // pôles du champ : S là où la flèche pointe (le champ entre dans le stator), N à l'opposé
+    let dir = A0 + M.phi / p, op = 1; if (e < 3) { if (r.bout) { dir = Math.atan2(-r.bout[1], r.bout[0]); op = borne(r.n / 1.2, 0, 1); } }
+    if (op > .05) for (let k = 0; k < 2 * p; k++) { const [X, Y] = D.ecran(5.24, dir + k * Math.PI / p, Z * .4), R = Math.max(11, u * .36); x.globalAlpha = op; Coque.rond(x, X, Y, R, k % 2 ? C.r : nuit ? '#F3D9D7' : '#F6C9C5', nuit ? 'rgba(8,10,13,.5)' : '#fff', 1.5); Coque.texte(x, k % 2 ? 'N' : 'S', X, Y + 1, { t: T * 1.02, g: 700, al: 'center', c: k % 2 ? (nuit ? '#1A0605' : '#fff') : '#5A1512' }); x.globalAlpha = 1; }
+    if (e < 3) {      // chaque petite flèche porte la lettre de sa phase, la rouge s'appelle « champ »
+      if (r.tips && S.on.reduce((a, b) => a + b, 0) > 1) for (let k = 0; k < 3; k++) { const L = S.on[k] ? i[k] * Moteur3D.UN : 0; if (Math.abs(L) < .42) continue; const a = A0 + k * TAU / 3, m = L * this.ch * .5 - Math.sign(L) * (1 - this.ch) * .2, [X, Y] = D.ecranXY(r.tips[k][0] - Math.cos(a) * m, r.tips[k][1] + Math.sin(a) * m, Z + .4); Coque.rond(x, X, Y, Math.max(9.5, u * .2), col[k], nuit ? 'rgba(8,10,13,.7)' : '#fff', 1.5); Coque.texte(x, LET[k], X, Y + 1, { t: Math.max(12.5, u * .26), g: 700, al: 'center', c: nuit ? '#0B0E12' : '#fff' }); }
+      if (r.bout && r.n > .34) { const L = Math.hypot(...r.bout), q = (L + .52) / L, [X, Y] = D.ecranXY(r.bout[0] * q, r.bout[1] * q, Z + .5); x.globalAlpha = borne((r.n - .34) / .3, 0, 1); Coque.etiquette(x, 'champ', X, Y, { t: Math.max(14, u * .3), f: C.r, c: C.jour ? '#fff' : '#1A0605', jour: C.jour }); x.globalAlpha = 1; }
+      return;
+    }
+    // barres : courant (⊙ vers nous, ⊗ vers le fond) et force
+    const Fm = echelle(dn, p, M.f), NBR = Moteur3D.BARRES;
+    for (let k = 0; k < NBR; k++) {
+      const a = M.ar + k * TAU / NBR, I = barre(psi(a), dn, p, M.f), F = force(psi(a), dn, p, M.f), [X, Y] = D.ecran(2.33, a, Z + .24), R = u * .21;
+      if (S.vI) { const f = borne(Math.abs(I) / 6, 0, 1); Coque.rond(x, X, Y, R, nuit ? '#1A130A' : '#fff', C.jour ? '#B56A08' : '#F0A03C', 1.6); const am = C.jour ? '#B56A08' : '#F0A03C', t = R * (.35 + .5 * Math.sqrt(f)); if (f > .015) { if (I > 0) Coque.rond(x, X, Y, t * .62, am); else { const d = t * .68; Coque.trait(x, [[X - d, Y - d], [X + d, Y + d]], am, Math.max(1.6, R * .24)); Coque.trait(x, [[X - d, Y + d], [X + d, Y - d]], am, Math.max(1.6, R * .24)); } } }
+      if (S.vF) { const L = Math.sign(F) * Math.pow(borne(Math.abs(F) / Fm, 0, 1), .65) * .92; if (Math.abs(L) > .07) { const q = dd => { const c = Math.cos(a), ss = Math.sin(a); return D.ecranXY(2.78 * c - dd * ss, -(2.78 * ss + dd * c), Z + .24); }, A = q(-L * .2), B = q(L * .8); this.dard(x, A, B, u * .1, u * .3); } }
+    }
+    const nom = (a, t, f, c, d) => { const [X, Y] = D.ecran(3.72, a + d, Z + .4); Coque.etiquette(x, t, X, Y, { t: Math.max(14, u * .3), f, c, jour: C.jour }); }; if (e === 3) nom(A0 + M.phi, 'champ', C.r, C.jour ? '#fff' : '#1A0605', 0);
+    if (e === 4) {      // l'écart entre les deux aiguilles
+      const ret = ((A0 + M.phi / p - M.ar) * M.sens) % TAU, s = M.sens, a1 = M.ar, r1 = 1.4, P = [], N = Math.max(2, Math.ceil(Math.abs(ret) / .08)); if (Math.abs(ret) > .05) { for (let k = 0; k <= N; k++) P.push(D.ecran(r1, a1 + s * ret * k / N, Z + .42)); const O = D.ecran(0, 0, Z + .42); x.beginPath(); x.moveTo(...O); P.forEach(q => x.lineTo(...q)); x.closePath(); x.globalAlpha = .3; x.fillStyle = C.j; x.fill(); x.globalAlpha = 1; Coque.trait(x, P, C.jour ? '#8A6A00' : C.j, 2.2); }
+      const dd = Math.abs(ret) < .55 ? .2 : 0; nom(A0 + M.phi / p, 'champ', C.r, C.jour ? '#fff' : '#1A0605', s * dd); nom(M.ar, 'rotor', '#FFD43B', '#12161C', -s * dd);
     }
   }
-  // Pôles du champ dans l'entrefer : N où le champ entre dans le rotor, S où il en sort
-  for (let i = 0; i < 144; i++) { const a = i * TAU / 144, b = champ(psi(a + TAU / 288), M.f); x.beginPath(); x.arc(0, 0, (ra + ro) / 2, a, a + TAU / 144 + .004); x.lineWidth = ra - ro; x.globalAlpha = Math.abs(b); x.strokeStyle = b < 0 ? C.r : C.rp; x.stroke(); }
-  x.globalAlpha = 1;
-  for (let k = 0; k < 2 * p; k++) { const a = a0 + (M.phi + k * Math.PI) / p, rr = .853 * R; x.save(); x.translate(rr * Math.cos(a), rr * Math.sin(a)); x.rotate(-vue); rond(x, 0, 0, .042 * R + 3, k % 2 ? C.r : C.rp); texte(x, k % 2 ? 'N' : 'S', 0, .5, { c: k % 2 ? '#fff' : C.n, al: 'center', t: Math.max(11, .058 * R), g: 700 }); x.restore(); }
-  // Arbre et clavette (le rotor tourne avec)
-  const ar = M.ar; rond(x, 0, 0, .15 * R, C.acier3, C.sombre, 1); x.save(); x.rotate(ar); boite(x, .1 * R, -.022 * R, .062 * R, .044 * R, 1, C.sombre); x.restore();
-  // Barres : courant induit et force de Laplace
-  const rr = Math.max(4, .036 * R), Fmax = echelle(dn, p, M.f);
-  for (let i = 0; i < BARRES; i++) {
-    const a = ar + i * TAU / BARRES, s = psi(a), I = barre(s, dn, p, M.f), F = force(s, dn, p, M.f), X = rb * Math.cos(a), Y = rb * Math.sin(a), fort = borne(Math.abs(I) / 3.6, 0, 1);
-    const L = borne(F / Fmax, -1, 1) * .1 * R, rf = rb - rr - (petit ? 5 : 8);      // flèche centrée sur la barre, juste dessous
-    if (Math.abs(L) > 3) fleche(x, rf * Math.cos(a) + Math.sin(a) * L / 2, rf * Math.sin(a) - Math.cos(a) * L / 2, rf * Math.cos(a) - Math.sin(a) * L / 2, rf * Math.sin(a) + Math.cos(a) * L / 2, C.n, petit ? 1.4 : 2, petit ? 5 : 7);
-    rond(x, X, Y, rr, i ? C.cuivre2 : C.j); if (i) { x.globalAlpha = fort; rond(x, X, Y, rr, C.cuivre); x.globalAlpha = 1; } rond(x, X, Y, rr, null, i ? C.cuivre : C.n, i ? 1.2 : 2);
-    x.save(); x.translate(X, Y); x.rotate(-vue); sens(x, borne(I / 2.6, -1, 1), rr * .62, i ? C.n : '#12161C', i ? C.n : '#12161C'); x.restore();
+  // Les trois courants dans le temps, et la direction du champ sous chaque instant
+  dockCourants(i) {
+    const G = this.toiles.dock; if (!G) return; const S = this.state, M = this.M, C = this.C, x = G.vide(), { w, h } = G, per = Math.max(220, w * .4), t0 = w * .4, hb = 38, A = (h - hb) / 2 - 7, y = A + 8, col = [C.b, C.o, C.v], ct = [C.bt, C.ot, C.vt], dl = this.dl, ph = k => M.sens * M.phi - k * M.sens * dl;
+    Coque.trait(x, [[0, y], [w, y]], C.l, 1);
+    for (const k of [0, 1, 2]) { const P = []; for (let a = 0; a <= w; a += 3) P.push([a, y - A * Math.cos(ph(k) + (a - t0) / per * TAU)]); x.globalAlpha = S.on[k] ? 1 : .28; const tir = !S.on[k] ? [4, 5] : !S.on.every(v => v) || !k || S.dec % 180 ? null : S.dec % 360 === 0 ? [12, 30] : k === 2 ? [14, 16] : null; x.lineDashOffset = tir && S.on[k] ? -k * 14 : 0; Coque.trait(x, P, S.on[k] ? col[k] : C.n2, S.on[k] ? 2.8 : 1.4, tir); x.lineDashOffset = 0; x.globalAlpha = 1; }
+    Coque.trait(x, [[t0, 2], [t0, h - 2]], C.n, 1.6);
+    for (const k of [0, 1, 2]) if (S.on[k]) { const Y = y - A * i[k]; Coque.rond(x, t0, Y, 6, col[k], C.jour ? '#fff' : '#12161C', 2); let c = t0 - ph(k) / TAU * per; c += Math.ceil((t0 + 30 - c) / per) * per; const pareil = q => S.on[q] && Math.abs(Math.sin((k - q) * dl / 2)) < .09, nom = [0, 1, 2].filter(pareil); if (nom[0] !== k) continue; while (c < w - 12) { if (nom.length > 1) Coque.boite(x, c - 8 * nom.length - 3, y - A - 9, 16 * nom.length + 6, 18, 8, C.jour ? '#fff' : '#1B1F25'); else Coque.rond(x, c, y - A, 9.5, C.jour ? '#fff' : '#1B1F25'); nom.forEach((q, m) => Coque.texte(x, LET[q], c + (m - (nom.length - 1) / 2) * 16, y - A + 1, { al: 'center', t: 14, g: 700, c: ct[q] })); c += per; } }
+    // une flèche rouge tous les sixièmes de période : c'est elle qui tourne
+    const pas = Math.PI / 3, yb = h - 16, m0 = Math.floor((M.sens * M.phi - t0 / per * TAU) / pas) - 1, m1 = Math.ceil((M.sens * M.phi + (w - t0) / per * TAU) / pas) + 1, vec = f => { let X = 0, Y = 0; for (let k = 0; k < 3; k++) if (S.on[k]) { const v = Math.cos(f - k * dl); X += v * Math.sin(k * TAU / 3); Y -= v * Math.cos(k * TAU / 3); } return [X, Y]; };
+    for (let m = m0; m <= m1; m++) { const a = t0 + (m * pas - M.sens * M.phi) / TAU * per; if (a < 14 || a > w - 14) continue; const [X, Y] = vec(M.sens * m * pas), d = Math.abs(a - t0), k = 11.5 / 1.5; x.globalAlpha = borne(d / 26, .0, 1) * .75; if (Math.hypot(X, Y) > .08) Coque.fleche(x, a - X * k, yb - Y * k, a + X * k, yb + Y * k, C.r, 2.6, 8); x.globalAlpha = 1; }
+    { const [X, Y] = vec(M.phi), k = 12.5 / 1.5; Coque.rond(x, t0, yb, 15, C.jour ? '#fff' : '#12151A', C.r, 1.6); if (Math.hypot(X, Y) > .06) Coque.fleche(x, t0 - X * k, yb - Y * k, t0 + X * k, yb + Y * k, C.r, 3.4, 9); }
   }
-  // Repères : un pôle du champ (flèche rouge), une barre peinte du rotor (aiguille jaune), et le retard entre les deux
-  const ac = a0 + M.phi / p, r2 = .43 * R, at = retard(), sa = M.sens * at < 0, af = ar + M.sens * at;      // af : la flèche du champ, sans les tours entiers déjà perdus
-  if (Math.abs(at) > .02) { x.beginPath(); x.moveTo(.16 * R * Math.cos(ar), .16 * R * Math.sin(ar)); x.arc(0, 0, .34 * R, ar, af, sa); x.arc(0, 0, .16 * R, af, ar, !sa); x.closePath(); x.globalAlpha = .4; x.fillStyle = C.j; x.fill(); x.globalAlpha = 1; x.beginPath(); x.arc(0, 0, .34 * R, ar, af, sa); x.strokeStyle = C.n; x.lineWidth = 1.6; x.stroke(); }
-  fleche(x, .17 * R * Math.cos(ac), .17 * R * Math.sin(ac), r2 * Math.cos(ac), r2 * Math.sin(ac), C.r, petit ? 5 : 7, .11 * R);
-  for (const [c, l, d] of [[C.n, petit ? 6 : 8, 2], [C.j, petit ? 3.4 : 5, 0]]) trait(x, [[(.17 * R - d / 2) * Math.cos(ar), (.17 * R - d / 2) * Math.sin(ar)], [(rb - rr - 12 + d) * Math.cos(ar), (rb - rr - 12 + d) * Math.sin(ar)]], c, l);
-  x.restore();
+  forme() {
+    const G = this.toiles.forme; if (!G) return; const S = this.state, C = this.C, x = G.vide(), c = G.w / 2, R = G.w / 2 - 6, P = [], v = f => { let X = 0, Y = 0; for (let k = 0; k < 3; k++) if (S.on[k]) { const i = Math.cos(f - k * this.dl); X += i * Math.sin(k * TAU / 3); Y -= i * Math.cos(k * TAU / 3); } return [c + X / 1.5 * R, c + Y / 1.5 * R]; };
+    if (!S.on.some(a => a)) { Coque.rond(x, c, c, 3, C.n2); return; } for (let k = 0; k <= 72; k++) P.push(v(k * TAU / 72)); Coque.trait(x, P, C.r, 2.4); const [X, Y] = v(this.M.phi); Coque.fleche(x, c, c, X, Y, C.n, 3, 9);
+  }
+  dockVitesse() {
+    const G = this.toiles.dock; if (!G) return; const C = this.C, x = G.vide(), { w, h } = G, d = w - 172, y0 = h - 6, y1 = 14, Y = n => y0 - (y0 - y1) * n / 3000, X = t => d - (this.th - t) / 9 * d, n = this.M.n;
+    for (const v of [0, 1000, 2000]) Coque.trait(x, [[0, Y(v)], [d, Y(v)]], C.grille, 1);
+    Coque.trait(x, [[0, Y(3000)], [d, Y(3000)]], C.r, 2.4, [7, 6]); const H = this.h, P = H.map(([t, v]) => [X(t), Y(v)]);
+    if (P.length > 1) { x.beginPath(); P.forEach((q, k) => k ? x.lineTo(...q) : x.moveTo(...q)); x.lineTo(d, y0); x.lineTo(P[0][0], y0); x.closePath(); x.globalAlpha = .16; x.fillStyle = C.j; x.fill(); x.globalAlpha = 1; Coque.trait(x, P, C.j, 3.2); }
+    Coque.rond(x, d, Y(n), 6.5, C.j, C.jour ? '#12161C' : '#12161C', 2); const e = Math.max(18, Y(n) - Y(3000)); Coque.texte(x, 'champ 3000 tr/min', d + 14, Y(3000) + 1, { t: 15, g: 650, c: C.rt }); Coque.texte(x, `rotor ${fr(n)} tr/min`, d + 14, Math.min(y0 - 7, Y(3000) + e), { t: 15, g: 650, c: C.jt });
+  }
+  dockCouple() {
+    const G = this.toiles.dock; if (!G) return; const M = this.M, C = this.C, x = G.vide(), { w, h } = G, ns = vitesseChamp(M.f, M.p), n = M.n * M.sens, nm = vitesseChamp(60, M.p) * 1.03, g = 22, d = w - 8, y0 = h - 20, y1 = 11, X = v => g + (d - g) * v / nm, Y = c => y0 - (y0 - y1) * c / 3;
+    for (const c of [0, 1, 2, 3]) { Coque.trait(x, [[g, Y(c)], [d, Y(c)]], C.grille, 1); Coque.texte(x, String(c), g - 8, Y(c), { al: 'right', c: C.n2, t: 13.5, g: 500 }); }
+    const p = nm > 2500 ? 500 : nm > 1300 ? 250 : 125; for (let v = 0; v < nm - p * .3; v += p) Coque.texte(x, fr(v), X(v), y0 + 12, { al: v ? 'center' : 'left', c: C.n2, t: 13.5, g: 500 });
+    const P = []; for (let i = 0; i <= 160; i++) { const v = ns * i / 160; P.push([X(v), Y(couple(ns - v, M.p, M.f))]); }
+    Coque.trait(x, [[X(ns), y0], [X(ns), y1]], C.r, 2, [6, 5]); Coque.trait(x, P, C.n2, 2.8); if (!M.force) { Coque.trait(x, [[g, Y(M.charge)], [d, Y(M.charge)]], C.n, 1.4, [2, 5]); const loin = X(borne(n, 0, nm)) < g + 140; Coque.texte(x, 'charge', loin ? d - 4 : g + 10, Y(M.charge) + (M.charge < .35 ? -11 : 12), { t: 14, c: C.n, al: loin ? 'right' : 'left' }); }
+    Coque.texte(x, 'champ', X(ns) + (X(ns) > w - 70 ? -9 : 9), y1 + 9, { al: X(ns) > w - 70 ? 'right' : 'left', t: 14.5, g: 650, c: C.rt, halo: C.jour ? '#fff' : '#1B1F25' });
+    const c = borne(couple(ns - n, M.p, M.f), 0, 3), a = X(borne(n, 0, nm)), hors = n < -5 || n > ns + 5; x.globalAlpha = hors ? .45 : 1; if (!hors) Coque.trait(x, [[a, Y(c)], [a, y0]], C.j, 2); Coque.rond(x, a, Y(c), 7, C.j, '#12161C', 2); x.globalAlpha = 1; const dr = a < g + 60; Coque.texte(x, n < -5 ? `rotor ${fr(n)} tr/min` : 'rotor', a + (dr ? 13 : -11), Math.min(y0 - 9, Y(c) + 15), { al: dr ? 'left' : 'right', t: 14.5, g: 650, c: C.jt, halo: C.jour ? '#fff' : '#1B1F25' });
+  }
+
+  // ---------- Textes qui suivent le calcul : dix fois par seconde au plus ----------
+  live(i, n, dn) {
+    const t = performance.now(); if (t - this.fr < 110) { if (!this.att) this.att = setTimeout(() => { this.att = 0; if (this.T && this.T.id !== -1 && !this.T.marche) this.encore(); }, 130); return; } this.fr = t;
+    const S = this.state, M = this.M, e = S.step, v = {}, nb = S.on.reduce((a, b) => a + b, 0), ns = vitesseChamp(M.f, M.p), N = M.n * M.sens;
+    if (e < 3) {
+      i.forEach((a, k) => { const q = S.on[k] ? a : 0; v['ji' + k] = S.on[k] ? (q > .005 ? '+' : '') + fr(q, 2) : '0'; v['jg' + k] = (q < 0 ? 50 + 50 * q : 50).toFixed(1) + '%'; v['jw' + k] = (50 * Math.abs(q)).toFixed(1) + '%'; v['jc' + k] = S.on[k] ? '' : 'eteint'; });
+      v.lon = fr(n, 2); [v.etatT, v.etatS, v.etatC] = [['Pas de champ', 'aucune bobine alimentée', ''], ['Il bat sur place', 'même direction, longueur qui change', 'co'], ['Il tourne mal', 'sa longueur change sans arrêt', 'co'], S.dec === 120 ? ['Il tourne', M.sens > 0 ? 'même longueur, 3000 tr/min' : 'même longueur, dans l’autre sens', 'cv'] : S.dec === 0 ? ['Champ nul', 'les trois flèches s’annulent', 'co'] : S.dec === 180 ? ['Il bat sur place', 'même direction, longueur qui change', 'co'] : ['Il tourne mal', 'sa longueur change sans arrêt', 'co']][nb];
+      let f = 0; for (const k of [1, 2]) if (Math.abs(i[k]) > Math.abs(i[f])) f = k;
+      v.dit = nb === 3 && S.dec !== 120 ? ['4', '', 0] : nb === 3 ? ['3', LET[f], i[f] > 0 ? 1 : 0] : nb === 1 ? ['1', LET[S.on.indexOf(1)], i[S.on.indexOf(1)] > 0 ? 1 : 0] : [String(nb), '', 0];
+    } else if (e === 3) {
+      const I = courantEff(dn, 1, 50) / I_NOM, c = couple(dn, 1, 50); [[fr(dn), 'tr/min', dn / 3000], [fr(I, 1), '× le nominal', I * I_NOM / I_DEM], [fr(c, 1), '× le nominal', c / 2.85], [fr(M.n), 'tr/min', M.n / 3000]].forEach(([a, u, w], k) => { v['mv' + k] = a; v['mu' + k] = u; v['mw' + k] = (100 * borne(w, 0, 1)).toFixed(1) + '%'; });
+      const eq = 3000 - equilibre(50, 1, resiste(M.charge));
+      v.dit = [S.bloque ? 'Rotor bloqué : le champ défile à pleine vitesse, le courant est au plus haut. Des barres poussent à contresens, mais la somme des forces entraîne le rotor.' : dn > G_MAX * 3000 ? 'Il accélère. Le champ défile moins vite : le courant baisse. Mais il est mieux placé face au champ, alors la force monte.' : dn > 1.15 * eq + 5 ? 'Il rattrape presque le champ. L’écart se réduit : le courant et la force baissent.' : dn < .87 * eq - 3 ? 'La charge le ralentit. Le champ défile plus vite devant les barres : le courant et la force montent.' : `Il se cale à ${fr(M.n)} tr/min. Un écart de ${fr(dn)} tr/min suffit pour ${M.charge ? 'fournir le couple demandé' : 'vaincre les frottements'}. Sans écart, aucun courant.`];
+    } else if (e >= 4) {
+      const g = (ns - N) / ns; v.nsT = fr(ns, ns < 1000 && ns % 1 ? 1 : 0); v.nT = fr(M.n * M.sens); v.nA = fr(Math.abs(N)); v.sg = N < -.5 ? '+' : '−'; v.gT = fr(100 * g, Math.abs(g) < 1 ? 1 : 0); v.dit = [this.phrase(ns, N)];
+    }
+    const cle = JSON.stringify(v); if (cle !== this.cleV) { this.cleV = cle; this.setState({ v }); }
+  }
+  phrase(ns, n) {
+    const M = this.M, c = couple(ns - n, M.p, M.f), q = equilibre(M.f, M.p, resiste(M.charge)), eq = q === null ? ns * .5 : ns - q;
+    if (M.force && Math.abs(ns - n) < 2) return 'On force l’arbre à la vitesse du champ. L’écart est nul : aucun courant dans les barres, aucun couple.';
+    if (n < -5) return 'Phases inversées : le champ tourne à l’envers. Il freine le rotor puis l’entraîne.';
+    if (n > ns + 2) return 'Le rotor va plus vite que le champ : le champ le freine.';
+    if (couple(ns - n, M.p, M.f) < M.charge - .002 && ns - n > G_MAX * vitesseChamp(F0, M.p)) return n < 1 ? 'Trop de charge pour cette fréquence : le rotor est bloqué et le moteur chauffe.' : 'Trop de charge : le moteur décroche. Le rotor ralentit jusqu’à l’arrêt.';
+    if (n < .5 * ns && c < M.charge + .06) return 'À la limite : le couple de démarrage dépasse à peine la charge. Le rotor a beaucoup de mal à démarrer.';
+    if (ns - n > 1.15 * eq + 5) return n > .8 * ns ? 'Le rotor rattrape presque le champ. Le couple redescend vers celui de la charge.' : `${M.dem ? 'Démarrage' : 'Le rotor accélère'} : ${fr(c, 1)} fois le couple nominal et des courants très forts dans les barres.`;
+    if (this.state.cam) return `Vu du champ, le rotor recule de ${fr(ns - n, ns - n < 9.95 ? 1 : 0)} tr/min : c’est le glissement.`;
+    if (M.charge === 0) return 'À vide, il ne reste que les frottements. Le rotor tourne presque aussi vite que le champ.';
+    if (M.sens < 0) return `Le champ et le rotor tournent dans l’autre sens, avec le même écart de ${fr(ns - n)} tr/min.`;
+    return `Pour fournir ${fr(100 * c)} % de son couple nominal, le rotor tourne ${fr(ns - n)} tr/min moins vite que le champ.`;
+  }
+
+  // ---------- Le vrai moteur ----------
+  vrai(x, z) { if (typeof VRAI !== 'undefined') dessineVrai(this, x, z); }
+
+  // ---------- Réglages ----------
+  regle(o) { const M = this.M; if ('ch' in o) { M.charge = o.ch / 100; M.force = false; o.force = false; } if ('f' in o) M.f = o.f; if ('p' in o) { const k = M.n / vitesseChamp(M.f, M.p); M.p = o.p; M.n = k * vitesseChamp(M.f, M.p); this.aligne(); } M.dem = false; this.setState({ ...o, es: -1, ...(this.state.step > 3 ? { dC: false } : {}) }); this.cale(); }
+  cale() { if (this.T.marche) return this.encore(); const M = this.M, v = M.force ? vitesseChamp(M.f, M.p) : equilibre(M.f, M.p, resiste(M.charge)); if (this.state.step === 3 && this.state.bloque) { M.n = 0; return this.encore(); } if (v !== null) M.n = M.sens * v; this.aligne(); this.avance(3.2); this.encore(); }
+  essai(k) {
+    const M = this.M, S = this.state; this.setState({ dC: false });
+    if (k === 0) { M.charge = 0; M.force = false; this.aligne(); this.setState({ ch: 0, es: 0, force: false }); this.cale(); }
+    if (k === 1) { M.force = false; M.dem = true; M.n = 0; this.aligne(); this.setState({ es: 1, force: false, marche: true }); this.T.met(true); }
+    if (k === 2) { const on = !S.force; M.force = on; if (on) M.n = M.sens * vitesseChamp(M.f, M.p); this.aligne(); this.setState({ force: on, es: -1 }); this.cale(); }
+    if (k === 3) { M.sens = -M.sens; M.force = false; this.aligne(); this.setState({ inv: M.sens < 0, es: -1, force: false }); this.cale(); }
+    if (k === 4) { if (this.D) this.D.main = false; this.setState({ cam: !S.cam, face: !S.cam ? true : S.face }); this.encore(); }
+  }
+  renderVals() {
+    const S = this.state, M = this.M, e = S.step, v = S.v, theme = S.theme || this.props.theme || 'nuit', pose = o => () => { this.setState(o); this.encore(); }, nb = S.on.reduce((a, b) => a + b, 0), d = v.dit || [], ph = k => () => { const on = S.on.slice(); on[k] = on[k] ? 0 : 1; const n = on.reduce((a, b) => a + b, 0); if (n < 3) M.sens = 1; this.setState({ on, ...(n < 3 ? { dec: 120, inv: false } : {}), dA: n > 1 ? false : S.dA, ...(e === 1 && n === 3 ? { step: 2, face: true } : {}) }); this.encore(); };
+    const R = { app: 'app' + (theme === 'jour' ? ' jour' : '') , refApp: this.refApp, refGL: this.refGL, refSur: this.refSur, refDock: this.refDock, refForme: this.refForme, refVrai: this.refVrai,
+      themeCh: pose({ theme: theme === 'jour' ? 'nuit' : 'jour' }), themeNom: theme === 'jour' ? 'Passer en sombre' : 'Passer en clair', menuOn: S.menu, menuOuvre: pose({ menu: !S.menu, sources: false }), sourcesOn: S.sources, sourcesOuvre: pose({ sources: !S.sources, menu: false }),
+      sans3d: S.sans3d && e < 5, champ: e < 3, labo: e < 5,  trois: nb === 3, plusieurs: nb > 1, but: e < 3 ? butChamp(nb, S.dec) : e === 3 && !S.bloque ? 'Le rotor suit le champ sans jamais le rattraper. S’il le rattrapait, il n’y aurait plus de courant ni de force.' : BUTS[e], glVis: e < 5 ? 1 : 0, dec: S.dec, decP: S.dec / 1.8 + '%', decCh: a => { this.setState({ dec: Number(a.target.value) }); this.encore(); }, vitCh: () => { const v = { 1: 2, 2: .5, .5: 1 }[S.vit]; this.setState({ vit: v }); }, sceneA: 'Le moteur d’étude vu de face : stator à trois phases, champ' + (e > 2 ? ' et rotor à cage' : ''),
+      inv: S.inv, invCh: () => { M.sens = -M.sens; this.setState({ inv: M.sens < 0 }); this.encore(); }, vLig: S.vLig, vLigCh: pose({ vLig: !S.vLig }), vTr: S.vTr, vTrCh: pose({ vTr: !S.vTr }), vCh: S.vCh, vChCh: pose({ vCh: !S.vCh }), vI: S.vI, vICh: pose({ vI: !S.vI }), vF: S.vF, vFCh: pose({ vF: !S.vF }),
+      plusG: S.plusG, plusD: S.plusD, plusGva: pose({ plusG: !S.plusG }), plusDva: pose({ plusD: !S.plusD }), debutA: e === 1 && S.dA, debutB: S.dB, debutC: S.dC && e === 4, bloque: S.bloque, libre: !S.bloque, bloquer: () => { M.n = 0; this.setState({ bloque: true }); this.encore(); }, lacher: () => { this.setState({ bloque: false, dB: false, marche: true }); this.T.met(true); },
+      ch: S.ch, chT: fr(S.ch), chP: S.ch / (e === 3 ? 1.8 : 2) + '%', chCh: a => this.regle({ ch: Number(a.target.value) }), f: S.f, fT: S.f, fP: (S.f - 10) * 2 + '%', fCh: a => this.regle({ f: Number(a.target.value) }), p: S.p, pp: [1, 2, 3, 4].map(q => ({ t: q, on: S.p === q, va: () => this.regle({ p: q }) })),
+      marche: S.marche, arret: !S.marche, lectureT: S.marche ? 'Pause' : 'Lecture', lecture: () => { this.anim = null; this.T.met(!S.marche); this.setState({ marche: !S.marche }); }, avantB: () => this.saut(-1), apresB: () => this.saut(1), ralenti: 'ralenti ' + fr(RAL[Math.min(4, e)] / S.vit) + ' fois',
+      face: S.face && !(this.D && this.D.main), biais: !S.face && !(this.D && this.D.main), vFace: () => { if (this.D) this.D.main = false; this.setState({ face: true }); this.encore(); }, vBiais: () => { if (this.D) this.D.main = false; this.setState({ face: false, cam: false }); this.encore(); },
+      dockT: e < 3 ? (nb === 1 ? 'Le courant dans la bobine' : 'Les courants des bobines') : e === 3 ? 'Vitesse dans le temps' : 'Couple selon la vitesse', dockS: e < 3 ? 'dessous, la direction du champ au même instant' : e === 3 ? 'le rotor s’approche du champ sans le rattraper' : 'vitesse en tr/min, 1 = couple nominal', dockA: e < 3 ? 'Courants des trois phases selon le temps' : e === 3 ? 'Vitesse du champ et du rotor selon le temps' : 'Couple du moteur selon la vitesse',
+      ditA: d[0] === '4' ? (S.dec === 0 ? 'Trois courants identiques : les trois flèches sont égales et écartées de 120°. Leur somme est nulle.' : S.dec === 180 ? 'Les trois courants passent par zéro au même instant. La flèche ne peut que s’allonger et se retourner.' : `Avec ${S.dec}° de décalage, la pointe trace une ellipse. À 120°, elle trace un cercle : le couple devient régulier.`) : d[0] === '3' ? d[2] ? `Le courant le plus fort est dans ${d[1]}. Le champ pointe vers ${d[1]}, puis passe à la bobine suivante.` : `Le courant le plus fort est dans ${d[1]}, mais il est négatif. Le champ pointe vers ${d[1]}′, la bobine d’en face.` : d[0] === '1' ? `La flèche reste sur l’axe de la bobine ${d[1]}. Elle se retourne quand le courant change de sens.` : d[0] === '2' ? 'Avec ces deux phases, la pointe trace une ellipse. Allume la troisième pour qu’elle trace un cercle.' : 'Allume une bobine pour créer un champ.', ditB: d[0], ditC: d[0], mv0: '', mv1: '', mv2: '', mv3: '', mu0: '', mu1: '', mu2: '', mu3: '', nsT: '', nT: '', gT: '', nA: '', sg: '',
+      ji0: '', ji1: '', ji2: '', lon: '', etatT: '', etatS: '', etatC: '', ...v,
+      tourneT: S.vue === 'ouvert' ? 'glisse sur le moteur pour le tourner' : 'choisis « Ouvert » pour tourner le moteur', main6: S.vue === 'ouvert' ? 'grab' : 'default', dockC: e < 3 ? 'libre' : '', vues: [['ouvert', 'Ouvert', 'un quart enlevé'], ['face', 'De face', 'les 24 encoches'], ['eclate', 'Éclaté', 'chaque pièce à part'], ['ferme', 'Fermé', 'comme on l’achète']].map(([k, t, s]) => ({ t, s, on: S.vue === k, va: () => { this.tour = 0; this.setState({ vue: k, piece: k === 'ferme' || (k === 'face' && S.piece === 'ventilo') ? null : S.piece }); this.encore(); } })), pieces: PIECES.map(([t, s, c, k]) => ({ t, s, c, on: S.piece === k, va: pose({ piece: S.piece === k ? null : k, vue: S.vue === 'ferme' || (S.vue === 'face' && k === 'ventilo') ? 'ouvert' : S.vue }) })) };
+    for (let k = 1; k <= 5; k++) { R['e' + k] = e === k; R['va' + k] = () => this.va(k); } for (let k = 0; k < 3; k++) { R['on' + k] = !!S.on[k]; R['onCh' + k] = ph(k); }
+    [S.es === 0, S.es === 1, S.force, S.inv, S.cam].forEach((o, k) => { R['es' + k] = o; R['esCh' + k] = () => this.essai(k); });
+    // pointeur : tourner le moteur, ou parcourir le temps dans les courbes
+    R.bas = a => { this.g = [a.clientX, a.clientY]; a.currentTarget.setPointerCapture(a.pointerId); }; R.lache = () => { this.g = null; };
+    R.suit = a => { if (!this.g) return; const dx = a.clientX - this.g[0], dy = a.clientY - this.g[1]; this.g = [a.clientX, a.clientY]; if (e === 5) { if (S.vue !== 'ouvert') return; if (S.piece && dx) this.setState({ piece: null }); this.tour = (this.tour || 0) + dx; } else if (this.D) { if (!this.D.main) this.setState({}); this.D.main = true; this.D.yaw = borne(this.D.yaw - dx * .35, -62, 62); this.D.pit = borne(this.D.pit + dy * .3, -40, 60); } this.encore(); };
+    R.dBas = a => { if (e > 2) return; this.dg = a.clientX; a.currentTarget.setPointerCapture(a.pointerId); this.anim = null; this.T.met(false); this.setState({ marche: false }); }; R.dLache = () => { this.dg = null; };
+    R.dSuit = a => { if (this.dg == null) return; const G = this.toiles.dock, per = Math.max(220, G.w * .4); M.phi -= M.sens * (a.clientX - this.dg) / per * TAU; this.dg = a.clientX; this.encore(); };
+    return R;
+  }
 }
-// Sens d'un courant : point (vers nous) ou croix (vers le fond), taille selon l'intensité
-function sens(x, i, r, c1, c2) {
-  const t = r * Math.sqrt(Math.abs(i)); if (t < .8) return;
-  if (i > 0) rond(x, 0, 0, t * .55, c1); else { const d = t * .72; trait(x, [[-d, -d], [d, d]], c2, Math.max(1, r * .28)); trait(x, [[-d, d], [d, -d]], c2, Math.max(1, r * .28)); }
-}
-
-// ---------- Courbe de couple, avec une règle agrandie autour de la vitesse du champ ----------
-function courbe() {
-  const x = kCourbe.vide(), { w, h } = kCourbe, ns = vitesseChamp(M.f, M.p), n = M.n * M.sens, nmax = vitesseChamp(60, M.p) * 1.04, hr = 74;
-  const g = 26, d = w - 8, y0 = h - hr - 24, y1 = 8, X = v => g + (d - g) * v / nmax, Y = c => y0 - (y0 - y1) * c / 3;
-  for (let c = 0; c <= 3; c++) { trait(x, [[g, Y(c)], [d, Y(c)]], C.l, 1); texte(x, String(c), g - 8, Y(c), { al: 'right', c: C.n2, t: 12 }); }
-  const pasN = nmax > 2500 ? 1000 : nmax > 1300 ? 500 : 250; for (let v = 0; v < nmax; v += pasN) texte(x, fr(v), X(v), y0 + 12, { al: v ? 'center' : 'left', c: C.n2, t: 12 });
-  texte(x, 'tr/min', d, y0 + 12, { al: 'right', c: C.n2, t: 12 });
-  const P = []; for (let i = 0; i <= 160; i++) { const v = ns * i / 160; P.push([X(v), Y(couple(ns - v, M.p, M.f))]); }
-  trait(x, [[X(ns), y0], [X(ns), y1]], C.r, 1.5, [5, 4]); trait(x, P, C.b, 2.5);
-  if (!M.force) { trait(x, [[g, Y(M.charge)], [d, Y(M.charge)]], C.n2, 1.2, [2, 4]); texte(x, 'charge', g + 6, Y(M.charge) - 9, { c: C.n2, t: 12, halo: true }); }
-  texte(x, 'champ', X(ns) - 6, y1 + 6, { al: 'right', c: C.rt, t: 12, halo: true });
-  const c = couple(ns - n, M.p, M.f), px = X(borne(n, 0, nmax)), py = Y(borne(c, 0, 3)); trait(x, [[px, py], [px, y0]], C.n, 1.2); rond(x, px, py, 6, C.j, C.n, 2);
-  if (c < -.02) texte(x, 'couple négatif : il freine', px - 10, y0 - 22, { al: 'right', t: 12, c: C.rt, halo: true });
-  if (n < -1) texte(x, '← le rotor tourne encore à contresens', g + 8, y0 - 12, { t: 12, c: C.rt, halo: true }); else { const dr = px - g > 46 ? -1 : 1; texte(x, 'rotor', px + 10 * dr, borne(py + 2, y1 + 8, y0 - 8), { al: dr < 0 ? 'right' : 'left', t: 12, halo: true }); }
-  // Règle : de 88 % à 101 % de ns
-  const b = h - 34, a1 = .88 * ns, a2 = 1.008 * ns, U = v => g + (d - g) * (v - a1) / (a2 - a1), r = borne(n, a1, a2);
-  const e = ns - n; boite(x, 2, h - hr + 2, w - 4, hr - 4, 10, C.creux); texte(x, `écart de vitesse ${fr(e, e < 9.95 && e > .05 ? 1 : 0)} tr/min`, 12 + texte(x, 'agrandi : ', 12, h - hr + 14, { t: 12.5, g: 400, c: C.n2 }), h - hr + 14, { t: 13, g: 650 });
-  trait(x, [[g, b], [d, b]], C.n2, 1.2); const u = ns > 1800 ? 100 : ns > 700 ? 50 : ns > 300 ? 20 : 10;
-  for (let v = Math.ceil(a1 / u) * u; v <= a2; v += u) { trait(x, [[U(v), b], [U(v), b + 5]], C.n2, 1); if (Math.abs(U(v) - U(ns)) > 24 && (ns / u < 34 || Math.round(v / u) % 2 === 0)) texte(x, fr(v), U(v), b + 15, { al: 'center', c: C.n2, t: 12 }); }
-  texte(x, fr(ns), Math.min(U(ns), w - 22), b + 15, { al: 'center', c: C.rt, t: 12, g: 700 });
-  trait(x, [[U(ns), b + 4], [U(ns), b - 15]], C.r, 3); if (n >= a1) { trait(x, [[U(r), b + 4], [U(r), b - 15]], C.n, 5); trait(x, [[U(r), b + 3], [U(r), b - 14]], C.j, 2.6); }      // hors de la règle : la flèche seule sort à gauche
-  if (U(ns) - U(r) > 16) { fleche(x, U(r) + 4, b - 9, U(ns) - 3, b - 9, C.n, 1.5, 6); fleche(x, U(ns) - 3, b - 9, n >= a1 ? U(r) + 4 : 8, b - 9, C.n, 1.5, 6); }
-}
-// ---------- Courants : deux périodes, l'instant présent au tiers de la largeur ----------
-// Phase du courant k (0 : U, 1 : V, 2 : W), croissante avec le temps dans les deux sens : inverser deux phases échange V et W
-const phaseI = k => M.sens * M.phi - (k && M.sens < 0 ? 3 - k : k) * TAU / 3;
-function courants() {
-  const x = kI.vide(), { w, h } = kI, y = h / 2, A = h / 2 - 20, per = Math.max(80, (w - 16) / 1.8), t0 = w * .42;
-  trait(x, [[4, y], [w - 4, y]], C.l, 1);
-  [[0, C.b, C.bt, 'U'], [1, C.o, C.ot, 'V'], [2, C.v, C.vt, 'W']].forEach(([k, c, ct, nom]) => {
-    const ph = phaseI(k), P = []; for (let i = 4; i <= w - 4; i += 3) P.push([i, y - A * Math.cos(ph + (i - t0) / per * TAU)]);
-    trait(x, P, c, 2.2); rond(x, t0, y - A * Math.cos(ph), 4.5, c, C.carte, 1.5);
-    let cr = t0 - ph / TAU * per; cr += Math.ceil((t0 + 16 - cr) / per) * per; if (cr < w - 8) texte(x, nom, cr, y - A - 10, { al: 'center', c: ct, t: 13, g: 700 });
-  });
-  trait(x, [[t0, 14], [t0, h - 14]], C.n2, 1.2, [3, 3]); const yb = h - 6;
-  fleche(x, t0, yb - 3, t0 + per, yb - 3, C.n2, 1, 5); fleche(x, t0 + per, yb - 3, t0, yb - 3, C.n2, 1, 5);
-  texte(x, `1 période : ${fr(1000 / M.f, M.f === 50 ? 0 : 1)} ms`, t0 + per / 2, yb - 5, { al: 'center', c: C.n2, t: 12, halo: true });
-}
-
-// ---------- Valeurs ----------
-function valeurs() {
-  const ns = vitesseChamp(M.f, M.p), n = M.n * M.sens, g = (ns - n) / ns, dg = Math.abs(g) < 1 ? 1 : 0, en = ns < 1000 && ns % 1 ? 1 : 0, nn = Math.abs(n - Math.round(n)) < .05 || Math.abs(n) > 100 ? 0 : 1;
-  ecris('v-ns', `${fr(ns, en)} <small>tr/min</small> <span class="calc">60 × ${M.f} / ${M.p}, ${M.sens > 0 ? 'sens horaire' : 'sens antihoraire'}</span>`);
-  const rs = v => v > 0 ? 'sens horaire' : 'sens antihoraire', fig = Math.abs(M.n) < .5;
-  ecris('v-n', `${fr(Math.abs(M.n), nn)} <small>tr/min</small> <span class="calc">${fig ? 'à l’arrêt' : rs(M.n)}</span>`);
-  ecris('v-g', `${fr(100 * g, dg)} <small>%</small> <span class="calc">(${fr(ns, en)} ${n < -.5 ? '+' : '−'} ${fr(Math.abs(n))}) / ${fr(ns, en)}</span>`);
-  const tour = v => `<b>${fr(v, 2)}</b> tour${v >= 2 ? 's' : ''}`; ecris('tours', `<span><i style="--c:var(--r)"></i>champ ${tour(Math.abs(M.tc))}</span><span><i class="jaune"></i>rotor ${tour(M.tr * M.sens)}</span><span>retard ${tour(Number(Math.abs(M.tc).toFixed(2)) - Number((M.tr * M.sens).toFixed(2)))}</span>`);
-  const c = couple(ns - n, M.p, M.f), e = $('mot'); let t, cl = '';
-  if (M.force && Math.abs(ns - n) < 2) t = 'On force l’arbre à la vitesse du champ : plus de courant dans les barres, donc plus de couple.';
-  else if (n < -5) t = 'Phases inversées : le champ tourne à l’envers. Il freine le rotor, puis l’entraîne.';
-  else if (n > ns + 2) t = 'Le rotor va plus vite que le champ : le champ le freine.';
-  else if (couple(ns - n, M.p, M.f) < M.charge - .002 && ns - n > G_MAX * vitesseChamp(F0, M.p)) t = n < 1 ? 'Trop de charge pour cette fréquence : le rotor est bloqué, le moteur chauffe.' : 'Trop de charge : le moteur décroche, le rotor ralentit jusqu’à l’arrêt.';
-  else if (n < .5 * ns && couple(ns - n, M.p, M.f) < M.charge + .06) t = 'À la limite : le couple de démarrage dépasse à peine la charge, le rotor accélère très lentement.';
-  else if (ns - n > 1.15 * ecartEq() + 5) t = n > .8 * ns ? 'Le rotor rattrape presque le champ, le couple redescend vers celui de la charge.' : `${M.dem ? 'Démarrage' : 'Le rotor accélère'} : ${fr(c, 1)} fois le couple nominal, et des courants très forts dans les barres.`;
-  else if (M.cam === 'champ') t = `Vu du champ, le rotor recule de ${fr(ns - n, ns - n < 9.95 ? 1 : 0)} tr/min : il glisse.`;
-  else if (M.charge === 0) t = 'À vide : le rotor tourne presque aussi vite que le champ, presque pas de courant dans les barres.';
-  else if (M.sens < 0) t = `Deux phases inversées : le champ et le rotor tournent dans l’autre sens, avec le même écart de ${fr(ns - n)} tr/min.`;
-  else t = `Pour fournir ${fr(100 * c)} % de son couple nominal, le rotor tourne ${fr(ns - n)} tr/min moins vite que le champ.`;
-  if (e.className !== 'mot' + cl) e.className = 'mot' + cl; ecris(e, t);
-}
-const ecartEq = () => { const v = equilibre(M.f, M.p, M.charge); return v === null ? vitesseChamp(M.f, M.p) * .5 : vitesseChamp(M.f, M.p) - v; };
-
-// ---------- Réglages ----------
-// En pause (ou animations réduites), un réglage mène tout de suite à la vitesse d'équilibre et montre l'écart après 7,5 s : les valeurs et l'image restent justes sans attendre
-function cale() { if (!T.marche) { const v = M.force ? vitesseChamp(M.f, M.p) : equilibre(M.f, M.p, M.charge); if (v !== null) M.n = M.sens * v; aligne(); avant(ELAN); } }
-function lacher() { M.force = false; $('e-ns').setAttribute('aria-pressed', false); }
-curseur('f', v => `${v} <small>Hz</small>`, v => { M.f = v; M.dem = false; cale(); });
-curseur('charge', v => `${v} <small>% du nominal</small>`, v => { M.charge = v / 100; lacher(); cale(); });
-choix('p', v => { const k = M.n / vitesseChamp(M.f, M.p); M.p = Number(v); M.n = k * vitesseChamp(M.f, M.p); aligne(); cale(); });
-bascule('e-cam', on => { M.cam = on ? 'champ' : 'fixe'; if (D3.vue !== 'face' && on) REGLES.vue('face'); else if (D3.pret) { D3.main = false; vue3D(D3.vue); } });
-// À chaque essai les deux aiguilles repartent ensemble : on voit l'écart se creuser, plus ou moins vite selon la charge
-const charge = v => { regle('charge', v); if (T.marche) aligne(); };
-clic('e-vide', () => charge(0)); clic('e-nom', () => charge(100)); $('charge').addEventListener('change', () => { if (T.marche) aligne(); });
-bascule('e-ns', on => { M.force = on; if (T.marche) { if (on) M.n = M.sens * vitesseChamp(M.f, M.p); aligne(); } else cale(); });
-clic('e-dem', () => { lacher(); M.dem = true; M.n = 0; aligne(); if (!T.marche) marche(true); });
-bascule('e-inv', on => { M.sens = on ? -1 : 1; lacher(); M.tc = M.tr = 0; M.ar = depart(M.p) + M.phi / M.p; cale(); });      // les deux aiguilles repartent ensemble, comme les deux compteurs
-
-// ---------- Le modèle 3D ----------
-// @base64 MODELE annexes/wiki/source/modeles/moteur-asynchrone/moteur.bin
-// @inclure annexes/wiki/source/modeles/moteur-asynchrone/vue3d.js
-const Q = { quoi: '3d' };
-function montre(v) { Q.quoi = v; const d = v === '3d'; $('gl').hidden = $('noms').hidden = $('bas3d').hidden = !d; $('coupe').hidden = $('leg2d').hidden = d; if (d) { D3.sale = true; $('sans3d').hidden = true; } }
-// Machine sans carte graphique (moins de 6 images par seconde) : la coupe, fluide partout ; « Modèle 3D » reste au choix
-function tropLent() { D3.lent = true; REGLES.quoi('coupe'); $('sans3d').hidden = false; $('sans3d').textContent = 'La 3D est lente sur cette machine : voici la coupe du même moteur.'; }
-function sans3D(mot) { $('attente').hidden = true; $('quoi').hidden = true; $('sans3d').hidden = false; $('sans3d').textContent = mot; REGLES.quoi('coupe'); }
-choix('quoi', montre); choix('vue', v => { if (v !== 'face' && M.cam === 'champ') { M.cam = 'fixe'; $('e-cam').setAttribute('aria-pressed', false); } if (D3.pret) { D3.main = false; vue3D(v); } else D3.vue = v; });
-bascule('b-noms', on => { D3.noms = on; });
-
-const dessine = () => { if (Q.quoi === '3d') dessine3D(); else coupe(); courbe(); courants(); valeurs(); };
-M.n = equilibre(50, 2, 1); aligne(); courbe(); courants(); valeurs();
-(async () => {      // la page s'affiche d'abord, le moteur 3D arrive ensuite ; l'animation démarre quand il est là
-  await new Promise(r => requestAnimationFrame(() => setTimeout(r))); let ok = false; try { ok = await prepare3D(); } catch (e) { console.info('3D : ' + e.message); }
-  $('attente').hidden = true; if (!ok) sans3D('Ton navigateur n’affiche pas la 3D (WebGL 2) : voici la coupe du même moteur.');
-  aligne(); avant(ELAN); demarre(pas, dessine);
-})();
-
-// ---------- Tests intégrés ----------
-// tente(f) : f change l'état du moteur comme elle veut, il est remis ensuite
-const tente = f => () => { const avantM = Object.assign({}, M); try { return f(); } finally { Object.assign(M, avantM); } };
-const regime = (p, ch, sens = 1, f = 50) => { Object.assign(M, { p, charge: ch, sens, f, force: false, n: 0 }); aligne(); avant(12); };
-essai('Vitesse du champ', 'article : 50 Hz, p = 2 donne 1500 tr/min', () => [vitesseChamp(50, 2) === 1500, vitesseChamp(50, 2) + ' tr/min']);
-essai('Vitesse du champ', 'p = 1, 3 et 4 à 50 Hz : 3000, 1000 et 750', () => [[1, 3, 4].map(p => vitesseChamp(50, p)).join() === '3000,1000,750', [1, 3, 4].map(p => vitesseChamp(50, p)).join(', ')]);
-essai('Courants', 'les trois courbes donnent les courants des encoches, avant et après une inversion', () => { const g = { ...M }; let e = 0; for (const sens of [1, -1]) for (const phi of [-9, -2.3, 0, 1.7, 8]) { Object.assign(M, { sens, phi }); for (const k of [0, 1, 2]) e = Math.max(e, Math.abs(Math.cos(phaseI(k)) - Math.cos(phi - k * TAU / 3))); } Object.assign(M, g); return [e < 1e-12, 'écart ' + e.toExponential(1)]; });
-essai('Forces', 'flèches proportionnelles : leur somme redonne le couple, même au démarrage', () => { let e = 0; for (const dn of [50, 116, 1500, 2900]) { const m = echelle(dn, 2, 50); let s = 0; for (let i = 0; i < BARRES; i++) s += borne(force(2 * i * TAU / BARRES + .3, dn, 2, 50) / m, -1, 1) * m / BARRES; e = Math.max(e, Math.abs(s / couple(dn, 2, 50) - 1)); } return [e < .01, `écart ${fr(100 * e, 1)} %`]; });
-essai('Couple', 'à 60 Hz et 194 % le moteur tient, au sommet de la courbe ; à 200 % il décroche', () => [equilibre(60, 2, 1.94) !== null && equilibre(60, 2, 2) === null, `sommet à g = ${fr(G_MAX, 3)}`]);
-essai('Glissement', 'article : n vers 1450 tr/min en charge, g = 50 / 1500, soit 3,3 %', () => { const n = equilibre(50, 2, 1), g = (1500 - n) / 1500; return [presque(n, 1450, 1) && fr(100 * g, 1) === '3,3' && presque(1500 * (1 - g), n, 1e-9), fr(n, 2) + ' tr/min, ' + fr(100 * g, 2) + ' %']; });
-essai('Glissement', 'il augmente quand la charge augmente', () => { const E = [0, .5, 1, 1.5, 2].map(c => 1500 - equilibre(50, 2, c)); return [E.every((e, i) => !i || e > E[i - 1]) && E[0] < .01, E.map(e => fr(e, 0)).join(', ') + ' tr/min de retard']; });
-essai('Couple', 'catalogue : 2,0 au démarrage, 2,8 au maximum', () => { let m = 0; for (let v = 0; v < 1500; v++) m = Math.max(m, couple(v, 2, 50)); return [presque(couple(1500, 2, 50), 2, .01) && presque(m, 2.8, .01), fr(couple(1500, 2, 50), 3) + ' et ' + fr(m, 3)]; });
-essai('Couple', 'nul quand n = ns, et plus aucun courant dans les barres', () => couple(0, 2, 50) === 0 && Math.abs(barre(.3, 0, 2, 50)) === 0);
-essai('Couple', 'un seul terme : le maximum est Cm, en g = gm (cours de E. Laroche, éq. 2.42)', () => { const k = CAGES[0], C1 = g => 2 * k.c / (g / k.g + k.g / g); let m = 0, gm = 0; for (let g = .001; g < 1; g += .001) if (C1(g) > m) { m = C1(g); gm = g; } return [presque(m, k.c, 1e-4) && presque(gm, k.g, .0011), 'maximum ' + fr(m, 4) + ' en g = ' + fr(gm, 3)]; });
-essai('Couple', 'somme des forces des barres = couple, pour p de 1 à 4', () => { let e = 0; for (const p of [1, 2, 3, 4]) for (const dn of [10, 50, 400, 1500]) { let s = 0; for (let i = 0; i < BARRES; i++) s += force(p * i * TAU / BARRES + .7, dn, p, 50) / BARRES; e = Math.max(e, Math.abs(s - couple(dn, p, 50))); } return [e < 1e-9, 'écart ' + e.toExponential(1)]; });
-essai('Fréquence', 'U/f constant : même retard à 25 et 50 Hz ; à 60 Hz, le couple maximal baisse de (50/60)²', () => { const a = 750 - equilibre(25, 2, 1), b = 1500 - equilibre(50, 2, 1); let m = 0; for (let v = 0; v < 1800; v++) m = Math.max(m, couple(v, 2, 60)); return [presque(a, b, 1e-6) && presque(m, 2.8 * (50 / 60) ** 2, .01), fr(a, 1) + ' et ' + fr(b, 1) + ' tr/min ; ' + fr(m, 2)]; });
-essai('Champ tournant', 'la flèche est au bon endroit : champ recalculé avec les courants de toutes les encoches', () => { let pire = 0; for (const p of [1, 2, 3, 4]) for (const phi of [0, .7, 2.4, 5.1]) { const Z = encoches(p), q = Z / (6 * p); let re = 0, im = 0; for (let e = 0; e < Z; e++) { const [k, s] = ORDRE[Math.floor(e / q) % 6], a = Math.PI + (e + .5 - q / 2) * TAU / Z, i = s * Math.cos(phi - k * TAU / 3); re += i * Math.cos(p * a); im += i * Math.sin(p * a); } const d = Math.atan2(im, re) + Math.PI / 2 - (p * depart(p) + phi); pire = Math.max(pire, Math.abs(Math.atan2(Math.sin(d), Math.cos(d)))); } return [pire < 1e-9, 'écart ' + pire.toExponential(1) + ' rad']; });
-essai('Simulation', 'démarrage en charge : 1450 tr/min, sans dépasser le champ', tente(() => { Object.assign(M, { p: 2, f: 50, charge: 1, sens: 1, force: false, n: 0 }); aligne(); let t = 0, max = 0; while (t < 20 && M.n < 1435) { avant(.1); t += .1; max = Math.max(max, M.n); } avant(8); return [presque(M.n, 1450, 1) && max < 1500 && t > .8 && t < 4, fr(M.n, 1) + ' tr/min, démarrage en ' + fr(t, 1) + ' s']; }));
-essai('Simulation', 'inverser deux phases : −1450 tr/min, sens antihoraire', tente(() => { regime(2, 1); M.sens = -1; avant(12); return [presque(M.n, -1450, 1), fr(M.n, 1) + ' tr/min']; }));
-essai('Simulation', 'l’écart entre les deux aiguilles = 2π × (ns − n) × t / 60 / 100', tente(() => { regime(2, 1); aligne(); avant(10); const v = TAU * 50 * 10 / 60 / RALENTI; return [presque(retard(), v, .002), fr(retard() / RAD, 1) + '° après 10 s, calcul direct ' + fr(v / RAD, 1) + '°']; }));
-essai('Simulation', 'n = ns : l’écart ne bouge plus', tente(() => { regime(3, 1); M.force = true; avant(8); const r0 = retard(); avant(10); return [presque(retard(), r0, 1e-3) && Math.abs(vitesseChamp(50, 3) - M.n) < .01, 'variation ' + fr((retard() - r0) / RAD, 3) + '°']; }));
-essai('Modèle 3D', 'aucune pièce ne déborde, et rien ne reste dans le quart enlevé', () => { if (!D3.pret) return [true, 'pas de 3D ici']; const faux = []; for (const n in D3.P) { const P = D3.P[n].g.attributes.position, b = D3.P[n].g.boundingBox; if (b.min.length() > 32 || b.max.length() > 32) faux.push(n); if (n.endsWith('.ouvert')) for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), t = (Math.atan2(y, x) + TAU) % TAU; if (Math.hypot(x, y) > 1 && t > Q1 + .02 && t < Q2 - .02) { faux.push(n); break; } } } return [!faux.length, Object.keys(D3.P).length + ' pièces' + (faux.length ? ', à revoir : ' + faux.join(', ') : '')]; });
-essai('Modèle 3D', 'flèche rouge, aiguille jaune et barres aux angles du calcul', () => { if (!D3.pret) return [true, 'pas de 3D ici']; const h = $('gl').hidden; dessine3D(); const a = D3.ch.rotation.z + depart(M.p) + M.phi / M.p, b = D3.rot.rotation.z + M.ar, c = new THREE.Matrix4(); D3.barres.getMatrixAt(6, c); const t = Math.atan2(c.elements[1], c.elements[0]); return [h || (Math.abs(a) < 1e-9 && Math.abs(b) < 1e-9 && presque(t, -7 * TAU / BARRES, 1e-6) && D3.barres.count === BARRES - 1), BARRES + ' barres']; });
 </script>
-</body>
-</html>
+</body></html>

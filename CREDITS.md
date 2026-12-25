@@ -55,6 +55,7 @@ Cinq pages animées, publiées avec le site. Le détail, page par page, est dans
 | Sol en béton [ambientCG](https://ambientcg.com), éclairage *small_workshop* [Poly Haven](https://polyhaven.com/a/small_workshop) | ambientCG, Poly Haven | CC0 1.0 |
 
 Modifications : modèles allégés, repeints, assemblés, et pour la plupart rendus en images.
+Bibliothèques embarquées dans ces pages : three.js r128 (MIT) et React 18.3.1, `react` et `react-dom`, © Facebook, Inc. et ses contributeurs ([MIT](https://github.com/facebook/react/blob/v18.3.1/LICENSE)).
 
 ## Illustration du README
 

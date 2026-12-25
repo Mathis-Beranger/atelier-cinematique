@@ -1,130 +1,202 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
+<html lang="fr"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ROS 2 : des nœuds qui se parlent par un topic</title>
-<meta name="description" content="Animation à manipuler : une caméra, un topic, YOLO et rqt. File d’attente, depth, RELIABLE et BEST_EFFORT.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312161C'/%3E%3Cpath d='M9 16h14' stroke='%23FFD43B' stroke-width='3'/%3E%3Ccircle cx='9' cy='16' r='4' fill='%23FFD43B'/%3E%3Ccircle cx='23' cy='16' r='4' fill='%23FFD43B'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROS 2 : des nœuds qui s’échangent des messages</title>
+<meta name="description" content="ROS 2 animé : des nœuds et un topic, les couches sous un nœud, la file d’attente des images, RELIABLE et BEST_EFFORT.">
 <style>
 /* @polices */
-/* @commun */
-.scene{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);grid-template-rows:minmax(0,1fr) 158px} .vedette{grid-column:1/-1}
-.vue h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px} .vue h3 span{margin-left:auto;font-weight:400;font-size:12.5px;color:var(--n2)} .vue h3 b{font-weight:650;color:var(--ot)}
-.rg{margin-top:5px} .rg input{height:24px} .rg small{color:var(--n2)} .lig{margin-top:6px} .lig .seg button{padding:0 9px;font-size:13px}
-.term{flex:1;min-height:0;margin:4px 0 0;padding:8px 11px;border-radius:11px;background:#12161C;color:#D5DCE4;font:12px/1.48 Consolas,'Cascadia Mono',Menlo,monospace;overflow:hidden;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-.term .w{color:#FFD43B} .term .d{color:#9AA6B3}
-.py{margin:0 0 7px;padding:9px 11px;border-radius:11px;background:#12161C;color:#D5DCE4;font:12px/1.5 Consolas,'Cascadia Mono',Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere} .py b{color:#FFD43B;font-weight:400} .py i{color:#9AA6B3;font-style:normal}
-@media (min-width:1000px) and (min-height:900px){ .scene{grid-template-rows:minmax(0,1fr) 210px} }
-@media (min-width:1000px) and (max-width:1180px){ .corps{grid-template-columns:minmax(0,1fr) 330px} .lig .seg button{padding:0 7px;font-size:12.5px} }
-@media (min-width:1000px) and (max-height:700px){ .scene{grid-template-rows:minmax(0,1fr) 136px} }
-details a{color:var(--bt)}
-@media (max-width:999px){ .page{--hv:434px;--hs:190px} .fin{height:190px} }
-@media (min-width:600px) and (max-width:999px){ .page{--hv:470px} }
+/* @coque */
+a{color:#1668F5}a:hover{color:#0B47B0}
+.app{--hs:46rem}
+.term{height:8.4rem;padding:.6rem .85rem;border-radius:.85rem;background:#0C0F13;color:#DDE3EA;font:500 .9rem/1.55 Consolas,'Cascadia Mono',Menlo,ui-monospace,monospace;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.term p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.term .cmd{color:#A9B4C0}.term .w{white-space:normal;color:#FFD43B}
+.dtete{display:flex;align-items:baseline;gap:.7rem;margin-bottom:.45rem;padding:0 .15rem}.dtete h2{font-size:1.02rem;font-weight:700;white-space:nowrap}.dtete p{font-size:.9rem;color:var(--n2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commence.dessous{position:relative;margin-top:.55rem;justify-content:center;animation-name:appelb}.commence.dessous::before{top:-.3rem;left:calc(var(--fl,1.65rem) - .375rem)}
+.age{font-size:4.3rem;letter-spacing:-.04em;padding:0 .25rem;line-height:1}.age small{font-size:1.5rem}
+.champ2>span{display:block;font-size:.93rem;font-weight:600;margin:.55rem .25rem .3rem}.champ2 em{font-style:normal;font-weight:400;color:var(--n2)}.champ2 .seg button{padding:0 .45rem;font-size:.9rem}
+.compat{width:100%;border-collapse:separate;border-spacing:.25rem;table-layout:fixed}
+.compat th{font-size:.85rem;font-weight:600;line-height:1.25;color:var(--n2);padding:.1rem 0;text-align:center}.compat th[scope=row]{text-align:left}.compat th b{display:block;color:var(--n);font-size:.85rem;font-weight:700;letter-spacing:-.025em}
+.compat td:first-child{width:36%}.compat .cas{width:auto}.cas{height:3.7rem;border-radius:.75rem;background:var(--rang);text-align:center;font-size:.92rem;font-weight:650;line-height:1.2;color:var(--n2);vertical-align:middle}
+.cas svg{display:block;margin:0 auto .12rem}.cas.passe svg{color:var(--v)}.cas.coupe svg{color:var(--r)}
+.cas.ici{color:#fff;background:#0B6B4A;box-shadow:0 0 0 .18rem var(--j)}.cas.coupe.ici{background:#A81F19}.cas.ici svg{color:#fff!important}
+.calcul{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-radius:.75rem;background:var(--rang);font-size:.95rem}.calcul>span:first-child{flex:1;line-height:1.25}.calcul b{white-space:nowrap}.calcul small{font-size:.88rem;color:var(--n2)}.calcul>span:first-child{color:var(--n2)}.calcul b{font-size:1.1rem;font-weight:700}.nbm{line-height:1.15;text-align:right}.nbm small{display:block;font-weight:500}
+.py{margin:.5rem 0 0;padding:.7rem .85rem;border-radius:.85rem;background:#0C0F13;color:#DDE3EA;font:500 .88rem/1.55 Consolas,'Cascadia Mono',Menlo,ui-monospace,monospace;overflow-x:auto}.py div{white-space:pre}.py .com{color:#A9B4C0}
+.tiroir b{color:var(--n)}.tiroir a{color:var(--bt)}.tiroir a:hover{color:var(--n)}
+.onglet{gap:.5rem;padding:0 .75rem 0 .6rem}
+.duo{display:flex;align-items:center;gap:.6rem;padding-left:.25rem}.duo>span{flex:none;width:6.1rem;font-size:.95rem;font-weight:600}.duo .seg{flex:1}.duo .seg button{padding:0 .3rem}
+.code{padding:.5rem .75rem;border-radius:.75rem;background:#0C0F13;color:#FFE17A;font:500 .9rem/1.45 Consolas,'Cascadia Mono',Menlo,ui-monospace,monospace;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.suis{width:100%;min-height:2.75rem;margin-top:.45rem;border-radius:.8rem;background:var(--rang2);text-align:center;font-size:.93rem;font-weight:600}.suis:hover{background:var(--rang)}
+.couches{grid-area:centre;position:relative;z-index:5;display:grid;grid-template:2.5rem repeat(5,minmax(3.1rem,4.7rem)) .9rem minmax(5.6rem,6.4rem)/minmax(0,1fr) 10.5rem minmax(0,1fr);gap:.4rem 0;align-content:center;padding:0 .55rem}
+.couches.non{display:none}.couches canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.mach{border:.1rem dashed var(--l);border-radius:1.4rem;margin:-.35rem -.55rem;pointer-events:none}.app .mach{border-color:color-mix(in srgb,var(--n2) 55%,transparent)}
+.qui{display:flex;align-items:center;gap:.5rem;padding:0 .5rem;font-size:1.06rem;font-weight:700;white-space:nowrap}.qui i{width:.65rem;height:.65rem;border-radius:50%;background:var(--k)}.qui small{margin-left:auto;font-size:.88rem;font-weight:500;color:var(--n2)}
+.couche{--k:var(--n2);position:relative;display:flex;align-items:center;gap:.7rem;min-width:0;padding:.3rem .8rem;border-radius:.95rem;background:color-mix(in srgb,var(--k) 13%,var(--fondp));box-shadow:inset 0 0 0 .09rem color-mix(in srgb,var(--k) 42%,transparent);transition:opacity .2s}
+.couche.a{padding-right:5.4rem}.couche.b{padding-left:5.4rem}
+.couche.lpy{--k:#F2C230}.couche.lcpp{--k:var(--b)}.couche.dds{--k:var(--v)}.couche.mem{--k:#C08BFF}.app.jour .couche.lpy{--k:#B98A00}.app.jour .couche.mem{--k:#7B3FD0}
+.couche:hover{background:color-mix(in srgb,var(--k) 24%,var(--fondp))}.couche.ici{background:color-mix(in srgb,var(--k) 30%,var(--fondp));box-shadow:inset 0 0 0 .17rem var(--k)}
+.couche>em{flex:none;width:1.6rem;height:1.6rem;border-radius:.52rem;display:grid;place-items:center;font-style:normal;font-size:.9rem;font-weight:700;background:var(--k);color:#12161C}.app.jour .couche>em{color:#fff}
+.couche>span{min-width:0;flex:1}.couche b{display:flex;align-items:center;gap:.5rem;font-size:1rem;font-weight:700;line-height:1.2;white-space:nowrap}.couche small{display:block;font-size:.88rem;line-height:1.25;color:var(--n2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.couche u{flex:none;padding:.08rem .45rem;border-radius:.5rem;font-size:.88rem;font-weight:700;text-decoration:none;background:color-mix(in srgb,var(--k) 26%,transparent);color:var(--n)}
+.couche.net{grid-area:8/1/9/4;align-items:flex-start;padding:.55rem .85rem 0}.couche.net small{position:absolute;top:.75rem;left:50%;translate:-50% 0;font-size:.95rem;font-weight:600;color:var(--n)}
+.lien{align-self:center;padding:0 .5rem;text-align:center;font-size:.9rem;line-height:1.25;color:var(--n2)}.lien b{display:block;font-size:.98rem;color:var(--n)}.lien i{display:block;height:0;margin-top:.35rem;border-top:.14rem dashed var(--k)}
+@media (max-width:940px){.dtete{flex-wrap:wrap}.dtete p{white-space:normal}.term{height:auto;min-height:8.4rem;font-size:.85rem}.term p{white-space:normal}.centre{height:29rem}
+  .couches{order:1;height:35rem;grid-template-columns:minmax(0,1fr) .6rem minmax(0,1fr);padding:0 .3rem}.mach{margin:-.3rem}.couche{gap:.4rem;padding:.2rem .5rem}.couche.a{padding-right:3.1rem}.couche.b{padding-left:3.1rem}.couche>em{display:none}.couche.net>em{display:grid}.couche.net small{top:2.1rem;left:2.9rem;translate:none}.couches:not(.non){margin-top:.35rem}.couches:not(.non)~.centre{display:none}.couche b{white-space:normal;overflow-wrap:anywhere;font-size:.92rem;line-height:1.15}.couche.a small,.couche.b small,.couche u,.lien,.qui small{display:none}.qui{font-size:.95rem;padding:0 .3rem}.outil .txt2{display:none}.marque{padding-top:.4rem;padding-bottom:.4rem}}
+@media (max-width:600px){.barre .outil+.outil+.info{display:none}}
+@media (max-width:940px) and (min-width:600px){.app{--hs:48rem}.centre{height:32rem}}
+.sujet{padding:0 .25rem;font-size:.98rem;font-weight:600;color:var(--n2);line-height:1.25}
+.mot{padding:.1rem .25rem 0;font-size:2rem;font-weight:700;letter-spacing:-.025em;line-height:1.1;text-wrap:balance}.mot small{font-size:1.05rem;font-weight:600;letter-spacing:0;color:var(--n2);margin-left:.35rem}.mot.gros{font-size:3.6rem;letter-spacing:-.04em;line-height:1.05}.mot.gros small{font-size:1.3rem}
+.phrase{margin-top:.55rem!important;padding:0 .25rem!important;font-size:1.02rem;line-height:1.42;text-wrap:pretty}
+.plus{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:2.75rem;margin-top:.7rem;padding:0 .75rem;border-radius:.85rem;font-size:.93rem;font-weight:600;color:var(--n2);box-shadow:inset 0 0 0 1px var(--l)}.plus:hover{background:var(--rang);color:var(--n)}.plus svg{transition:rotate .16s}.plus[aria-expanded=true] svg{rotate:180deg}
+.suite{margin-top:.6rem}.suite .champ2:first-child>span{margin-top:0}.trois{margin-top:.9rem}.pan .essai{min-height:2.85rem}.titre{padding:0 .25rem;margin-bottom:.6rem}.titre h2{font-size:1.06rem;font-weight:700;line-height:1.2}
+.quatre{grid-area:centre;position:relative;z-index:5;display:grid;grid-template-rows:2.6rem repeat(4,minmax(3.6rem,7.2rem)) 3.4rem;gap:.7rem;align-content:center;width:min(100%,33rem);justify-self:center}.quatre.non{display:none}.quatre canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.quatre .couche{padding:.4rem 1.4rem;border-radius:1.25rem}.quatre .couche b{font-size:1.4rem;letter-spacing:-.015em}.quatre .couche small{font-size:.98rem;margin-top:.15rem}
+.bout{display:flex;align-items:center;gap:.6rem;padding:0 1.4rem;font-size:1.1rem;font-weight:700}.bout i{width:.7rem;height:.7rem;border-radius:50%;background:var(--k)}.bout small{font-size:.95rem;font-weight:500;color:var(--n2)}
+@media (max-width:940px){.quatre{order:1;width:100%;height:36rem;margin-top:.35rem}.quatre:not(.non)~.centre{display:none}.quatre .couche{padding:.4rem .9rem}.quatre .couche b{font-size:1.2rem}.quatre .couche small{display:block;white-space:normal}.bout{padding:0 .9rem;gap:.45rem}.bout small{display:none}}
 </style>
+<script>
+// @affichage
+</script>
+<script>
+// @coque
+Coque.etapes(['noeuds', 'couches', 'file', 'qos']);      // l'adresse peut ouvrir une étape : ros2.html#file
+</script>
 </head>
 <body>
-<div class="page">
+<noscript><p style="padding:2rem;font:1.1rem system-ui,sans-serif">Cette page est une animation : elle a besoin de JavaScript.</p></noscript>
+<x-dc>
+<div class="{{app}}" ref="{{refApp}}">
+  <div class="scene"><canvas ref="{{refScene}}" role="img" aria-label="Le chemin des images entre camera_node et yolo_node, par le topic /image_raw. L’état en cours est écrit dans le panneau de droite."></canvas></div>
   <header class="haut">
-    <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.4 11h9.2" stroke-linecap="round"/><circle cx="4" cy="11" r="2.6" fill="currentColor"/><circle cx="18" cy="11" r="2.6" fill="currentColor"/></svg></i>
-      <div><h1>ROS 2 : nœuds et topics</h1><p><span class="grand">Une caméra envoie, YOLO analyse</span><span class="petit">Temps ralenti 10 fois</span></p></div></div>
-    <div class="carte temps"><span>Temps ralenti 10 fois</span><button type="button" id="lecture"></button></div>
+    <div class="marque verre"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.4 11h9.2" stroke-linecap="round"></path><circle cx="4" cy="11" r="2.6" fill="currentColor"></circle><circle cx="18" cy="11" r="2.6" fill="currentColor"></circle></svg></i><div><h1>ROS 2</h1><p>Des nœuds qui s’échangent des messages</p></div></div>
+    <div class="onglets verre" role="tablist" aria-label="Quatre questions">
+      <sc-for list="{{onglets}}" as="o" hint-placeholder-count="4"><button type="button" role="tab" class="onglet" aria-selected="{{o.on}}" sc-camel-on-click="{{o.va}}"><em>{{o.n}}</em><span><b>{{o.t}}</b><small>{{o.s}}</small></span></button></sc-for>
+    </div>
+    <div class="outils verre">
+      <button type="button" class="outil" sc-camel-on-click="{{menuOuvre}}" aria-expanded="{{menuOn}}"><svg width="18" height="18" sc-camel-view-box="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="6.4" height="6.4" rx="1.8"></rect><rect x="10.1" y="1.5" width="6.4" height="6.4" rx="1.8"></rect><rect x="1.5" y="10.1" width="6.4" height="6.4" rx="1.8"></rect><rect x="10.1" y="10.1" width="6.4" height="6.4" rx="1.8"></rect></svg><span class="txt">Ateliers</span></button>
+      <button type="button" class="outil" sc-camel-on-click="{{sourcesOuvre}}" aria-expanded="{{sourcesOn}}" aria-label="Sources et simplifications"><svg width="19" height="19" sc-camel-view-box="0 0 19 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="7.8"></circle><path d="M7.4 7.4a2.2 2.2 0 1 1 3.1 2c-.7.3-1 .7-1 1.4M9.5 13.4v.1"></path></svg></button>
+      <sc-if value="{{menuOn}}" hint-placeholder-val="{{ false }}"><nav class="menu verre" aria-label="Les ateliers du glossaire">
+        <a href="moteur-asynchrone.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8.6"></circle><circle cx="11" cy="11" r="2.2" fill="currentColor"></circle><path d="M11 5.2v1.6M11 15.2v1.6M5.2 11h1.6M15.2 11h1.6" stroke-linecap="round"></path></svg></i><span><b>Moteur asynchrone</b><small>Du courant au mouvement</small></span></a>
+        <a href="correcteur-pid.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 7.5h18" stroke-width="1.6" stroke-dasharray="2.4 2.4"></path><path d="M2 19c3.6 0 3.8-14.5 7.2-14.5S12.4 9 20 7.5" stroke-width="2.2" stroke-linecap="round"></path></svg></i><span><b>Correcteur PID</b><small>Amener un axe sur sa consigne</small></span></a>
+        <a href="os-temps-reel.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="12.4" r="7.6"></circle><path d="M11 8.2v4.4l3 1.8M8.6 1.8h4.8"></path></svg></i><span><b>OS temps réel</b><small>Faire passer l’urgence en premier</small></span></a>
+        <a href="systemes-communication.html"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15h18M6.5 15V9M15.5 15V9"></path><circle cx="6.5" cy="6.5" r="2.3" fill="currentColor"></circle><circle cx="15.5" cy="6.5" r="2.3" fill="currentColor"></circle></svg></i><span><b>Bus CAN</b><small>Plusieurs cartes sur deux fils</small></span></a>
+        <a href="ros2.html" aria-current="page"><i><svg width="22" height="22" sc-camel-view-box="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.4 11h9.2" stroke-linecap="round"></path><circle cx="4" cy="11" r="2.6" fill="currentColor"></circle><circle cx="18" cy="11" r="2.6" fill="currentColor"></circle></svg></i><span><b>ROS 2</b><small>Des nœuds qui s’échangent des messages</small></span></a>
+      </nav></sc-if>
+    </div>
   </header>
-  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>YOLO, qui repère les colis, est plus lent que la caméra : les images attendent et vieillissent. Avec une file d’une seule image, le retard fond.</p></section>
-  <main class="corps">
-    <div class="scene">
-      <section class="carte vue vedette" aria-label="Le chemin des images">
-        <div class="boite"><canvas id="flux" role="img" aria-label="La caméra filme un convoyeur. Le nœud camera_node publie ses images sur le topic /image_raw. Elles attendent dans la file de yolo_node, qui les analyse une par une. Sur l’image analysée, un cadre montre où le colis se trouve en vrai."></canvas></div>
-      </section>
-      <section class="carte vue fin" aria-label="Âge de l’image">
-        <h3>Âge de l’image (ms) <span>début d’analyse <b id="v-prise"></b>, fin <b id="v-sortie"></b></span></h3>
-        <div class="boite"><canvas id="age" role="img" aria-label="Âge de l’image que YOLO analyse, au fil du temps : il monte pendant l’analyse, puis retombe quand YOLO prend l’image suivante"></canvas></div>
-      </section>
-      <section class="carte vue suite" aria-label="Terminal de yolo_node">
-        <h3>Terminal de yolo_node <span id="v-bilan"></span></h3>
-        <div class="term" id="term"></div>
-      </section>
-    </div>
-    <div class="cote">
-      <section class="carte bloc" aria-label="Essais">
-        <h3>Essais en un clic</h3>
-        <div class="essais">
-          <button type="button" id="e-10" aria-pressed="true">File de 10 images</button><button type="button" id="e-1" aria-pressed="false">File d’une seule image</button>
-          <button type="button" id="e-qos" aria-pressed="false">QoS incompatibles</button><button type="button" id="e-rqt" aria-pressed="false">Ajouter rqt</button>
-          <button type="button" id="e-be" aria-pressed="false">Images perdues, BEST_EFFORT</button><button type="button" id="e-re" aria-pressed="false">Images perdues, RELIABLE</button>
-        </div>
-        <p class="mot" id="mot" role="status"></p>
-      </section>
-      <section class="carte bloc" aria-label="Réglages">
-        <label class="rg"><span>Caméra</span><output></output><input type="range" id="cam" min="5" max="60" step="5" value="30"></label>
-        <label class="rg"><span>Temps de YOLO <small>pour une image</small></span><output></output><input type="range" id="yolo" min="10" max="300" step="10" value="100"></label>
-        <label class="rg"><span><b>depth</b> <small>taille de la file de yolo_node</small></span><output></output><input type="range" id="depth" min="1" max="10" step="1" value="10"></label>
-        <div class="lig"><span>camera_node</span><div class="seg" id="pub" role="group" aria-label="Fiabilité offerte par camera_node"><button type="button" data-v="BEST_EFFORT" aria-pressed="true">BEST_EFFORT</button><button type="button" data-v="RELIABLE" aria-pressed="false">RELIABLE</button></div></div>
-        <div class="lig"><span>yolo_node</span><div class="seg" id="sub" role="group" aria-label="Fiabilité demandée par yolo_node"><button type="button" data-v="BEST_EFFORT" aria-pressed="true">BEST_EFFORT</button><button type="button" data-v="RELIABLE" aria-pressed="false">RELIABLE</button></div></div>
-        <div class="lig"><span>Réseau</span><div class="seg" id="perte" role="group" aria-label="Pertes du réseau"><button type="button" data-v="0" aria-pressed="true">parfait</button><button type="button" data-v="0.2" aria-pressed="false">perd 1 image sur 5</button></div></div>
-      </section>
-      <details class="carte"><summary>Les mots : nœud, topic, QoS…</summary><div>
-        <ul><li><b>Nœud</b> : un programme qui fait une seule chose.</li>
-        <li><b>Topic</b> : un canal avec un nom, dans lequel on envoie des messages.</li>
-        <li><b>Publisher</b> : celui qui envoie. <b>Subscriber</b> : celui qui écoute. Les deux ne se connaissent pas.</li>
-        <li><b>YOLO</b> : un réseau de neurones qui repère les objets dans une image. <b>rqt</b> : l’outil de ROS 2 qui affiche ce qui passe sur un topic.</li>
-        <li><b>QoS</b> : les réglages de la communication.</li>
-        <li><b>RELIABLE</b> : le message est renvoyé s’il est perdu. Pour un ordre.</li>
-        <li><b>BEST_EFFORT</b> : s’il est perdu, tant pis. Pour une image ou un capteur rapide.</li>
-        <li><b>depth</b> : la taille de la file d’attente. Pleine, elle jette la plus vieille image.</li></ul>
-      </div></details>
-      <details class="carte"><summary>Le même réglage en Python</summary><div><pre class="py" id="py"></pre><p>Un nombre seul, comme <b>1</b> dans l’article, règle <b>depth</b> ; le reste garde sa valeur par défaut (RELIABLE).</p></div></details>
-      <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
-        <ul><li>30 images par seconde sur <b>/image_raw</b> : l’article. 10 images et RELIABLE sont les valeurs par défaut de ROS 2.</li>
-        <li>File pleine : l’image prise a entre (depth − 1) et depth périodes de caméra, plus le trajet. À la fin, ajoute le temps de YOLO.</li>
-        <li>Valeurs choisies pour l’animation : YOLO 100 ms, trajet 20 ms, renvoi 40 ms après la perte, convoyeur à 1 m/s. Position du colis comptée depuis le bord gauche de l’image.</li>
-        <li>En RELIABLE, une image n’est donnée à yolo_node que si toutes les précédentes sont arrivées (documentation de Fast DDS).</li>
-        <li>rqt écoute en BEST_EFFORT, comme rqt_image_view : il s’accorde avec tous les publishers.</li>
-        <li>Simplifications : camera_node garde chaque image jusqu’à ce qu’elle arrive (en vrai, sa propre file limite les renvois), et une perte est vue tout de suite (en vrai, un peu plus tard). Une QoS se choisit au lancement du nœud : ici, changer la fiabilité relance les nœuds, mais <b>depth</b> s’applique tout de suite.</li>
-        <li>Modèles 3D : <a href="https://sketchfab.com/3d-models/0819b51c59c3407cb98f0e2c75029e30">« Simple rubber conveyor »</a> de scailman et <a href="https://sketchfab.com/3d-models/8986ba512f704ac5b253286a0d1ad8bb">« Set of Cardboard Boxes »</a> de NotAnotherApocalypticCo., licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, rendus en image ; caméra <a href="https://github.com/IntelRealSense/realsense-ros">RealSense D435</a> d’Intel, licence Apache 2.0, teintes ajoutées.</li></ul>
-      </div></details>
-    </div>
-  </main>
+  <div class="{{quatreC}}">
+    <div class="bout" style="--k:var(--b)"><i></i>camera_node</div>
+    <sc-for list="{{quatre}}" as="c" hint-placeholder-count="4"><button type="button" class="{{c.cl}}" style="{{c.st}}" data-q="{{c.q}}" aria-pressed="{{c.on}}" sc-camel-on-click="{{c.va}}"><span><b>{{c.t}}</b><small>{{c.s}}</small></span></button></sc-for>
+    <div class="bout" data-q="4" style="--k:var(--o)"><i></i>yolo_node<small>{{arrivee}}</small></div>
+    <canvas ref="{{refVoyage4}}" aria-hidden="true"></canvas>
+  </div>
+  <div class="{{couchesC}}" ref="{{refCouches}}">
+    <sc-if value="{{deux}}" hint-placeholder-val="{{ true }}"><div class="mach" style="grid-area:1/1/7/2"></div></sc-if><sc-if value="{{deux}}" hint-placeholder-val="{{ true }}"><div class="mach" style="grid-area:1/3/7/4"></div></sc-if><sc-if value="{{seule}}" hint-placeholder-val="{{ false }}"><div class="mach" style="grid-area:1/1/9/4"></div></sc-if>
+    <div class="qui" style="grid-area:1/1;--k:var(--b)"><i></i>camera_node<sc-if value="{{deux}}" hint-placeholder-val="{{ true }}"><small>machine 1</small></sc-if></div>
+    <div class="qui" style="grid-area:1/3;--k:var(--o)"><i></i>yolo_node<sc-if value="{{deux}}" hint-placeholder-val="{{ true }}"><small>machine 2</small></sc-if></div>
+    <sc-if value="{{seule}}" hint-placeholder-val="{{ false }}"><p class="lien" style="grid-area:1/2">une seule machine</p></sc-if>
+    <sc-for list="{{blocs}}" as="c" hint-placeholder-count="10"><button type="button" class="{{c.cl}}" style="{{c.st}}" data-c="{{c.c}}" aria-pressed="{{c.on}}" sc-camel-on-click="{{c.va}}"><em>{{c.n}}</em><span><b>{{c.t}}<sc-if value="{{c.eOn}}" hint-placeholder-val="{{ true }}"><u>{{c.e}}</u></sc-if></b><small>{{c.s}}</small></span></button></sc-for>
+    <div class="lien" style="grid-area:2/2;--k:var(--b)">ton code voit<b>un topic</b><i></i></div>
+    <sc-if value="{{vus}}" hint-placeholder-val="{{ true }}"><div class="lien" style="grid-area:6/2;--k:var(--v)">ils se trouvent<b>tout seuls</b><i></i></div></sc-if>
+    <sc-if value="{{vusPas}}" hint-placeholder-val="{{ false }}"><div class="lien" style="grid-area:6/2;--k:var(--r)">ils ne se<b class="cr">voient pas</b><i></i></div></sc-if>
+    <button type="button" class="{{netC}}" style="{{netS}}" data-c="net" aria-pressed="{{netOn}}" sc-camel-on-click="{{netVa}}"><em>6</em><span><b>{{netT}}</b><small>{{netD}}</small></span></button>
+    <canvas ref="{{refVoyage}}" aria-hidden="true"></canvas>
+  </div>
+  <p class="but verre"><span>{{but}}</span></p>
+  <aside class="cote g">
+    <section class="pan verre" aria-label="Réglages">
+      <sc-if value="{{v0}}" hint-placeholder-val="{{ true }}"><div class="titre"><h2>Ajoute des abonnés</h2></div><label class="rg" style="--p:{{subsP}};--c:var(--o)"><span>Abonnés</span><output>{{subs}}</output><input type="range" min="0" max="3" step="1" value="{{subs}}" sc-camel-on-change="{{subsCh}}" aria-label="Nombre d’abonnés au topic /image_raw"></label><sc-if value="{{debut0}}" hint-placeholder-val="{{ true }}"><div class="commence dessous" style="--fl:14%"><b>Commence ici</b><span>passe à 3</span></div></sc-if></sc-if>
+      <sc-if value="{{vC}}" hint-placeholder-val="{{ false }}"><div class="titre"><h2>Change le langage</h2></div><div class="seg" role="group" aria-label="Langage de camera_node"><button type="button" aria-pressed="{{aPy}}" sc-camel-on-click="{{aPyVa}}">Python</button><button type="button" aria-pressed="{{aCpp}}" sc-camel-on-click="{{aCppVa}}">C++</button></div><sc-if value="{{debutC}}" hint-placeholder-val="{{ true }}"><div class="commence dessous" style="--fl:74%"><b>Commence ici</b><span>clique sur C++</span></div></sc-if></sc-if>
+      <sc-if value="{{v1}}" hint-placeholder-val="{{ false }}"><div class="titre"><h2>Règle la file</h2></div><label class="rg" style="--p:{{depthP}};--c:var(--o)"><span>depth<small>places dans la file</small></span><output>{{depth}}<small>{{depthU}}</small></output><input type="range" min="1" max="10" step="1" value="{{depth}}" sc-camel-on-change="{{depthCh}}" aria-label="depth, nombre de places dans la file de yolo_node"></label><sc-if value="{{debut1}}" hint-placeholder-val="{{ true }}"><div class="commence dessous"><b>Commence ici</b><span>passe depth à 1</span></div></sc-if></sc-if>
+      <sc-if value="{{v2}}" hint-placeholder-val="{{ false }}"><div class="titre"><h2>Accorde les deux nœuds</h2></div><div class="champ2"><span>camera_node <em>propose</em></span><div class="seg" role="group" aria-label="Fiabilité proposée par camera_node"><button type="button" aria-pressed="{{pubB}}" sc-camel-on-click="{{pubBva}}">BEST_EFFORT</button><button type="button" aria-pressed="{{pubR}}" sc-camel-on-click="{{pubRva}}">RELIABLE</button></div></div><div class="champ2"><span>yolo_node <em>demande</em></span><div class="seg" role="group" aria-label="Fiabilité demandée par yolo_node"><button type="button" aria-pressed="{{subB}}" sc-camel-on-click="{{subBva}}">BEST_EFFORT</button><button type="button" aria-pressed="{{subR}}" sc-camel-on-click="{{subRva}}">RELIABLE</button></div></div><sc-if value="{{debut2}}" hint-placeholder-val="{{ true }}"><div class="commence dessous" style="--fl:74%"><b>Commence ici</b><span>clique sur RELIABLE</span></div></sc-if></sc-if>
+      <div class="pile trois"><sc-for list="{{essais}}" as="e" hint-placeholder-count="3"><button type="button" class="essai" aria-pressed="{{e.on}}" sc-camel-on-click="{{e.va}}"><em>{{e.n}}</em><span><b>{{e.t}}</b></span></button></sc-for></div>
+      <button type="button" class="plus" aria-expanded="{{plusG}}" sc-camel-on-click="{{plusGva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button>
+      <sc-if value="{{g0}}" hint-placeholder-val="{{ false }}"><div class="pile suite"><sc-for list="{{noeuds}}" as="n" hint-placeholder-count="4"><button type="button" class="inter" aria-pressed="{{n.on}}" sc-camel-on-click="{{n.va}}" style="{{n.st}}"><i></i><span><b>{{n.t}}</b><small>{{n.s}}</small></span></button></sc-for><label class="rg" style="--p:{{camP0}};--c:var(--b)"><span>Caméra</span><output>{{cam}}<small>images/s</small></output><input type="range" min="5" max="30" step="5" value="{{cam}}" sc-camel-on-change="{{camCh}}" aria-label="Cadence de la caméra, en images par seconde"></label></div></sc-if>
+      <sc-if value="{{gC}}" hint-placeholder-val="{{ false }}"><div class="suite"><div class="champ2"><span>Schéma</span><div class="seg" role="group" aria-label="Détail du schéma"><button type="button" aria-pressed="{{schS}}" sc-camel-on-click="{{schSva}}">4 couches</button><button type="button" aria-pressed="{{schC}}" sc-camel-on-click="{{schCva}}">6, des deux côtés</button></div></div><sc-if value="{{complet}}" hint-placeholder-val="{{ false }}"><div class="pile" style="margin-top:.6rem"><div class="duo"><span>yolo_node</span><div class="seg" role="group" aria-label="Langage de yolo_node"><button type="button" aria-pressed="{{bPy}}" sc-camel-on-click="{{bPyVa}}">Python</button><button type="button" aria-pressed="{{bCpp}}" sc-camel-on-click="{{bCppVa}}">C++</button></div></div></div></sc-if><div class="champ2"><span>DDS <em>le même des deux côtés</em></span><div class="seg" role="group" aria-label="Choix du DDS"><button type="button" aria-pressed="{{fast}}" sc-camel-on-click="{{fastVa}}">Fast DDS</button><button type="button" aria-pressed="{{cyclone}}" sc-camel-on-click="{{cycloneVa}}">Cyclone DDS</button></div></div><div class="champ2"><span>Les nœuds sont sur</span><div class="seg" role="group" aria-label="Nombre de machines"><button type="button" aria-pressed="{{m1}}" sc-camel-on-click="{{m1Va}}">une machine</button><button type="button" aria-pressed="{{m2}}" sc-camel-on-click="{{m2Va}}">deux machines</button></div></div><div class="pile" style="margin-top:.6rem"><label class="rg" style="--p:{{tailleP}};--c:var(--j)"><span>Image<small>pixels</small></span><output>{{tailleT}}</output><input type="range" min="0" max="3" step="1" value="{{taille}}" sc-camel-on-change="{{tailleCh}}" aria-label="Taille de l’image" aria-valuetext="{{tailleT}}"></label><label class="rg" style="--p:{{domP}};--c:var(--v)"><span>ROS_DOMAIN_ID<small>de yolo_node</small></span><output>{{dom}}</output><input type="range" min="0" max="5" step="1" value="{{dom}}" sc-camel-on-change="{{domCh}}" aria-label="ROS_DOMAIN_ID de yolo_node, celui de camera_node vaut 0"></label></div></div></sc-if>
+      <sc-if value="{{g1}}" hint-placeholder-val="{{ false }}"><div class="pile suite"><label class="rg" style="--p:{{yoloP}};--c:var(--o)"><span>YOLO<small>par image</small></span><output>{{yolo}}<small>ms</small></output><input type="range" min="10" max="300" step="10" value="{{yolo}}" sc-camel-on-change="{{yoloCh}}" aria-label="Temps d’analyse de YOLO pour une image, en millisecondes"></label><label class="rg" style="--p:{{camP}};--c:var(--b)"><span>Caméra</span><output>{{cam}}<small>images/s</small></output><input type="range" min="5" max="60" step="5" value="{{cam}}" sc-camel-on-change="{{camCh}}" aria-label="Cadence de la caméra, en images par seconde"></label><label class="rg" style="--p:{{trajetP}};--c:var(--j)"><span>Trajet<small>réseau</small></span><output>{{trajet}}<small>ms</small></output><input type="range" min="5" max="60" step="5" value="{{trajet}}" sc-camel-on-change="{{trajetCh}}" aria-label="Durée du trajet sur le réseau, en millisecondes"></label></div></sc-if>
+      <sc-if value="{{g2}}" hint-placeholder-val="{{ false }}"><div class="pile suite"><label class="rg" style="--p:{{perteP}};--c:var(--r)"><span>Pertes<small>du réseau</small></span><output>{{pertePc}}<small>%</small></output><input type="range" min="0" max="50" step="5" value="{{perteV}}" sc-camel-on-change="{{perteCh}}" aria-label="Part des images perdues par le réseau, en pour cent"></label><label class="rg" style="--p:{{trajetP}};--c:var(--j)"><span>Trajet<small>réseau</small></span><output>{{trajet}}<small>ms</small></output><input type="range" min="5" max="60" step="5" value="{{trajet}}" sc-camel-on-change="{{trajetCh}}" aria-label="Durée du trajet sur le réseau, en millisecondes"></label></div></sc-if>
+    </section>
+  </aside>
+  <div class="centre"></div>
+  <aside class="cote d">
+    <section class="pan verre" aria-label="La réponse">
+      <h2 class="sujet">{{V.s}}</h2>
+      <p class="{{V.gc}}">{{V.g}}<small>{{V.u}}</small></p>
+      <p class="phrase" role="status">{{V.d}}</p>
+      <sc-if value="{{codeOn}}" hint-placeholder-val="{{ false }}"><p class="code" style="margin-top:.7rem">{{V.cc}}</p></sc-if>
+      <sc-if value="{{libre}}" hint-placeholder-val="{{ false }}"><button type="button" class="suis" sc-camel-on-click="{{suis}}">Suivre le message</button></sc-if>
+      <button type="button" class="plus" aria-expanded="{{plusD}}" sc-camel-on-click="{{plusDva}}">Aller plus loin<svg width="14" height="14" sc-camel-view-box="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5l4.500 4.500L11.500 5"></path></svg></button>
+      <sc-if value="{{d0}}" hint-placeholder-val="{{ false }}"><dl class="pile suite"><div class="lig"><dt>camera_node publie</dt><dd class="cb">{{V.publie}} <small>images/s</small></dd></div><div class="lig"><dt>yolo_node reçoit</dt><dd class="co">{{V.recoit}} <small>images/s</small></dd></div><div class="lig"><dt>rqt reçoit</dt><dd class="cv">{{V.recoitR}} <small>images/s</small></dd></div><div class="lig"><dt>ros2 bag reçoit</dt><dd class="cj">{{V.recoitB}} <small>images/s</small></dd></div></dl></sc-if>
+      <sc-if value="{{dC}}" hint-placeholder-val="{{ false }}"><dl class="pile suite"><div class="lig"><dt>Image, 3 octets par pixel</dt><dd>{{octets}}</dd></div><sc-if value="{{coupee}}" hint-placeholder-val="{{ true }}"><div class="calcul"><span class="frac"><span>{{octets}}</span><span>{{morceau}}</span></span><span style="flex:1;color:var(--n)">= {{rapport}}</span><b class="nbm">{{nb}}<small>morceaux</small></b></div></sc-if>
+          <sc-if value="{{entiere}}" hint-placeholder-val="{{ false }}"><div class="lig"><dt>Paquets UDP pour l’image</dt><dd class="cv">0</dd></div></sc-if>
+          <div class="lig"><dt>À 30 images/s</dt><dd>{{debit}} <small>Mo/s</small></dd></div><sc-if value="{{vusPas}}" hint-placeholder-val="{{ false }}"><div class="lig"><dt>Ports de découverte</dt><dd class="cr">7400 et {{port}}</dd></div></sc-if></dl></sc-if>
+      <sc-if value="{{d1}}" hint-placeholder-val="{{ false }}"><dl class="pile suite"><div class="lig"><dt>Images analysées</dt><dd>{{V.analyse}} <small>par s</small></dd></div><div class="lig"><dt>Images jetées</dt><dd class="cr">{{V.jetees}} <small>par s</small></dd></div><sc-if value="{{plein}}" hint-placeholder-val="{{ true }}"><div class="calcul"><span>Attente<br>au plus</span><span class="frac"><span>{{depth}} {{depthU}}</span><span>{{cam}} images/s</span></span><span>=</span><b>{{attente}} ms</b></div></sc-if></dl></sc-if>
+      <sc-if value="{{d2}}" hint-placeholder-val="{{ false }}"><div class="suite"><sc-raw-table class="compat"><sc-raw-thead><sc-raw-tr><sc-raw-td></sc-raw-td><sc-raw-th scope="col">demande<b>BEST_EFFORT</b></sc-raw-th><sc-raw-th scope="col">demande<b>RELIABLE</b></sc-raw-th></sc-raw-tr></sc-raw-thead><sc-raw-tbody>
+          <sc-raw-tr><sc-raw-th scope="row">propose<b>BEST_EFFORT</b></sc-raw-th><sc-raw-td class="{{cBB}}"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.600l4 4 8-9"></path></svg>passe</sc-raw-td><sc-raw-td class="{{cBR}}"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"></path></svg>rien</sc-raw-td></sc-raw-tr>
+          <sc-raw-tr><sc-raw-th scope="row">propose<b>RELIABLE</b></sc-raw-th><sc-raw-td class="{{cRB}}"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.600l4 4 8-9"></path></svg>passe</sc-raw-td><sc-raw-td class="{{cRR}}"><svg width="20" height="20" sc-camel-view-box="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.600l4 4 8-9"></path></svg>passe</sc-raw-td></sc-raw-tr></sc-raw-tbody></sc-raw-table><dl class="pile" style="margin-top:.6rem"><div class="lig"><dt>Reçues</dt><dd>{{V.recues}}</dd></div><div class="lig"><dt>Perdues en route</dt><dd class="cr">{{V.perdues}}</dd></div><div class="lig"><dt>Renvoyées</dt><dd class="cv">{{V.renvoyees}}</dd></div></dl></div></sc-if>
+    </section>
+  </aside>
+  <section class="dock verre" aria-label="{{dockT}}" style="{{dockS2}}">
+    <div class="dtete"><h2>{{dockT}}</h2><p>{{dockS}}</p></div>
+    <canvas ref="{{refDock}}" style="height:8.4rem;display:{{dockC}}" role="img" aria-label="{{dockN}}"></canvas>
+    <sc-if value="{{term0}}" hint-placeholder-val="{{ true }}"><div class="term"><p class="cmd">{{cmd}}</p><sc-for list="{{lignes}}" as="l" hint-placeholder-count="4"><p>{{l.t}}</p></sc-for></div></sc-if>
+    <sc-if value="{{term2}}" hint-placeholder-val="{{ false }}"><div class="term"><p class="cmd">$ ros2 run vision yolo_node</p><p class="w">{{warn}}</p></div></sc-if>
+  </section>
+  <div class="barre verre" role="toolbar" aria-label="Temps">
+    <button type="button" class="outil fort" sc-camel-on-click="{{lecture}}"><sc-if value="{{marche}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" sc-camel-view-box="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2.5" y="1.5" width="4" height="13" rx="1.2"></rect><rect x="9.5" y="1.5" width="4" height="13" rx="1.2"></rect></svg></sc-if><sc-if value="{{arret}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" sc-camel-view-box="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 1.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L4.7 1.1a.8.8 0 0 0-1.2.7z"></path></svg></sc-if>{{lectureT}}</button>
+    <sc-if value="{{complet}}" hint-placeholder-val="{{ false }}"><button type="button" class="outil" sc-camel-on-click="{{suivant}}"><svg width="16" height="16" sc-camel-view-box="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 3l5 5-5 5M12.500 3v10"></path></svg>Couche suivante</button></sc-if><sc-if value="{{lentOn}}" hint-placeholder-val="{{ true }}"><span class="info">{{lent}}</span></sc-if><i class="sep"></i>
+    <button type="button" class="outil" sc-camel-on-click="{{themeCh}}" aria-label="{{themeNom}}"><svg width="19" height="19" sc-camel-view-box="0 0 19 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 11.3A6.8 6.8 0 0 1 7.7 3.2a6.8 6.8 0 1 0 8.1 8.1z"></path></svg></button>
+  </div>
+  <sc-if value="{{sourcesOn}}" hint-placeholder-val="{{ false }}"><aside class="tiroir verre" aria-label="Les mots, le code et les sources">
+    <div class="tete" style="padding:0"><h2>Les mots, le code, les sources</h2><button type="button" class="outil" sc-camel-on-click="{{sourcesOuvre}}" aria-label="Fermer"><svg width="16" height="16" sc-camel-view-box="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></div>
+    <h3 style="margin-top:.2rem">Les mots</h3>
+    <ul><li><b>Nœud</b>&nbsp;: un programme qui fait une seule chose.</li><li><b>Le facteur</b> du schéma simple réunit rmw et le DDS. <b>La bibliothèque</b> réunit rclpy (ou rclcpp) et rcl. «&nbsp;Aller plus loin&nbsp;» montre les six couches des deux côtés.</li><li><b>Topic</b>&nbsp;: un canal avec un nom, dans lequel on envoie des messages.</li><li><b>Publisher</b>&nbsp;: celui qui envoie. <b>Subscriber</b>&nbsp;: celui qui écoute. Les deux ne se connaissent pas.</li><li><b>YOLO</b>&nbsp;: un réseau de neurones qui repère les objets dans une image. <b>rqt</b>&nbsp;: l’outil de ROS 2 qui affiche ce qui passe sur un topic. yolo_node publie à son tour ce qu’il a trouvé, sur un autre topic.</li><li><b>QoS</b>&nbsp;: les réglages de la communication.</li><li><b>RELIABLE</b>&nbsp;: le message est renvoyé s’il est perdu. Pour un ordre.</li><li><b>BEST_EFFORT</b>&nbsp;: s’il est perdu, il n’est pas renvoyé. Pour une image ou un capteur rapide.</li><li><b>DDS</b>&nbsp;: la norme que ROS 2 utilise pour transporter les messages. Plusieurs logiciels la suivent&nbsp;: Fast DDS, Cyclone DDS, Connext.</li><li><b>rmw</b>&nbsp;: l’interface qui permet à ROS 2 de changer de DDS.</li><li><b>ros2 bag</b>&nbsp;: l’outil qui enregistre les messages d’un topic.</li><li><b>depth</b>&nbsp;: la taille de la file d’attente. Pleine, elle jette la plus vieille image.</li></ul>
+    <h3>Le même réglage en Python</h3>
+    <div class="py"><sc-for list="{{py}}" as="l" hint-placeholder-count="10"><div class="{{l.c}}">{{l.t}}</div></sc-for></div>
+    <p style="margin-top:.45rem">Un nombre seul, comme <b>1</b> dans l’article, règle <b>depth</b>. Le reste garde sa valeur par défaut (RELIABLE).</p>
+    <h3>Changer une couche dans un terminal</h3>
+    <div class="py"><div class="com"># dans chaque terminal, avant de lancer le nœud</div><div class="com"># prendre un autre DDS</div><div>export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp</div><div class="com"># changer de groupe</div><div>export ROS_DOMAIN_ID=1</div></div>
+    <h3>Les couches</h3>
+    <ul><li>Ordre des couches, rcl en C sous rclpy et rclcpp, découverte et sérialisation confiées au DDS&nbsp;: documentation de ROS 2 Jazzy, <a href="https://docs.ros.org/en/jazzy/Concepts/Advanced/About-Internal-Interfaces.html">Internal ROS 2 interfaces</a> et <a href="https://docs.ros.org/en/jazzy/Concepts/Basic/About-Client-Libraries.html">Client libraries</a>.</li><li>La mise en octets se fait pendant cet appel au DDS (<a href="https://github.com/eProsima/Fast-DDS/blob/2.14.x/src/cpp/fastdds/publisher/DataWriterImpl.cpp">DataWriterImpl.cpp</a>), avec un code généré pour chaque type de message&nbsp;: <a href="https://github.com/ros2/rmw_fastrtps/tree/jazzy">rmw_fastrtps</a>. À la réception, rcl appelle rmw_take_with_info()&nbsp;: <a href="https://github.com/ros2/ros2_tracing/blob/rolling/doc/design_ros_2.md">ros2_tracing</a>.</li><li>Fast DDS par défaut. Entre deux DDS différents, la communication n’est pas garantie&nbsp;: <a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Different-Middleware-Vendors.html">Different ROS 2 middleware vendors</a>.</li><li>ROS_DOMAIN_ID vaut 0 par défaut. Deux nœuds avec des ID différents ne se découvrent pas&nbsp;: <a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Domain-ID.html">The ROS_DOMAIN_ID</a>. Port de découverte&nbsp;: 7400 + 250 × ID.</li><li>Fast DDS prend la mémoire partagée dès que c’est possible, sinon UDP&nbsp;: <a href="https://github.com/eProsima/Fast-DDS-docs/blob/master/docs/fastdds/env_vars/env_vars.rst">FASTDDS_BUILTIN_TRANSPORTS</a>. Morceaux de 65 500 octets au plus&nbsp;: <a href="https://fast-dds.docs.eprosima.com/en/2.14.x/fastdds/xml_configuration/transports.html">maxMessageSize</a>.</li><li>Cyclone DDS coupe en morceaux de 1344 octets (<a href="https://cyclonedds.io/docs/cyclonedds/latest/config/config_file_reference.html">FragmentSize</a>) et en met plusieurs dans un même paquet&nbsp;: <a href="https://cyclonedds.io/docs/cyclonedds/latest/config/data-path-config.html">Data path configuration</a>. Sa mémoire partagée est désactivée par défaut&nbsp;: <a href="https://github.com/ros2/rmw_cyclonedds/blob/jazzy/shared_memory_support.md">rmw_cyclonedds</a>.</li><li>Simplifications&nbsp;: les en-têtes ne sont pas comptés, donc il peut y avoir un morceau de plus en vrai. Sur un câble Ethernet, IP recoupe encore chaque paquet. En mémoire partagée aussi, Fast DDS écrit l’image par morceaux. Quand il y a trop de morceaux, la page n’en dessine qu’une partie. Le message passe dans chaque couche à une vitesse choisie pour la lecture.</li></ul>
+    <h3>D’où viennent les autres valeurs</h3>
+    <ul><li>30 images par seconde sur <b>/image_raw</b>&nbsp;: l’article. 10 images et RELIABLE sont les valeurs par défaut de ROS 2, et le tableau de compatibilité vient de la même page&nbsp;: <a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">Quality of Service settings</a>.</li><li>Texte de l’avertissement&nbsp;: <a href="https://github.com/ros2/rclpy/blob/jazzy/rclpy/rclpy/event_handler.py">event_handler.py</a> de rclpy. camera_node affiche aussi le sien. L’heure est raccourcie.</li><li>File pleine&nbsp;: la plus vieille image est jetée (<a href="https://fast-dds.docs.eprosima.com/en/latest/fastdds/dds_layer/core/policy/standardQosPolicies.html">Fast DDS, Standard QoS Policies</a>). L’image prise a entre (depth − 1) et depth périodes de caméra, plus le trajet. À la fin, ajoute le temps de YOLO.</li><li>Valeurs choisies pour l’animation&nbsp;: YOLO 100 ms, trajet 20 ms, une image renvoyée arrive deux trajets plus tard, convoyeur à 1 m/s. YOLO passe à 30 ms dans l’onglet 1 et à 20 ms dans l’onglet 4&nbsp;: rien n’attend et on ne voit que le sujet de l’onglet. Position du colis comptée depuis le bord gauche de l’image.</li><li>En RELIABLE, une image n’est donnée à yolo_node que si toutes les précédentes sont arrivées (même page de Fast DDS).</li><li>rqt écoute en BEST_EFFORT, comme <a href="https://github.com/ros-visualization/rqt_image_view/blob/jazzy/src/rqt_image_view/image_view.cpp">rqt_image_view</a>&nbsp;: il s’accorde avec tous les publishers.</li><li>Simplifications&nbsp;: camera_node garde chaque image jusqu’à ce qu’elle arrive (en vrai, sa propre file limite les renvois). Une perte est vue tout de suite (en vrai, un peu plus tard). Une QoS se choisit au lancement du nœud&nbsp;: ici, changer la fiabilité relance les nœuds, mais <b>depth</b> s’applique tout de suite.</li><li>Modèles 3D&nbsp;: <a href="https://sketchfab.com/3d-models/0819b51c59c3407cb98f0e2c75029e30">«&nbsp;Simple rubber conveyor&nbsp;»</a> de scailman et <a href="https://sketchfab.com/3d-models/8986ba512f704ac5b253286a0d1ad8bb">«&nbsp;Set of Cardboard Boxes&nbsp;»</a> de NotAnotherApocalypticCo., licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, modifiés et rendus en image&nbsp;; caméra <a href="https://github.com/IntelRealSense/realsense-ros">RealSense D435</a> d’Intel, licence <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>, teintes ajoutées. Éclairage&nbsp;: <a href="https://polyhaven.com/a/small_workshop">small_workshop</a> de Poly Haven, licence CC0 1.0.</li></ul>
+  </aside></sc-if>
 </div>
-<script>
-// @commun
-
-// ---------- Le calcul : une simulation à événements, en millisecondes ----------
-// Un publisher, des abonnés. Chaque abonné a son trajet, sa file KEEP_LAST (pleine : la plus vieille est jetée) et traite une image à la fois.
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;nuit&quot;,&quot;jour&quot;],&quot;default&quot;:&quot;nuit&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+// ---------- Le calcul : celui de la page d'origine, une simulation à événements, en millisecondes ----------
+const { TAU, borne, fr, hasard, texte, trait, fleche, boite, rond, etiquette } = Coque;
 const BE = 'BEST_EFFORT', RE = 'RELIABLE', TRAJET = 20;
 const compatible = (offre, demande) => !(offre === BE && demande === RE);      // documentation de ROS 2 : les trois autres couples passent
 class Abonne {
   constructor(nom, depth, fiab, duree) { Object.assign(this, { nom, depth, fiab, duree, tirage: hasard(5) }); this.vide(0); }
-  // suivant : numéro attendu, pour rendre les images dans l'ordre en RELIABLE
-  vide(n) { Object.assign(this, { vol: [], retenues: [], file: [], travail: null, fait: null, suivant: n + 1, perdues: 0, renvoyees: 0, jetees: 0, recues: 0 }); this.zero(); }
-  zero() { this.H = { finie: [], jetee: [] }; }
+  vide(n) { Object.assign(this, { vol: [], retenues: [], file: [], travail: null, fait: null, suivant: n + 1, perdues: 0, renvoyees: 0, recues: 0 }); }
 }
 class Graphe {
-  constructor(o) { Object.assign(this, { t: 0, n: 0, periode: 1000 / 30, prochaine: 0, offre: BE, perte: 0, abonnes: [], H: [], quand: () => {} }, o); }
+  constructor(o) { Object.assign(this, { t: 0, n: 0, periode: 1000 / 30, prochaine: 0, offre: BE, perte: 0, trajet: TRAJET, abonnes: [], quand: () => {} }, o); }
   relance() { this.abonnes.forEach(a => a.vide(this.n)); }
   fiable(a) { return this.offre === RE && a.fiab === RE; }
-  note(L) { L.push(this.t); while (L[0] < this.t - 3000) L.shift(); }
   publie() {
-    const m = { n: ++this.n, t: this.t }; this.note(this.H); this.prochaine = this.t + this.periode;
-    for (const a of this.abonnes) if (compatible(this.offre, a.fiab)) this.envoie(a, m, 0, this.t);
+    const m = { n: ++this.n, t: this.t }; this.prochaine = this.t + this.periode;
     this.quand('publiee', null, m);
+    for (const a of this.abonnes) if (compatible(this.offre, a.fiab)) this.envoie(a, m, 0, this.t);
   }
-  envoie(a, m, essai, part) { a.vol.push({ m, essai, part, arrive: part + TRAJET, perdu: a.tirage() < this.perte }); }
+  envoie(a, m, essai, part) { a.vol.push({ m, essai, part, arrive: part + this.trajet, perdu: a.tirage() < this.perte }); }
   arrive(a, v) {
     a.vol.splice(a.vol.indexOf(v), 1);
-    if (v.perdu) { a.perdues++; if (this.fiable(a)) { a.renvoyees++; this.envoie(a, v.m, v.essai + 1, this.t + TRAJET); } return; }      // un trajet pour réclamer l'image, un autre pour la renvoyer
+    if (v.perdu) { a.perdues++; this.quand('perdue', a, v.m); if (this.fiable(a)) { a.renvoyees++; this.quand('renvoyee', a, v.m); this.envoie(a, v.m, v.essai + 1, this.t + this.trajet); } return; }      // un trajet pour réclamer l'image, un autre pour la renvoyer
     if (!this.fiable(a)) return this.range(a, v.m);
     a.retenues.push(v.m); a.retenues.sort((p, q) => p.n - q.n);
     while (a.retenues.length && a.retenues[0].n === a.suivant) { a.suivant++; this.range(a, a.retenues.shift()); }
   }
   range(a, m) {
-    a.recues++;
+    a.recues++; this.quand('recue', a, m);
     if (a.file.length >= a.depth) this.jette(a);
     a.file.push({ m, recu: this.t }); if (!a.travail) this.prend(a);
   }
-  jette(a) { const f = a.file.shift(); a.jetees++; this.note(a.H.jetee); this.quand('jetee', a, f.m); }
+  jette(a) { const f = a.file.shift(); this.quand('jetee', a, f.m); }
   prend(a) { const f = a.file.shift(); a.travail = f ? { ...f, debut: this.t, fin: this.t + a.duree } : null; if (f) this.quand('prise', a, f.m); }
-  finit(a) { a.fait = a.travail; this.note(a.H.finie); this.quand('finie', a, a.fait.m); this.prend(a); }
+  finit(a) { a.fait = a.travail; this.quand('finie', a, a.fait.m); this.prend(a); }
   // Joue les événements dans l'ordre jusqu'à l'instant voulu ; à égalité : arrivée, fin d'analyse, puis nouvelle image
   avance(jusqua) {
     for (;;) {
@@ -139,288 +211,427 @@ class Graphe {
     this.t = jusqua;
   }
 }
-const rythme = L => L.length < 2 ? 0 : 1000 * (L.length - 1) / (L[L.length - 1] - L[0]);      // images par seconde, mesurées sur 3 s au plus
 
-// Images jetées par seconde, depuis que la file déborde, comptées entre deux fins d'analyse : un nombre entier de cycles, donc juste dès le deuxième
-function rejets(a) { const J = a.H.jetee, F = a.H.finie.filter(t => t >= J[0]), z = F[F.length - 1]; return F.length < 2 ? 0 : 1000 * J.filter(t => t > F[0] && t <= z).length / (z - F[0]); }
-
-// ---------- La scène filmée ----------
-// Colis à 1 m/s, un tous les 68 cm ; positions en mètres, comptées depuis le centre du champ (1,30 m de large). Cotes : images/ros2/reduire.py
-const VIT = .001, ECART = .68, CHAMP = 1.3, HC = CHAMP / 1.5;
+// ---------- La scène filmée : colis à 1 m/s, un tous les 68 cm ; mètres comptés depuis le centre du champ (1,30 m) ----------
+const VIT = .001, ECART = .68, CHAMP = 1.3;
 const PHOTO = { bande: [.134, .584, 1.5], colis: [
   { img: [-.265, -.262, .545, .508], cadre: [-.145, -.155, .29, .23], etiq: [-.075, -.085] },
   { img: [-.287, -.289, .605, .572], cadre: [-.145, -.252, .29, .382], etiq: [-.075, -.1] },
   { img: [-.295, -.287, .616, .57], cadre: [-.215, -.209, .43, .33], etiq: [.03, -.075] }] };
-const placeColis = (i, t) => VIT * t - i * ECART;
-const court = n => n % 1000;      // numéro d'image affiché : trois chiffres au plus
-const modele = i => ((i % 3) + 3) % 3, numero = i => ((i % 99) + 99) % 99 + 1;
+const placeColis = (i, t) => VIT * t - i * ECART, court = n => n % 1000, modele = i => ((i % 3) + 3) % 3, numero = i => ((i % 99) + 99) % 99 + 1;
 function visibles(t, marge = .36) { const o = []; for (let i = Math.floor((VIT * t - CHAMP / 2 - marge) / ECART); placeColis(i, t) > -CHAMP / 2 - marge; i++) if (placeColis(i, t) < CHAMP / 2 + marge) o.push(i); return o; }
-// Le colis suivi sur une image : le plus avancé qui sera encore dans le champ quand l'analyse finira ; sinon le dernier entré
 function suivi(t0, t1) { const V = visibles(t0, -.13).sort((a, b) => a - b); return V.find(i => placeColis(i, t1) < CHAMP / 2 - .22) ?? V[V.length - 1]; }
 
-// @base64 FOND annexes/wiki/source/images/ros2/fond.webp
-// @base64 BANDE annexes/wiki/source/images/ros2/bande.webp
-// @base64 COLIS0 annexes/wiki/source/images/ros2/colis0.webp
-// @base64 COLIS1 annexes/wiki/source/images/ros2/colis1.webp
-// @base64 COLIS2 annexes/wiki/source/images/ros2/colis2.webp
-// @base64 CAMERA annexes/wiki/source/images/ros2/camera.webp
-const image64 = s => { const i = new Image(); i.src = 'data:image/webp;base64,' + s; return i; };
-const IMG = { fond: image64(FOND), bande: image64(BANDE), colis: [COLIS0, COLIS1, COLIS2].map(image64), camera: image64(CAMERA) };
+let reveil = () => {}; const VIGN = new Map(), pret = () => { VIGN.clear(); reveil(); };
+const IMG = { fond: Coque.image('@image(ros2/fond)', pret), bande: Coque.image('@image(ros2/bande)', pret), camera: Coque.image('@image(ros2/camera)', pret),
+  colis: ['@image(ros2/colis0)', '@image(ros2/colis1)', '@image(ros2/colis2)'].map(i => Coque.image(i, pret)) };
+const la = i => i.ok && i.naturalWidth;
 // L'image que la caméra prend à l'instant t, dans le rectangle (X, Y, W, W / 1,5)
-function photo(x, X, Y, W, t, r = 8) {
-  const k = W / CHAMP, H = W / 1.5; x.save(); x.beginPath(); x.roundRect(X, Y, W, H, r); x.clip(); x.imageSmoothingQuality = 'high';
-  x.drawImage(IMG.fond, X, Y, W, H);
-  const [by, bh, bl] = PHOTO.bande; for (let b = ((VIT * t) % bl + bl) % bl - bl; b < CHAMP; b += bl) x.drawImage(IMG.bande, X + b * k, Y + by * k, bl * k + .5, bh * k);
+function photo(x, X, Y, W, t, r = 10) {
+  const k = W / CHAMP, H = W / 1.5; x.save(); x.beginPath(); x.roundRect(X, Y, W, H, r); x.clip(); x.imageSmoothingQuality = 'high'; x.fillStyle = '#3A4148'; x.fillRect(X, Y, W, H);
+  if (la(IMG.fond)) x.drawImage(IMG.fond, X, Y, W, H);
+  const [by, bh, bl] = PHOTO.bande; if (la(IMG.bande)) for (let b = ((VIT * t) % bl + bl) % bl - bl; b < CHAMP; b += bl) x.drawImage(IMG.bande, X + b * k, Y + by * k, bl * k + .5, bh * k);
   for (const i of visibles(t)) {
-    const P = PHOTO.colis[modele(i)], cx = X + (CHAMP / 2 + placeColis(i, t)) * k, cy = Y + H / 2, [a, b, w, h] = P.img;
-    x.drawImage(IMG.colis[modele(i)], cx + a * k, cy + b * k, w * k, h * k);
-    if (W > 130) { const [ex, ey] = P.etiq, f = Math.max(12, .075 * k); boite(x, cx + ex * k - .8 * f, cy + ey * k - .56 * f, 1.6 * f, 1.12 * f, 2, '#FBFAF6', 'rgba(0,0,0,.35)', .7); texte(x, String(numero(i)), cx + ex * k, cy + ey * k + .5, { c: '#12161C', al: 'center', t: f, g: 700 }); }
+    const P = PHOTO.colis[modele(i)], cx = X + (CHAMP / 2 + placeColis(i, t)) * k, cy = Y + H / 2, [a, b, w, h] = P.img, I = IMG.colis[modele(i)];
+    if (la(I)) x.drawImage(I, cx + a * k, cy + b * k, w * k, h * k);
+    if (W > 96) { const [ex, ey] = P.etiq, f = Math.max(12, .082 * k); boite(x, cx + ex * k - .8 * f, cy + ey * k - .58 * f, 1.6 * f, 1.16 * f, 2, '#FBFAF6', 'rgba(0,0,0,.35)', .7); texte(x, String(numero(i)), cx + ex * k, cy + ey * k + .5, { c: '#12161C', al: 'center', t: f, g: 700 }); }
   }
   x.restore();
 }
 // Vignette d'un message : la même photo, dessinée une fois puis gardée
-const VIGN = new Map();
 function vignette(x, m, X, Y, W, o = {}) {
   let c = VIGN.get(m.n);
-  if (!c) { c = document.createElement('canvas'); c.width = 192; c.height = 128; photo(c.getContext('2d'), 0, 0, 192 * .6, m.t, 0); const g = c.getContext('2d'); g.clearRect(0, 0, 192, 128); g.save(); g.scale(192 / 129, 192 / 129); photo(g, 0, 0, 129, m.t, 0); g.restore(); VIGN.set(m.n, c); if (VIGN.size > 60) VIGN.delete(VIGN.keys().next().value); }
-  const H = W / 1.5; x.save(); x.globalAlpha *= o.a ?? 1; x.beginPath(); x.roundRect(X, Y, W, H, Math.min(4, W * .08)); x.save(); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(c, X, Y, W, H); x.restore(); x.strokeStyle = o.bord || C.acier3; x.lineWidth = o.l || 1; x.stroke(); x.restore();
+  if (!c) { c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); g.scale(240 / 95, 240 / 95); photo(g, 0, 0, 95, m.t, 0); VIGN.set(m.n, c); if (VIGN.size > 60) VIGN.delete(VIGN.keys().next().value); }
+  const H = W / 1.5, r = Math.min(7, W * .09); x.save(); x.globalAlpha *= o.a ?? 1; x.beginPath(); x.roundRect(X, Y, W, H, r); x.save(); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(c, X, Y, W, H); if (o.voile) { x.fillStyle = o.voile; x.fillRect(X, Y, W, H); } x.restore(); x.beginPath(); x.roundRect(X, Y, W, H, r); x.strokeStyle = o.bord || 'rgba(255,255,255,.5)'; x.lineWidth = o.l || 1; x.stroke(); x.restore();
 }
-
-// ---------- État ----------
-const R = { cam: 30, yolo: 100, depth: 10, pub: BE, sub: BE, perte: 0, rqt: false, note: '' };
-const yolo = new Abonne('yolo_node', 10, BE, 100), rqt = new Abonne('rqt', 5, BE, 2);      // rqt : profil « capteur » de ROS 2, file de 5 en BEST_EFFORT
-const S = new Graphe({ abonnes: [yolo] });
-const FX = [], POS = new Map(), SCIE = [], JOURNAL = [];      // effets en cours, places dessinées, dents de l'âge, lignes du terminal
-let horloge = 0, ecoule = 0, muet = false, precedente = null, cible = 0;
-S.quand = (quoi, a, m) => {
-  if (a === yolo && quoi === 'prise') { const w = a.travail; cible = suivi(m.t, w.fin); SCIE.push({ n: m.n, debut: w.debut, fin: w.fin, m: m.t }); while (SCIE.length > 400 || SCIE.length && SCIE[0].fin < S.t - 3000) SCIE.shift(); }
-  if (a === yolo && quoi === 'finie') { precedente = m; const i = suivi(m.t, a.fait.fin); a.fait.colis = numero(i); a.fait.cm = Math.round(100 * (placeColis(i, m.t) + CHAMP / 2)); JOURNAL.push(a.fait); while (JOURNAL.length > 12) JOURNAL.shift(); }
-  if (!muet && a === yolo && quoi !== 'finie') { const p = POS.get(m.n); FX.push({ quoi, m, t0: horloge, ...(p || L.entree) }); if (FX.length > 40) FX.shift(); }
-};
-
-// ---------- Dessin du chemin des images ----------
-const kFlux = toile('flux'), kAge = toile('age');
-let L = { entree: { x: 0, y: 0, w: 40 } };
-// Le plan : où se trouve chaque chose, pour un grand écran (de gauche à droite) ou un téléphone (de haut en bas)
-function plan() {
-  const { w: W, h: H } = kFlux, gr = W >= 600, k = gr ? borne(Math.min(W / 940, H / 430), 1, 1.32) : 1, o = { W, H, gr, k };
-  if (gr) {
-    const bas = H < 380, res = (bas ? 158 : 200) * k, pw = Math.min(W * (W > 1100 ? .3 : .27), (H - res) * 1.5), ph = pw / 1.5, tuyau = W * .16, libre = Math.max(0, H - res - ph), yq = (bas ? 80 : 104) * k + libre * .35, py = H - ph - 34 * k - libre * .12, xy = pw + 20 + tuyau;
-    o.cam = [0, 0, pw + 20, H]; o.pCam = [10, py, pw]; o.yo = [xy, 0, W - xy, H]; o.pYo = [xy + 12, py, pw]; o.bac = 58 * k; o.court = pw + 20 < 212; o.place = W - (xy + pw + 28) - 12;
-    o.x0 = xy + 12; o.x1 = W - 10 - o.bac; o.yq = yq; o.vmax = 88 * k; o.gros = 32 * k; o.ep = 46 * k;
-    o.chemin = [[pw + 20, yq], [xy, yq]]; const qx = pw + 20 + tuyau * .5, rw = tuyau - 18, ry = py + ph - (tuyau - 32) / 1.5; o.rq = [pw + 29, ry - 42 * k, rw, (rw - 14) / 1.5 + 49 * k]; o.pRq = [pw + 36, ry, rw - 14]; o.branche = [[pw + 20, yq], [qx, yq], [qx, ry - 42 * k]]; o.te = [[qx, yq], [qx, ry - 54 * k]];
-    o.tx = xy + pw + 28; o.gros = Math.min(o.gros, (o.place - 36 * k) / 3.5); o.ty = py + 4; o.res = [o.pYo[0] + pw + 6, py + ph - 31 * k, W - (o.pYo[0] + pw + 6)];
-  } else {
-    const pw = W * .43, ph = pw / 1.5, py2 = H - ph * 1.22 - 14, yq = 212;
-    o.cam = [0, 0, pw + 12, ph + 48]; o.pCam = [6, 42, pw]; o.rq = [W - 118, 0, 118, 115]; o.pRq = [W - 112, 42, 106]; o.yo = [0, 166, W, H - 166]; o.pYo = [6, py2, pw * 1.22];
-    o.bac = 40; o.x0 = 6; o.x1 = W - 4 - o.bac; o.yq = yq + 10; o.vmax = 54; o.gros = 27; o.ep = 0;
-    const xc = 26; o.chemin = [[xc, ph + 48], [xc, 200]]; o.branche = [[pw + 12, 78], [W - 118, 78]]; o.te = [[pw + 12, 78], [W - 130, 78]]; o.tx = pw * 1.22 + 18; o.ty = py2 + 2; o.res = null; o.ep = 34;
-  }
-  o.vv = gr ? 50 * k : 30; const [e0, e1] = o.chemin; o.trajet = gr ? [e0, [e1[0] - o.vv / 2 + 5, e1[1]]] : [e0, [e1[0], e1[1] - 8]]; o.entree = { x: o.trajet[1][0] - o.vv / 2, y: o.trajet[1][1] - o.vv / 3, w: o.vv }; o.fT = gr ? (o.te[0][0] - e0[0]) / (o.trajet[1][0] - e0[0]) : 0;      // une image s'arrête au bord de yolo_node
-  const n = R.depth, pas = Math.min(o.vmax, (o.x1 - o.x0) / n); o.pas = pas; o.vw = pas - 4; o.vh = o.vw / 1.5; o.tete = { x: o.x1 - pas + 2, y: o.yq - o.vh / 2, w: o.vw };
-  o.case = s => ({ x: o.x1 - (s + 1) * pas + 2, y: o.yq - o.vh / 2, w: o.vw });      // s = 0 : la plus vieille image, la prochaine que YOLO prendra
-  return L = o;
-}
-function surChemin(P, f) { let D = 0; const d = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])); d.forEach(v => D += v); let r = borne(f, 0, 1) * D; for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const u = d[i] ? r / d[i] : 0; return [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u]; } r -= d[i]; } }
-function noeud(x, [X, Y, W, H], nom, sous, c, c2, droite, d = 0) {      // d : décalage du titre, pour laisser entrer le tuyau (téléphone)
-  const k = L.k; boite(x, X + .5, Y + .5, W - 1, H - 1, 14, C.bg2, C.l, 1); rond(x, X + 16 + d, Y + 17 * k, 4.5, c); texte(x, nom, X + 27 + d, Y + 17.5 * k, { t: 14.5 * k, g: 700 }); texte(x, sous, X + 11 + d, Y + 34 * k, { t: 12 * k, g: c2 === C.n2 ? 400 : 650, c: c2 });
-  if (droite) texte(x, droite, X + W - 12, Y + 17.5 * k, { t: 13 * k, al: 'right', g: 650 });
-}
-function tuyau(x, P, e, actif) {
-  x.lineCap = 'butt'; x.lineJoin = 'round'; const tr = (c, l, d) => { x.beginPath(); P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.strokeStyle = c; x.lineWidth = l; x.setLineDash(d || []); x.stroke(); x.setLineDash([]); };
-  if (!actif) return tr(C.rail, 2, [5, 5]);
-  tr(C.acier2, e); tr(C.tole, e - 3);
-}
-function croix(x, X, Y, r) { rond(x, X, Y, r, C.r, C.carte, 2); const d = r * .4; trait(x, [[X - d, Y - d], [X + d, Y + d]], '#fff', r * .22); trait(x, [[X - d, Y + d], [X + d, Y - d]], '#fff', r * .22); }
-function cadre(x, [PX, PY, PW], i, X, c, tirets, l = 2.2) { const k = PW / CHAMP, [a, b, w, h] = PHOTO.colis[modele(i)].cadre; x.beginPath(); x.roundRect(PX + (CHAMP / 2 + X + a) * k - 2, PY + PW / 3 + b * k - 2, w * k + 4, h * k + 4, 4); x.setLineDash(tirets || []); x.lineWidth = l; x.strokeStyle = c; x.stroke(); x.setLineDash([]); }
-
+const surChemin = (P, f) => { const d = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])); let r = borne(f, 0, 1) * d.reduce((a, b) => a + b, 0); for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const u = d[i] ? r / d[i] : 0; return [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u]; } r -= d[i]; } };
+function croix(x, X, Y, r, c = '#D8352D') { rond(x, X, Y, r, c, '#fff', Math.max(1.5, r * .14)); const d = r * .38; trait(x, [[X - d, Y - d], [X + d, Y + d]], '#fff', r * .2); trait(x, [[X - d, Y + d], [X + d, Y - d]], '#fff', r * .2); }
+function coche(x, X, Y, r, c) { rond(x, X, Y, r, c); trait(x, [[X - r * .42, Y + r * .04], [X - r * .1, Y + r * .36], [X + r * .46, Y - r * .32]], '#fff', r * .22); }
+function cadre(x, [PX, PY, PW], i, X, c, tirets, l = 3) { const k = PW / CHAMP, [a, b, w, h] = PHOTO.colis[modele(i)].cadre; x.beginPath(); x.roundRect(PX + (CHAMP / 2 + X + a) * k - 2, PY + PW / 3 + b * k - 2, w * k + 4, h * k + 4, 5); x.setLineDash(tirets || []); x.lineWidth = l; x.strokeStyle = c; x.stroke(); x.setLineDash([]); }
 // Texte posé sur une photo : clair, cerné de sombre, dans les deux thèmes
-function blanc(x, s, X, Y, t, c) { x.font = `650 ${t}px ${POLICE}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#1B1F25'; x.strokeText(s, X, Y); texte(x, s, X, Y, { al: 'center', t, c, g: 650 }); }
-
-function flux() {
-  const x = kFlux.vide(), o = plan(), { W, H, k, gr } = o, passe = compatible(R.pub, R.sub), w = yolo.travail || passe && yolo.fait, amorti = T.marche ? 1 - Math.exp(-13 * ecoule) : 1; ecoule = 0;
-  // Les tuyaux d'abord : le topic, et sa dérivation vers rqt
-  const nonQ = passe ? C.n2 : C.rt;
-  noeud(x, o.cam, 'camera_node', gr ? `${o.court ? '' : 'publisher : '}envoie en ${R.pub}` : R.pub, C.b, nonQ, gr && !o.court ? fr(R.cam) + ' images/s' : '');
-  noeud(x, o.yo, 'yolo_node', gr ? `subscriber : demande ${R.sub}` : R.sub, C.o, nonQ, gr ? `file d’attente, depth = ${R.depth}` : `file (depth) = ${R.depth}`, gr ? 0 : 44);
-  tuyau(x, o.branche, o.ep * (gr ? .82 : .9), R.rqt); tuyau(x, o.chemin, o.ep, true);
-  if (R.rqt) noeud(x, o.rq, 'rqt', o.rq[2] < 104 ? 'il écoute' : 'il écoute aussi', C.v, C.n2); else { x.setLineDash([5, 5]); boite(x, o.rq[0] + 1, o.rq[1] + 1, o.rq[2] - 2, o.rq[3] - 2, 14, null, C.rail, 1.5); x.setLineDash([]); texte(x, 'rqt', o.rq[0] + o.rq[2] / 2, o.rq[1] + o.rq[3] / 2 - 9, { al: 'center', t: 14 * k, c: C.n2 }); texte(x, 'pas lancé', o.rq[0] + o.rq[2] / 2, o.rq[1] + o.rq[3] / 2 + 9, { al: 'center', t: 12 * k, g: 400, c: C.n2 }); }
-  if (gr) { const xm = (o.chemin[0][0] + o.chemin[1][0]) / 2; texte(x, 'topic', xm, o.yq - o.ep / 2 - 30 * k, { al: 'center', t: 12 * k, g: 400, c: C.n2 }); texte(x, '/image_raw', xm, o.yq - o.ep / 2 - 13 * k, { al: 'center', t: 14.5 * k, g: 700 }); }
-  else texte(x, 'topic /image_raw', o.chemin[0][0] + 25, o.cam[3] + 10, { t: 13, g: 700 });
-
-  // La caméra et ce qu'elle voit en ce moment
-  const [cx, cy, cw] = o.pCam, ch = cw / 1.5;
-  if (gr) {
-    const iw = cw * .5, ih = iw * 109 / 330, ix = cx + cw / 2 - iw / 2, iy = o.yq - ih / 2 - 4, g = x.createLinearGradient(0, iy + ih, 0, cy); g.addColorStop(0, C.b); g.addColorStop(1, C.b);
-    x.globalAlpha = .13; x.beginPath(); x.moveTo(ix + iw * .32, iy + ih - 4); x.lineTo(cx, cy + 6); x.lineTo(cx + cw, cy + 6); x.lineTo(ix + iw * .68, iy + ih - 4); x.closePath(); x.fillStyle = g; x.fill(); x.globalAlpha = 1;
-    x.imageSmoothingQuality = 'high'; x.drawImage(IMG.camera, ix, iy, iw, ih); if (iy > 62 * k) texte(x, 'webcam', cx + cw / 2, iy - 10 * k, { al: 'center', t: 12 * k, g: 400, c: C.n2 });
-  }
-  photo(x, cx, cy, cw, S.t); if (w) { x.save(); x.beginPath(); x.roundRect(cx, cy, cw, ch, 8); x.clip(); cadre(x, o.pCam, cible, placeColis(cible, S.t), '#8FC0FF'); x.restore(); }
-  if (gr) texte(x, 'En vrai, maintenant', cx + cw / 2, cy + ch + 17 * k, { al: 'center', t: 13.5 * k, c: C.bt });
-  else x.drawImage(IMG.camera, o.cam[2] - 60, 30, 50, 50 * 109 / 330);
-
-  // Les places de la file, puis les images en route
-  for (let s = 0; s < R.depth; s++) { const c = o.case(s); boite(x, c.x, c.y, c.w, o.vh, 4, C.creux, C.rail, 1); }
-  const vv = o.vv, enRoute = (P, v, bord, f0 = 0, seuil = .55) => {
-    const f = (S.t - v.part) / TRAJET; if (f >= 0 && f < f0) return;
-    const [px, py] = surChemin(P, ((v.perdu ? Math.min(f, seuil) : f) - f0) / (1 - f0));
-    if (f < 0) { const [qx, qy] = surChemin(P, -f); const lp = gr ? 54 * k : 17; boite(x, qx - lp / 2, qy - 9 * k, lp, 18 * k, 9 * k, C.vt, C.carte, 1.5); texte(x, gr ? 'renvoie' : '?', qx, qy + .5, { al: 'center', c: C.carte, t: 12 * k, g: 700 }); return; }      // la demande de renvoi remonte vers la caméra
-    if (v.perdu && f > seuil) { if (!v.vu && T.marche) { v.vu = true; FX.push({ quoi: 'perdue', m: v.m, t0: horloge, x: px - vv / 2, y: py - vv / 3, w: vv }); } return; }
-    vignette(x, v.m, px - vv / 2, py - vv / 3, vv, { bord: v.essai ? C.v : bord, l: v.essai ? 3 : 1.5 }); };
-  if (R.rqt) rqt.vol.forEach(v => enRoute(o.te, v, C.v, o.fT, .8));
-  if (passe) yolo.vol.forEach(v => enRoute(o.trajet, v, C.b));
-  else for (let n = S.n, t = S.prochaine - S.periode; S.t - t < TRAJET * 1.5 && n > 0; n--, t -= S.periode) { const f = (S.t - t) / TRAJET, [px, py] = surChemin(o.trajet, f * .8); vignette(x, { n, t }, px - vv / 2, py - vv / 3, vv, { a: borne(1.5 - f, 0, .8) }); }      // publiées, mais pour personne
-  // La file : chaque image glisse vers sa place
-  const garde = new Set();
-  yolo.retenues.forEach((m, i) => { const [px, py] = surChemin(o.trajet, 1); vignette(x, m, px - vv / 2 - 6 * i, py - vv / 3, vv, { a: .75, bord: C.b, l: 1.5 }); POS.set(m.n, { x: px - vv / 2, y: py - vv / 3, w: vv }); garde.add(m.n); });
-  yolo.file.forEach((f, s) => {
-    const c = o.case(s), [ex, ey] = surChemin(o.trajet, 1), p = POS.get(f.m.n) || { x: ex - vv / 2, y: ey - vv / 3, w: vv }; for (const q of ['x', 'y', 'w']) p[q] += (c[q] - p[q]) * amorti; POS.set(f.m.n, p); garde.add(f.m.n);
-    vignette(x, f.m, p.x, p.y, p.w); if (Math.abs(p.x - c.x) < c.w * .5) texte(x, String(court(f.m.n)), p.x + p.w / 2, o.yq + o.vh / 2 + 11 * k, { al: 'center', t: 12 * (c.w > 40 ? k : 1), g: s ? 400 : 700, c: s ? C.n2 : C.ot });
-  });
-  for (const n of POS.keys()) if (!garde.has(n)) POS.delete(n);
-  // Au bout de la file : la plus vieille part chez YOLO, ou à la poubelle si la file déborde
-  const t0 = o.tete, bx = o.x1 + o.bac / 2, jette = rythme(yolo.H.jetee) > 0;
-  texte(x, 'jetées', bx, o.yq - o.vh / 2 - 9 * k, { al: 'center', t: 12.5 * k, c: jette ? C.rt : C.n2, g: jette ? 650 : 400 }); if (passe) fleche(x, o.x1 + 1, o.yq, o.x1 + o.bac * .32, o.yq, jette ? C.r : C.rail, 2, 7);
-
-  // YOLO et l'image qu'il analyse
-  const [yx, yy, yw] = o.pYo, yh = yw / 1.5, vol = FX.find(e => e.quoi === 'prise' && w && e.m.n === w.m.n), dv = Math.min(.26, yolo.duree / 100 * .5), u = vol && T.marche ? borne((horloge - vol.t0) / dv, 0, 1) : 1;
-  fleche(x, t0.x + t0.w / 2 - (gr ? 0 : 8), o.yq + o.vh / 2 + 20 * k, yx + yw - (gr ? 24 * k : 4), yy - (gr ? 7 : 4), passe ? C.o : C.rail, 2, 9);
-  const fond = u < 1 ? precedente : w ? w.m : null;
-  if (fond) photo(x, yx, yy, yw, fond.t);
-  else { boite(x, yx, yy, yw, yh, 8, '#22282F'); texte(x, passe ? 'YOLO attend' : 'Aucune image reçue', yx + yw / 2, yy + yh / 2, { al: 'center', t: 14 * k, c: '#E6EBF0' }); }
-  if (w && u < 1) { const e = u * u * (3 - 2 * u), mix = (a, b) => a + (b - a) * e; vignette(x, w.m, mix(vol.x, yx), mix(vol.y, yy), mix(vol.w, yw), { bord: C.o, l: 2 }); }
-  else if (w) {
-    const X0 = placeColis(cible, w.m.t), X1 = placeColis(cible, S.t), kp = yw / CHAMP, B = PHOTO.colis[modele(cible)].cadre, px = X => yx + (CHAMP / 2 + X) * kp, ya = yy + yh / 2 + (B[1] + B[3]) * kp + 12, cm = Math.round(100 * (X1 - X0)), sort = X1 > CHAMP / 2;
-    x.save(); x.beginPath(); x.roundRect(yx, yy, yw, yh, 8); x.clip();
-    cadre(x, o.pYo, cible, X0, '#FF9A5C'); if (!sort) { cadre(x, o.pYo, cible, X1, '#8FC0FF', [6, 4]); if (cm > 17) blanc(x, 'en vrai', Math.min(px(X1), yx + yw - 28 * k), yy + yh / 2 + B[1] * kp - 11 * k, 12 * k, '#CFE3FF'); }
-    fleche(x, px(X0), ya, Math.min(px(X1), yx + yw - 3), ya, '#fff', 2.5, 8);
-    const tt = sort ? 'le colis est sorti' : fr(cm) + ' cm', pos = borne((px(X0) + Math.min(px(X1), yx + yw)) / 2, yx + (sort ? 58 : 26), yx + yw - (sort ? 62 : 26)); blanc(x, tt, pos, ya + 14 * k, 13 * k, '#fff');
-    x.restore();
-  }
-  // Barre de progression de l'analyse
-  boite(x, yx, yy + yh + 4, yw, 5, 3, C.creux); if (w) boite(x, yx, yy + yh + 4, yw * borne((S.t - w.debut) / yolo.duree, 0, 1), 5, 3, C.o);
-  if (gr) texte(x, 'Image analysée par YOLO', yx + yw / 2, yy + yh + 21 * k, { al: 'center', t: 13.5 * k, c: C.ot });
-
-  // Le retard, en toutes lettres
-  const age = w ? 10 * Math.round((S.t - w.m.t) / 10) : 0, l1 = o.ty + 8 * k;
-  if (w) {
-    texte(x, gr && o.place > 160 * k ? 'Cette image a été prise' : 'Image prise', o.tx, l1, { t: 13.5 * k, g: 400, c: C.n2 }); texte(x, 'il y a', o.tx, l1 + (gr ? 30 : 24) * k, { t: 13.5 * k, g: 400, c: C.n2 });
-    texte(x, `${fr(age)} ms`, o.tx + 36 * k, l1 + (gr ? 28 : 23) * k, { t: o.gros, g: 700, c: C.ot });
-    const X = placeColis(cible, S.t) > CHAMP / 2; if (!gr || yh > 158) texte(x, `Depuis, le colis ${numero(cible)}`, o.tx, l1 + (gr ? 60 : 52) * k, { t: 13.5 * k, g: 400, c: C.n }), texte(x, X ? 'est sorti de l’image.' : `a avancé de ${fr(Math.round(100 * VIT * (S.t - w.m.t)))} cm.`, o.tx, l1 + (gr ? 78 : 69) * k, { t: 13.5 * k, g: 400, c: C.n });
-  } else if (!passe) { texte(x, 'yolo_node', o.tx, l1 + 6 * k, { t: 16 * k, g: 700, c: C.rt }); texte(x, 'ne reçoit rien.', o.tx, l1 + 27 * k, { t: 16 * k, g: 700, c: C.rt }); }
-  // Le topic résultat
-  if (o.res) {
-    const [rx, ry, rl] = o.res, e = 30 * k, f = yolo.fait; tuyau(x, [[rx, ry + e / 2], [W, ry + e / 2]], e, true); texte(x, 'topic', rx + 9, ry - 11 * k, { t: 12 * k, g: 400, c: C.n2 }); texte(x, 'résultat', rx + 9 + 34 * k, ry - 11 * k, { t: 13.5 * k, g: 700 });
-    if (f) { const u = borne((S.t - f.fin) / Math.min(60, yolo.duree), 0, 1), tw = 166 * k; x.save(); x.beginPath(); x.rect(rx, ry, rl, e); x.clip(); boite(x, rx + 6 + (1 - (1 - u) ** 3) * (rl - tw - 16), ry + 4 * k, tw, e - 8 * k, 6, C.carte, C.o, 1.2); texte(x, `colis ${f.colis} à ${f.cm} cm du bord`, rx + 6 + (1 - (1 - u) ** 3) * (rl - tw - 16) + tw / 2, ry + e / 2 + .5, { al: 'center', t: 12.5 * k }); x.restore(); }
-  }
-  // rqt affiche ce qu'il reçoit
-  if (R.rqt) { const m = (rqt.travail || rqt.fait || {}).m; if (m) photo(x, ...o.pRq, m.t, 6); else boite(x, o.pRq[0], o.pRq[1], o.pRq[2], o.pRq[2] / 1.5, 6, '#22282F'); }
-  if (!passe) { const [gx, gy] = o.chemin[1]; croix(x, gx, gy, 14 * k); }
-  // Images jetées par la file ou perdues par le réseau : elles tombent
-  const derniere = FX.filter(e => e.quoi === 'perdue').pop();
-  for (const e of FX) {
-    const u = (horloge - e.t0) / (e.quoi === 'perdue' ? 1.1 : .75); if (e.quoi === 'prise' || e.quoi === 'publiee' || u >= 1 || !T.marche) continue;
-    const X = e.quoi === 'jetee' ? e.x + (o.x1 + o.bac * .36 - e.x) * Math.min(1, u * 2.4) : e.x + 6 * u, Y = e.y + (e.quoi === 'jetee' ? 26 : gr ? 62 : 20) * k * Math.max(0, u - .25) ** 2 * 1.8, l = e.quoi === 'jetee' ? Math.min(e.w, o.bac * .72) : e.w;
-    vignette(x, e.m, X, Y, l, { a: 1 - u ** 3, bord: C.r, l: 2 }); x.globalAlpha = 1 - u ** 3; croix(x, X + l / 2, Y + l / 3, Math.min(9, l * .24)); x.globalAlpha = 1;
-    if (e === derniere) texte(x, 'perdue', X + l / 2, Y + l / 1.5 + 10, { al: 'center', t: 13, c: C.rt, halo: true });
-  }
-}
-
-// ---------- L'âge de l'image, au fil du temps ----------
+const blanc = (x, s, X, Y, t, c = '#fff') => texte(x, s, X, Y, { al: 'center', t, c, g: 700, halo: '#15191F', hl: Math.max(4, t * .3) });
+const nb = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/(\d) (?=(?:ms|cm|s|Mo\/s|Gbit\/s|octets|morceaux|images?|colis|places?|fois)(?![\wéè]))/g, '$1\u00a0');
 const rondSup = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v); };
-function ages() {
-  const x = kAge.vide(), { w, h } = kAge, D = 1000, g = 40, d = w - 8, b = h - 20, y1 = 8, T1 = S.t, X = t => d - (d - g) * (T1 - t) / D, V = SCIE.filter((s, i) => (SCIE[i + 1] ? SCIE[i + 1].debut : T1) > T1 - D);
-  const haut = rondSup(Math.max(100, ...V.map(s => s.fin - s.m)) * 1.04), Y = v => b - (b - y1) * v / haut;
-  for (const v of [0, haut / 2, haut]) { trait(x, [[g, Y(v)], [d, Y(v)]], C.l, 1); texte(x, fr(v), g - 7, Y(v) + (v === haut ? 3 : v ? 0 : -3), { al: 'right', t: 12, g: 400, c: C.n2 }); }
-  texte(x, 'il y a 1 s', g, h - 7, { t: 12, g: 400, c: C.n2 }); texte(x, 'maintenant', d, h - 7, { al: 'right', t: 12, g: 400, c: C.n2 });
-  x.save(); x.beginPath(); x.rect(g, 0, w - g, h); x.clip();
-  const P = V.flatMap((s, i) => { const fin = V[i + 1] ? V[i + 1].debut : T1; return [[X(s.debut), Y(s.debut - s.m)], [X(fin), Y(fin - s.m)]]; });      // une image reste la dernière connue jusqu'à la suivante
-  if (P.length) { x.beginPath(); P.forEach(q => x.lineTo(...q)); x.lineTo(P[P.length - 1][0], b); x.lineTo(P[0][0], b); x.closePath(); x.fillStyle = C.o; x.globalAlpha = .1; x.fill(); x.globalAlpha = 1; trait(x, P, C.o, 2.4); }
-  x.restore(); const f = P[P.length - 1]; if (f) rond(x, f[0], f[1], 4.5, C.o, C.carte, 1.5);
-  if (!V.length) texte(x, 'YOLO n’a aucune image', (g + d) / 2, (y1 + b) / 2, { al: 'center', c: C.n2, halo: true });
-}
+const cadence = v => fr(v, Math.abs(v - Math.round(v)) > .04 ? 1 : 0), heure = t => (1798070400 + t / 1000).toFixed(3);
 
-// ---------- Valeurs, phrase et terminal ----------
-const cadence = v => fr(v, v < 10 && Math.abs(v - Math.round(v)) > .16 ? 1 : 0);
-const heure = t => (1798070400 + t / 1000).toFixed(9);
-function phrase() {
-  if (!compatible(R.pub, R.sub)) return ['yolo_node exige RELIABLE, camera_node ne le garantit pas : yolo_node ne reçoit rien. ROS 2 affiche juste un avertissement dans le terminal<span class="petit">, plus bas</span>.', ' non'];
-  if (R.note === 'rqt') return ['rqt écoute le même topic. camera_node et yolo_node n’ont pas changé : même cadence, même file.', ' oui'];
-  const seules = R.cam === 30 && R.yolo === 20 ? ' Ici YOLO est réglé sur 20 ms, pour ne voir que les pertes.' : '';
-  if (R.perte) return S.fiable(yolo) ? [yolo.H.jetee.length ? 'Le réseau n’en perd plus aucune : elles sont renvoyées. Mais la file est pleine, et elle jette toujours les plus vieilles.' : 'Une image perdue est renvoyée : il n’en manque aucune, mais les suivantes doivent l’attendre.' + seules, ''] : [R.pub === R.sub ? 'Une image est perdue ? Tant pis : elle n’est pas renvoyée, la suivante arrive déjà.' + seules : 'Pas de renvoi : il faut RELIABLE des deux côtés.', ''];
-  const periode = 1000 / R.cam;
-  if (R.yolo <= periode + 1e-6) return !yolo.file.length ? ['YOLO suit la caméra : rien n’attend dans la file, depth ne change rien.', ' oui']      // une file déjà pleine ne se vide que si YOLO est plus rapide
-    : [R.yolo < periode - 1e-6 ? 'YOLO va plus vite que la caméra : la file se vide peu à peu.' : 'YOLO va juste aussi vite que la caméra : les images déjà en file gardent leur retard.', ''];
-  if (R.depth === 1) return ['Une seule place : chaque nouvelle image remplace l’ancienne. YOLO prend toujours la plus récente.', ' oui'];
-  return yolo.file.length < R.depth - 1 ? ['La file se remplit : la caméra envoie plus vite que YOLO n’analyse.', ''] : [`La file est pleine : YOLO prend toujours la plus vieille des ${R.depth} images.`, ''];
-}
-function valeurs() {
-  const w = yolo.travail || yolo.fait, ms = v => `${fr(Math.round(v))} ms`;
-  ecris('v-prise', w ? ms(w.debut - w.m.t) : '–'); ecris('v-sortie', w ? ms(w.fin - w.m.t) : '–');
-  const perdu = R.perte ? `perdues <b>${fr(yolo.perdues)}</b>, renvoyées <b>${fr(yolo.renvoyees)}</b>${yolo.jetees ? `, jetées <b>${fr(yolo.jetees)}</b>` : ''}` : '';
-  ecris('v-bilan', perdu || `par seconde : <b>${cadence(rythme(yolo.H.finie))}</b> images analysées, <b>${cadence(rejets(yolo))}</b> jetées`);
-  const [t, c] = phrase(), e = $('mot'); if (e.className !== 'mot' + c) e.className = 'mot' + c; ecris(e, t);
-  const passe = compatible(R.pub, R.sub), q = $('term');
-  const h = '<div class="d">$ ros2 run vision yolo_node</div>' + (passe ? JOURNAL.map(f => `<div>[INFO] [${heure(f.fin)}] [yolo_node]: image ${court(f.m.n)}, colis ${f.colis} à ${f.cm} cm</div>`).join('')
-    : `<div class="w">[WARN] [${heure(R.depuis || 0)}] [yolo_node]: New publisher discovered on topic '/image_raw', offering incompatible QoS. No messages will be received from it. Last incompatible policy: RELIABILITY</div>`);
-  if (q._h !== h) { ecris(q, h); while (q.scrollHeight > q.clientHeight + 1 && q.childElementCount > 1) q.firstChild.remove(); }      // le terminal défile : les vieilles lignes sortent par le haut
-}
-function python() {
-  ecris('py', `<i># camera_node${R.pub === RE ? ' : une file assez longue\n# pour pouvoir renvoyer une image perdue' : ''}</i>\nqos = QoSProfile(depth=${R.pub === RE ? 10 : 1},\n    reliability=ReliabilityPolicy.<b>${R.pub}</b>)\nself.create_publisher(Image, '/image_raw', qos)\n\n<i># yolo_node</i>\nqos = QoSProfile(depth=<b>${R.depth}</b>,\n    reliability=ReliabilityPolicy.<b>${R.sub}</b>)\nself.create_subscription(Image, '/image_raw',\n    self.analyse, qos)`);
-}
+// ---------- Quatre questions : un réglage de départ et une vitesse chacune ----------
+const BASE = { cam: 30, yolo: 100, depth: 10, pub: BE, sub: BE, perte: 0, trajet: TRAJET };
+const VUES = [
+  { id: 'noeuds', t: 'Des nœuds, un topic', s: 'qui envoie, qui reçoit', b: 'La caméra publie sur un topic. Tous les abonnés reçoivent la même image.', lent: 30, avance: 420, R: { ...BASE, yolo: 30 } },
+  { id: 'couches', t: 'Les couches', s: 'sous chaque nœud', b: 'Le chemin d’une image, de ton code jusqu’à yolo_node.', lent: 30, avance: 420, R: { ...BASE, yolo: 30 } },
+  { id: 'file', t: 'La file d’attente', s: 'pourquoi l’image est vieille', b: 'Si YOLO est plus lent que la caméra, les images attendent.', lent: 10, avance: 2360, R: { ...BASE } },
+  { id: 'qos', t: 'La QoS', s: 'RELIABLE ou BEST_EFFORT', b: 'Les deux nœuds doivent s’accorder, sinon rien ne passe.', lent: 20, avance: 900, R: { ...BASE, yolo: 20 } }];
+const ESSAIS = { noeuds: [
+  ['Un seul abonné', { cam: true, yolo: true, rqt: false, bag: false }], ['Trois abonnés', { cam: true, yolo: true, rqt: true, bag: true }], ['Caméra arrêtée', { cam: false, yolo: true, rqt: true, bag: true }]], couches: [
+  ['Changer de facteur', { a: 'py', b: 'py', dds: 'cyclone', machines: 2, dom: 0 }, 'dds'], ['Une seule machine', { a: 'py', b: 'py', dds: 'fast', machines: 1, dom: 0 }, 'machines'], ['Deux groupes séparés', { a: 'py', b: 'py', dds: 'fast', machines: 2, dom: 1 }, 'dom']], file: [
+  ['File de 10 images', { cam: 30, yolo: 100, depth: 10, trajet: 20 }], ['File d’une seule image', { cam: 30, yolo: 100, depth: 1, trajet: 20 }], ['YOLO assez rapide', { cam: 30, yolo: 30, depth: 10, trajet: 20 }]], qos: [
+  ['Réglages incompatibles', { pub: BE, sub: RE, perte: 0 }], ['Pertes, BEST_EFFORT', { pub: BE, sub: BE, perte: .2 }], ['Pertes, RELIABLE', { pub: RE, sub: RE, perte: .2 }]] };
 
-// ---------- Réglages ----------
-// Les essais : un réglage complet chacun ; le bouton reste enfoncé tant que les réglages sont les siens
-const ESSAIS = {
-  'e-10': { cam: 30, yolo: 100, depth: 10, pub: BE, sub: BE, perte: 0 }, 'e-1': { cam: 30, yolo: 100, depth: 1, pub: BE, sub: BE, perte: 0 }, 'e-qos': { cam: 30, yolo: 100, depth: 10, pub: BE, sub: RE, perte: 0 },
-  'e-be': { cam: 30, yolo: 20, depth: 10, pub: BE, sub: BE, perte: .2 }, 'e-re': { cam: 30, yolo: 20, depth: 10, pub: RE, sub: RE, perte: .2 },
-};
-// relancer : une QoS ou un réseau changés, les nœuds repartent avec une file vide
-function applique(relancer) {
-  const periode = 1000 / R.cam; if (periode !== S.periode) { S.prochaine = Math.max(S.t, S.prochaine - S.periode + periode); S.periode = periode; S.H = []; }
-  if (yolo.travail && yolo.duree !== R.yolo) yolo.travail.fin = Math.max(S.t, yolo.travail.debut + R.yolo);
-  yolo.duree = R.yolo; yolo.depth = R.depth; yolo.fiab = R.sub; S.offre = R.pub; S.perte = R.perte; muet = true;
-  while (yolo.file.length > yolo.depth) S.jette(yolo);
-  if (relancer) { S.relance(); SCIE.length = JOURNAL.length = FX.length = 0; POS.clear(); precedente = null; R.depuis = S.t; }
-  yolo.zero(); muet = false;
-  if (!T.marche) avanceMuet(3000);      // en pause, le réglage mène tout de suite au régime établi
-  for (const [id, e] of Object.entries(ESSAIS)) $(id).setAttribute('aria-pressed', Object.keys(e).every(c => e[c] === R[c]));
-  python();
-}
-function avanceMuet(ms) { muet = true; S.avance(S.t + ms); muet = false; FX.length = 0; }
-let groupe = false;      // un essai pose plusieurs réglages d'un coup : on n'applique qu'à la fin
-const pose = (cle, v, relancer) => { if (R[cle] === v) return; R[cle] = v; R.note = ''; if (!groupe) applique(relancer); };
-curseur('cam', v => `${v} <small>images/s</small>`, v => pose('cam', v)); curseur('yolo', v => `${v} <small>ms</small>`, v => pose('yolo', v));
-curseur('depth', v => `${v} <small>image${v > 1 ? 's' : ''}</small>`, v => pose('depth', v));
-choix('pub', v => pose('pub', v, true)); choix('sub', v => pose('sub', v, true)); choix('perte', v => pose('perte', Number(v), true));
-for (const [id, e] of Object.entries(ESSAIS)) clic(id, () => { const qos = ['pub', 'sub', 'perte'].some(c => R[c] !== e[c]); groupe = true; for (const c in e) regle(c, e[c]); groupe = false; if (R.rqt) regle('e-rqt', false); R.note = ''; applique(qos); });      // chaque essai repart du schéma de base, sans rqt
-bascule('e-rqt', on => { if (on && !compatible(R.pub, R.sub)) $('e-10').click();      // rqt s'ajoute à une chaîne qui marche
-  R.rqt = on; R.note = on ? 'rqt' : ''; rqt.vide(S.n); S.abonnes = on ? [yolo, rqt] : [yolo]; if (!T.marche) avanceMuet(200); });
+// ---------- Les couches de ROS 2, d'un nœud à l'autre ----------
+// Un message fait 11 étapes : 5 couches vers le bas, le réseau, 5 couches vers le haut. Les durées servent à la lecture, elles ne sont pas à l'échelle.
+const TAILLES = [[320, 240], [640, 480], [1280, 720], [1920, 1080]], DUREES = [1.1, .9, .9, .9, 1.1, 2.6, 1.1, .9, .9, .9, 1.6], TOTAL = DUREES.reduce((a, b) => a + b, 0), DEBUTS = DUREES.map((d, i) => DUREES.slice(0, i).reduce((a, b) => a + b, 0));
+const DDS = { fast: { nom: 'Fast DDS', rmw: 'rmw_fastrtps_cpp', morceau: 65500 }, cyclone: { nom: 'Cyclone DDS', rmw: 'rmw_cyclonedds_cpp', morceau: 1344 } };      // taille d'un morceau : réglage d'origine de chaque DDS
+const D4 = [1.3, 1.1, 1.4, 2.4, 1.8], T4 = D4.reduce((a, b) => a + b, 0), DEB4 = D4.map((d, i) => D4.slice(0, i).reduce((a, b) => a + b, 0));      // schéma simple : les quatre couches, puis l'arrivée
+const LIGNE = 125;      // Mo/s : un câble Ethernet à 1 Gbit/s
+const chiffres = K => { const [l, h] = TAILLES[K.taille], octets = l * h * 3, partage = K.machines === 1 && K.dds === 'fast', m = DDS[K.dds].morceau; return { l, h, octets, partage, morceau: m, n: partage ? 0 : Math.ceil(octets / m), debit: octets * 30 / 1e6 }; };
+const couche = k => k < 6 ? k : 10 - k, cote = k => k < 5 ? 'a' : k > 5 ? 'b' : '';
+function quand(tt) { let k = DUREES.length - 1; while (k && tt < DEBUTS[k]) k--; return [k, tt - DEBUTS[k]]; }
 
-// ---------- Marche : 1 ms simulée dure 10 ms à l'écran ----------
-function pas(dt) { horloge += dt; ecoule += dt; S.avance(S.t + dt * 100); while (FX.length && horloge - FX[0].t0 > 1.2) FX.shift(); }
-muet = true; S.avance(2360); muet = false; python();      // la page s'ouvre sur une file déjà pleine
-Promise.all([IMG.fond, IMG.bande, IMG.camera, ...IMG.colis].map(i => i.decode())).then(() => demarre(pas, () => { flux(); ages(); valeurs(); }));
+const KB = { a: 'py', b: 'py', dds: 'fast', machines: 2, dom: 0, taille: 1 };
+class Component extends DCLogic {
+  constructor(p) {
+    super(p); this.state = { theme: null, menu: false, sources: false, dessines: 24, vue: 0, debut: [true, true, true, true], K: { ...KB }, sel: -1, sel4: -1, complet: false, plusG: false, plusD: false, marche: true, V: {}, on: { cam: true, yolo: true, bag: false, rqt: false }, R: { ...VUES[0].R } };
+    for (const r of ['refApp', 'refScene', 'refDock', 'refCouches', 'refVoyage', 'refVoyage4']) this[r] = { current: null };
+    this.K2 = { ...KB }; this.sel = -1; this.sel4 = -1; this.complet = false; this.tt = 0; this.t4 = 0;
+    this.horloge = 0; this.ecoule = 0; this.quandTexte = 0; this.muet = false;
+    this.prepare(0, this.state.R, this.state.on); this.state.V = this.valeurs();
+  }
+  // Un onglet s'ouvre : les nœuds repartent, le calcul avance jusqu'au régime établi sans rien montrer
+  prepare(vue, R, on) {
+    this.vue = vue; this.id = VUES[vue].id; this.R = { ...R }; this.on = { ...on }; this.FX = []; this.POS = new Map(); this.DENTS = []; this.JOURNAL = []; this.SORT = []; this.cible = 0; this.t0 = 0; this.precedente = null; this.deborde = false;
+    this.yolo = new Abonne('yolo_node', R.depth, R.sub, R.yolo); this.rqt = new Abonne('rqt', 5, BE, 2); this.bag = new Abonne('ros2 bag', 10, BE, 1);      // rqt : profil « capteur » de ROS 2, file de 5 en BEST_EFFORT
+    this.S = new Graphe({ offre: R.pub, perte: R.perte, trajet: R.trajet, periode: 1000 / R.cam }); this.S.quand = (q, a, m) => this.note(q, a, m);
+    this.abonnes(); this.avanceMuet(VUES[vue].avance);
+  }
+  abonnes() { this.S.abonnes = [this.on.yolo && this.yolo, this.on.rqt && this.rqt, this.on.bag && this.bag].filter(Boolean); }
+  avanceMuet(ms) { this.muet = true; this.S.avance(this.S.t + ms); this.muet = false; this.FX.length = 0; }
+  note(quoi, a, m) {
+    const S = this.S, y = this.yolo;
+    if (quoi === 'publiee') { this.SORT.push({ m, essais: 0, etat: 'route' }); if (this.SORT.length > 24) this.SORT.shift(); return; }
+    if (a !== y) return; if (quoi === 'jetee') this.deborde = true;
+    const s = this.SORT.find(e => e.m === m);
+    if (quoi === 'perdue') { if (s) { s.etat = 'perdue'; s.quand = S.t; } return; }
+    if (quoi === 'renvoyee') { if (s) { s.essais++; s.etat = 'route'; } return; }
+    if (quoi === 'recue') { if (s) { s.etat = 'recue'; s.retard = S.t - m.t - S.trajet; } return; }
+    if (quoi === 'prise') { const w = y.travail; this.cible = suivi(m.t, w.fin); this.DENTS.push({ n: m.n, debut: w.debut, fin: w.fin, m: m.t }); while (this.DENTS.length > 400 || this.DENTS.length && this.DENTS[0].fin < S.t - 3000) this.DENTS.shift(); }
+    if (quoi === 'finie') { this.precedente = m; const i = suivi(m.t, y.fait.fin); y.fait.colis = numero(i); y.fait.cm = Math.round(100 * (placeColis(i, m.t) + CHAMP / 2)); this.JOURNAL.push(y.fait); while (this.JOURNAL.length > 12) this.JOURNAL.shift(); }
+    if (!this.muet && quoi !== 'finie') { this.FX.push({ quoi, m, t0: this.horloge, ...(this.POS.get(m.n) || this.entree || { x: 0, y: 0, w: 40 }) }); if (this.FX.length > 40) this.FX.shift(); }
+  }
+  // Un réglage a changé. relancer : une QoS ou un réseau changés, les nœuds repartent avec une file vide
+  regle(o) {
+    const R = this.R = { ...this.R, ...o }, S = this.S, y = this.yolo, relancer = ['pub', 'sub', 'perte'].some(c => c in o), per = 1000 / R.cam;
+    if (per !== S.periode) { if (this.on.cam) S.prochaine = Math.max(S.t, S.prochaine - S.periode + per); S.periode = per; }
+    if (y.travail && y.duree !== R.yolo) y.travail.fin = Math.max(S.t, y.travail.debut + R.yolo);
+    y.duree = R.yolo; y.depth = R.depth; y.fiab = R.sub; S.offre = R.pub; S.perte = R.perte; S.trajet = R.trajet; this.muet = true;
+    while (y.file.length > y.depth) S.jette(y);
+    if (relancer) { S.relance(); this.DENTS = []; this.JOURNAL = []; this.FX = []; this.SORT = []; this.POS.clear(); this.precedente = null; this.deborde = false; this.t0 = S.t; }
+    this.muet = false; if (relancer && this.id === 'qos') { y.tirage = hasard(2520); this.avanceMuet(345); }      // de quoi remplir la bande du bas
+    if (this.T && !this.T.marche) this.avanceMuet(3000);      // en pause, le réglage mène tout de suite au régime établi
+    this.dit(R);
+  }
+  noeud(nom) { this.noeuds({ ...this.on, [nom]: !this.on[nom] }); }
+  noeuds(on) {
+    const S = this.S, avant = this.on; this.on = { ...on };
+    if (on.cam !== avant.cam) S.prochaine = on.cam ? S.t : Infinity;
+    for (const n of ['yolo', 'rqt', 'bag']) if (on[n] !== avant[n]) { this[n].vide(S.n); if (n === 'yolo') { this.JOURNAL = []; this.precedente = null; } }
+    this.abonnes(); if (this.T && !this.T.marche) this.avanceMuet(300); this.dit(this.R);
+  }
+  dit() { const d = [...this.state.debut]; d[this.vue] = false; this.setState({ R: { ...this.R }, on: { ...this.on }, debut: d, V: this.valeurs() }); }
 
-// ---------- Tests ----------
-// Une simulation à part, sans affichage ; ages(d) : âges à la prise et à la fin, une fois la file pleine
-function banc(o = {}) {
-  const a = new Abonne('a', o.depth ?? 10, o.sub || BE, o.duree ?? 100), g = new Graphe({ periode: 1000 / (o.cam || 30), offre: o.pub || BE, perte: o.perte || 0, abonnes: [a], quand: (q, b, m) => { if (b === a) J.push([q, m.n, g.t, m.t]); } }), J = [];
-  if (o.rqt) g.abonnes.push(new Abonne('rqt', 5, BE, 2)); g.avance(o.t || 6000); return { a, g, J, de: q => J.filter(e => e[0] === q) };
+  componentDidMount() {
+    this.app = this.refApp.current; this.C = Coque.couleurs(this.app); reveil = () => this.T && this.T.encore();
+    this.T = new Coque.Temps(dt => this.pas(dt), () => this.dessine());
+    this.K = Coque.toile(this.refScene.current, () => this.T.encore()); this.G = Coque.toile(this.refDock.current, () => this.T.encore());
+    this.J = Coque.toile(this.refVoyage.current, () => { this.T.encore(); if (this.J && this.J.w > 40) this.setState({ dessines: this.J.w < 560 ? 9 : 24 }); }); this.J4 = Coque.toile(this.refVoyage4.current, () => this.T.encore());
+    this.setState({ marche: this.T.marche, V: this.valeurs() }); this.T.encore(); if (document.fonts) document.fonts.ready.then(reveil);
+  }
+  componentDidUpdate() {
+    if (this.vueOuverte !== this.state.vue) { this.vueOuverte = this.state.vue; const L = this.app.querySelector('.onglets'), o = L.children[this.state.vue]; if (o) L.scrollLeft = o.offsetLeft - 12; }      // téléphone : l'onglet ouvert reste visible
+    this.C = Coque.couleurs(this.app); this.T.encore();
+  }
+  componentWillUnmount() { this.T.fin(); this.K.fin(); this.G.fin(); this.J.fin(); this.J4.fin(); }
+  pas(dt) {
+    this.horloge += dt; this.ecoule += dt; this.tt = (this.tt + dt) % (this.K2.dom ? DEBUTS[5] + 1.2 : TOTAL); this.t4 = (this.t4 + dt) % (this.K2.dom ? DEB4[3] + 1.2 : T4); this.S.avance(this.S.t + dt * 1000 / VUES[this.vue].lent); while (this.FX.length && this.horloge - this.FX[0].t0 > 1.3) this.FX.shift();
+    if ((this.quandTexte += dt) > .14) { this.quandTexte = 0; const V = this.valeurs(); if (JSON.stringify(V) !== JSON.stringify(this.state.V)) this.setState({ V }); }
+  }
+  dessine() {
+    if (this.id === 'noeuds') this.chaine(); else if (this.id === 'couches') { this.K.vide(); if (this.complet) this.voyage(); else this.voyage4(); } else if (this.id === 'file') this.file(); else this.qos();
+    this.ecoule = 0; if (this.id === 'file') this.ages(); if (this.id === 'qos') this.bande();
+  }
+
+  // ---------- Pièces communes des trois scènes ----------
+  // Une carte de nœud : la pastille, le nom, puis le rôle s'il a la place
+  carte(x, X, Y, W, H, c, k, eteint) { const J = this.C.jour; if (eteint) { x.setLineDash([6, 6]); boite(x, X, Y, W, H, 18 * k, null, J ? 'rgba(18,28,44,.35)' : 'rgba(255,255,255,.3)', 1.5); x.setLineDash([]); } else boite(x, X, Y, W, H, 18 * k, J ? 'rgba(255,255,255,.86)' : '#232930', this.C.l, 1); }
+  entete(x, X, Y, W, nom, roles, c, k, eteint) {
+    const C = this.C, pt = W < 160, t = pt ? 14 : Math.max(14.5, 18 * k), t2 = Math.max(13.5, 15 * k), m = pt ? 6 : 13 * k, e = pt ? 13 : 16 * k; rond(x, X + m + 5 * k, Y, (pt ? 4 : 5) * k, eteint ? null : c, c, 2); const l = texte(x, nom, X + m + e, Y + .5, { t, g: 700, c: C.n }), x2 = X + m + e + l + 8 * k;
+    x.font = `500 ${t2}px Chiffres,'Atkinson Hyperlegible Next',sans-serif`; const q = !pt && roles.find(s => x2 + x.measureText(s).width < X + W - 8); if (q) texte(x, q, x2, Y + .5, { t: t2, g: 500, c: C.n2 });
+  }
+  tube(x, P, e, c1, c2) { const L = (c, l) => { x.beginPath(); P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.strokeStyle = c; x.lineWidth = l; x.lineCap = 'butt'; x.lineJoin = 'round'; x.stroke(); }, J = this.C.jour; L(c1 || (J ? '#98A3AE' : '#626D79'), e); L(c2 || (J ? '#E3E8EC' : '#323A43'), e - 4); }
+  collier(x, X, Y, e, c) { boite(x, X - 4, Y - e / 2 - 5, 8, e + 10, 3, c); }
+  faisceau(x, X, Y, W, bas, k) {      // la caméra et ce qu'elle voit
+    const iw = Math.min(W * .56, 150 * k), ih = iw * 109 / 330, ix = X + W / 2 - iw / 2; x.globalAlpha = this.C.jour ? .16 : .2; x.beginPath(); x.moveTo(ix + iw * .34, Y + ih - 5); x.lineTo(X, bas + 8); x.lineTo(X + W, bas + 8); x.lineTo(ix + iw * .66, Y + ih - 5); x.closePath(); x.fillStyle = this.C.b; x.fill(); x.globalAlpha = 1;
+    x.imageSmoothingQuality = 'high'; if (la(IMG.camera)) x.drawImage(IMG.camera, ix, Y, iw, ih);
+  }
+  attend(x, s, X, Y, W, H, k, voile) { boite(x, X, Y, W, H, 10, voile ? 'rgba(15,18,22,.72)' : '#15191F'); texte(x, s, X + W / 2, Y + H / 2, { al: 'center', t: Math.max(14, 16 * k), g: 600, c: '#E6EBF0' }); }
+  numeroMsg(x, n, X, Y, k, c) { const t = Math.max(13.5, 14 * k); texte(x, String(court(n)), X, Y, { al: 'center', t, g: 700, c: c || this.C.n }); }
+
+  // ---------- 1. Une caméra à gauche, un topic au milieu, ses abonnés à droite ----------
+  chaine() {
+    const x = this.K.vide(), C = this.C, J = C.jour, z = Coque.zone(this.app), S = this.S, on = this.on, W = z.w, H = z.h, gr = W >= 560, A = ['yolo', 'rqt', 'bag'].filter(n => on[n]), N = A.length, res = this.state.plusD && on.yolo && gr;
+    const U = res ? W * .8 : W, k = gr ? borne(Math.min(U / 800, H / 480), .72, 2) : 1, p = (gr ? 12 : 7) * k, hd = (gr ? 44 : 34) * k, dev = (gr ? 72 : 44) * k, ec = (gr ? 18 : 10) * k, ym = z.y + H / 2 + (gr ? 26 : 16) * k, demi = H / 2 - (gr ? 26 : 16) * k;
+    const cw = Math.min(U * (gr ? .37 : .345), 2 * (demi - p) * 1.5), pw = cw - 2 * p, ph = pw / 1.5, m = Math.max(0, (N - 1) / 2), phs = Math.max(40, Math.min(ph, (demi - p - m * (hd + p + ec)) / (.5 + m), (demi + (gr ? 52 : 32) * k - hd - m * (hd + p + ec)) / (.5 + m))), pws = phs * 1.5, sw = pws + 2 * p, hs = hd + phs + p, xc = z.x, x0 = xc + cw, xs = z.x + U - cw, y0 = ym - ph / 2 - dev - hd, yc = i => ym + (i - m) * (hs + ec);
+    const ep = (gr ? 52 : 34) * k, eb = N > 1 ? ep * .8 : ep, xb = xs - (gr ? 46 : 24) * k, vv = (gr ? 58 : 36) * k, TC = { yolo: C.o, rqt: C.v, bag: C.jt }, NOM = { yolo: 'yolo_node', rqt: 'rqt', bag: 'ros2 bag' }, chemin = i => Math.abs(yc(i) - ym) < 1 ? [[x0, ym], [xs, ym]] : [[x0, ym], [xb, ym], [xb, yc(i)], [xs, yc(i)]];
+    // Le topic : un tuyau qui part de la caméra et arrive à chaque abonné
+    const T = N ? A.map((n, i) => [chemin(i), eb]) : [[[[x0, ym], [xs - 8 * k, ym]], ep]]; if (N > 1) T.push([[[x0, ym], [xb, ym]], eb]); const yr = yc(0), xr = xs + sw; if (res) T.push([[[xr, yr], [z.x + W, yr]], eb]);
+    for (const [c, d] of [[J ? '#98A3AE' : '#626D79', 0], [J ? '#E3E8EC' : '#323A43', 4]]) for (const [P, e] of T) { x.beginPath(); P.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.strokeStyle = c; x.lineWidth = e - d; x.lineCap = 'butt'; x.lineJoin = 'miter'; x.stroke(); }
+    // La même image part vers tous les abonnés en même temps
+    const pose = (P, v, f) => { const [px, py] = surChemin(P, f); vignette(x, v.m, px - vv / 2, py - vv / 3, vv, { bord: C.b, l: 2.5 }); };
+    x.save(); x.beginPath(); x.rect(x0, z.y - 40, xs - x0, H + 80); x.clip();
+    if (N) A.forEach((n, i) => this[n].vol.forEach(v => { const P = chemin(i).map(q => [...q]); P[0][0] -= vv * .3; P[P.length - 1][0] += vv * .5; pose(P, v, (S.t - v.part) / (v.arrive - v.part)); }));
+    else if (on.cam) for (let n = S.n, t = S.prochaine - S.periode; S.t - t < S.trajet && n > 0; n--, t -= S.periode) pose([[x0 - vv * .3, ym], [xs + vv * .5, ym]], { m: { n, t } }, (S.t - t) / S.trajet);
+    x.restore();
+    const xa = N > 1 ? xb - eb / 2 : xs, xt = (x0 + xa) / 2; texte(x, 'topic', xt, ym - ep / 2 - (gr ? 38 : 30) * k, { al: 'center', t: Math.max(13.5, 15 * k), g: 500, c: C.n2 }); texte(x, '/image_raw', xt, ym - ep / 2 - (gr ? 16 : 13) * k, { al: 'center', t: Math.max(13.5, Math.min((gr ? 20 : 14.5) * k, (xa - x0) / 5.4)), g: 700, c: C.n });
+    // camera_node
+    const cx = xc + p, cy = ym - ph / 2; this.carte(x, xc, y0, cw, hd + dev + ph + p, C.b, k, !on.cam); this.entete(x, xc, y0 + hd / 2 + 2 * k, cw, 'camera_node', ['envoie (publisher)', 'envoie'], C.b, k, !on.cam);
+    if (on.cam) { this.faisceau(x, cx, y0 + hd, pw, cy, gr ? k : .62); photo(x, cx, cy, pw, S.t); } else texte(x, 'arrêté', cx + pw / 2, cy + ph / 2 - dev / 2, { al: 'center', t: 18 * k, g: 600, c: C.n2 });
+    this.collier(x, x0, ym, N > 1 ? eb : ep, C.b);
+    // Les abonnés
+    if (!N) { this.carte(x, xs, ym - ph / 2, cw, ph, null, k, true); texte(x, gr ? 'personne n’écoute' : 'personne', xs + cw / 2, ym, { al: 'center', t: 17 * k, g: 600, c: C.n2 }); }
+    A.forEach((n, i) => {
+      const a = this[n], X = xs, Y = yc(i) - phs / 2 - hd, w = a.travail || a.fait, X1 = X + p, Y1 = Y + hd; this.carte(x, X, Y, sw, hs, TC[n], k); this.entete(x, X, Y + hd / 2 + 2 * k, sw, NOM[n], N > 1 ? ['reçoit'] : ['reçoit (subscriber)', 'reçoit'], TC[n], k);
+      if (!w) this.attend(x, 'attend une image', X1, Y1, pws, phs, k); else {
+        photo(x, X1, Y1, pws, w.m.t);
+        if (n === 'yolo') { const f = borne((S.t - w.debut) / a.duree, 0, 1); x.save(); x.beginPath(); x.roundRect(X1, Y1, pws, phs, 10); x.clip(); x.beginPath(); x.rect(X1, Y1, pws * f, phs); x.save(); x.clip(); for (const j of visibles(w.m.t, .1)) cadre(x, [X1, Y1, pws], j, placeColis(j, w.m.t), '#FF9A5C', null, 3); x.restore(); x.restore(); }
+        if (!on.cam) this.attend(x, 'attend', X1, Y1, pws, phs, k, true);
+      }
+      this.collier(x, X, yc(i), eb, TC[n]);
+    });
+    // Aller plus loin : yolo_node publie à son tour
+    if (res) {
+      const f = this.yolo.fait, pl = z.x + W - xr, xl = xr + pl / 2, h = 30 * k, tt = Math.max(13.5, 14.5 * k); this.collier(x, xr, yr, eb, C.o); texte(x, 'topic', xl, yr - eb / 2 - 34 * k, { al: 'center', t: Math.max(13.5, 15 * k), g: 500, c: C.n2 }); texte(x, 'résultat', xl, yr - eb / 2 - 14 * k, { al: 'center', t: 19 * k, g: 700, c: C.n });
+      if (f) { const e = borne((S.t - f.fin) / 14, 0, 1), q = 1 - (1 - e) ** 3, lw = Math.min(pl - 12 * k, 140 * k), xx = xl - pl * (1 - q); x.save(); x.beginPath(); x.rect(xr + 4, yr - ep, pl, 2 * ep); x.clip(); boite(x, xx - lw / 2, yr - h / 2, lw, h, 9 * k, J ? '#fff' : '#15191F', C.o, 2); texte(x, `colis ${f.colis} à ${f.cm} cm`, xx, yr + .5, { al: 'center', t: tt, g: 700, c: C.n }); x.restore(); }
+    }
+  }
+
+  // ---------- 2. Les couches : le voyage d'un message, dessiné par-dessus les blocs ----------
+  ancres() {      // le milieu du couloir de chaque bloc, dans le repère du schéma
+    const R = this.refCouches.current, b = R.getBoundingClientRect(), q = b.width / R.offsetWidth || 1, u = Coque.rem() / 16, O = {}; const loin = R.offsetWidth < 560 ? 26 : 44 * u;
+    for (const e of R.querySelectorAll('[data-c]')) { const r = e.getBoundingClientRect(), n = e.getAttribute('data-c'), X = (r.left - b.left) / q, Y = (r.top - b.top) / q, w = r.width / q, h = r.height / q; if (n === 'net') O.net = { x0: X, y: Y + h - (R.offsetWidth < 560 ? 24 : 29 * u), w, h, haut: Y }; else O[n] = [n[0] === 'a' ? X + w - loin : X + loin, Y + h / 2, h]; }
+    return O;
+  }
+  voyage() {
+    if (this.J.w < 40) return; const x = this.J.vide(), C = this.C, K = this.K2, A = this.ancres(); if (!A.net || !A.a0) return;
+    const u = Coque.rem() / 16, pt = this.J.w < 560, F = chiffres(K), [k0, dt] = quand(this.tt), l = (pt ? 38 : 58) * u, xa = A.a0[0], xb = A.b0[0], yn = A.net.y, coupe = K.dom > 0, P = k => k < 5 ? A['a' + k] : k > 5 ? A['b' + (10 - k)] : null;
+    // Le couloir : par où le message passe
+    const c = C.jour ? 'rgba(18,28,44,.3)' : 'rgba(255,255,255,.34)', gl = (X, y1, y2, s) => { trait(x, [[X, y1], [X, y2]], c, 2 * u, [2 * u, 7 * u]); fleche(x, X, y2 - s * 14 * u, X, y2, c, 2 * u, 9 * u); };
+    x.globalAlpha = this.sel >= 0 ? .4 : 1; gl(xa, A.a0[1], coupe ? A.a4[1] - 24 * u : yn - 14 * u, 1); gl(xb, coupe ? A.b4[1] : yn - 6 * u, A.b0[1] + l / 3 + 6 * u, -1); if (!coupe) { trait(x, [[xa, yn], [xb, yn]], c, 2 * u, [2 * u, 7 * u]); } x.globalAlpha = 1;
+    // Le message : une image, puis des octets, puis des paquets
+    const m = { n: 1, t: this.S.t }, image = (X, Y) => { boite(x, X - l / 2 - 3, Y - l / 3 - 3, l + 6, l / 1.5 + 6, 8, C.jour ? '#fff' : '#15191F'); photo(x, X - l / 2, Y - l / 3, l, m.t, 6); boite(x, X - l / 2, Y - l / 3, l, l / 1.5, 6, null, C.j, 2.5); };
+    const bits = hasard(3), octets = (X, Y, w = l, h = l / 1.5) => { boite(x, X - w / 2, Y - h / 2, w, h, 6, '#12161C', C.j, 2.5); const n = Math.round(w / (7 * u)), r = Math.round(h / (7.5 * u)), a = (w - 8) / n, b = (h - 8) / r, g = hasard(3); for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) { x.fillStyle = g() < .5 ? '#FFD43B' : '#5C6672'; x.fillRect(X - w / 2 + 4 + i * a + a * .2, Y - h / 2 + 4 + j * b + b * .2, a * .6, b * .6); } };
+    const forme = (k, X, Y) => k === 4 || k === 6 ? octets(X, Y) : image(X, Y), dou = v => { v = borne(v, 0, 1); return v * v * (3 - 2 * v); };
+    if (coupe) {
+      const k = Math.min(k0, 4), p = P(k), q = k ? P(k - 1) : p, v = dou(dt / .4); if (k0 < 5) forme(k, xa, q[1] + (p[1] - q[1]) * v); else { octets(xa, p[1]); croix(x, xa + l / 2, p[1] - l / 3, 12 * u); }
+      return;
+    }
+    if (k0 !== 5) { const p = P(k0), q = k0 === 0 ? p : k0 === 6 ? [xb, yn] : P(k0 - 1), v = dou(dt / .4); if (k0 === 10 && dt > DUREES[10] - .3) x.globalAlpha = borne((DUREES[10] - dt) / .3, 0, 1); forme(k0, p[0], q[1] + (p[1] - q[1]) * v); x.globalAlpha = 1; return; }
+    const f = dt / DUREES[5], des = dou(f / .16), h = (pt ? 20 : 26) * u;
+    if (f < .16) return octets(xa, A.a4[1] + (yn - A.a4[1]) * des, l, l / 1.5 + (h - l / 1.5) * des);
+    const v = (f - .16) / .84;
+    if (F.partage) { const mil = (xa + xb) / 2, X = v < .34 ? xa + (mil - xa) * dou(v / .34) : v < .66 ? mil : mil + (xb - mil) * dou((v - .66) / .34); return octets(X, yn, l * 1.5, h); }
+    const n = Math.min(F.n, this.state.dessines), e = .42, d = (pt ? 11 : 15) * u;      // au-delà de 24 (9 au téléphone), les paquets sont trop petits pour être dessinés un par un : le nombre exact est écrit
+    for (let j = 0; j < n; j++) { const s = borne((v - (n > 1 ? j / (n - 1) : 0) * e) / (1 - e), 0, 1), X = xa + (xb - xa) * s; boite(x, X - d / 2, yn - d * .6, d, d * 1.2, 3, C.j, C.jour ? '#7A5B00' : '#12161C', 1.2); }
+  }
+  // Le schéma simple : une seule colonne, l'image descend tout droit
+  voyage4() {
+    if (this.J4.w < 40) return; const x = this.J4.vide(), C = this.C, K = this.K2, R = this.refVoyage4.current.parentElement, b = R.getBoundingClientRect(), q = b.width / R.offsetWidth || 1, u = Coque.rem() / 16, B = [...R.querySelectorAll('[data-q]')].map(e => { const r = e.getBoundingClientRect(); return { y: (r.top + r.height / 2 - b.top) / q, h: r.height / q }; }); if (B.length < 5) return;
+    const F = chiffres(K), X = this.J4.w * .76, l = Math.min(84 * u, B[0].h * .72 * 1.5), coupe = K.dom > 0, c = C.jour ? 'rgba(18,28,44,.32)' : 'rgba(255,255,255,.36)', dou = v => { v = borne(v, 0, 1); return v * v * (3 - 2 * v); };
+    const fin = coupe ? B[2].y : B[4].y - B[4].h * .1, l5 = Math.min(l, B[4].h * 1.05); x.globalAlpha = this.sel4 >= 0 ? .35 : 1; trait(x, [[X, B[0].y], [X, coupe ? fin : fin - l5 / 3 - 16 * u]], c, 2.2 * u, [2 * u, 8 * u]); if (!coupe) fleche(x, X, fin - l5 / 3 - 18 * u, X, fin - l5 / 3 - 6 * u, c, 2.2 * u, 11 * u); x.globalAlpha = 1;
+    let k = 4; while (k && this.t4 < DEB4[k]) k--; const dt = this.t4 - DEB4[k], v = dou(dt / .5), m = { t: this.S.t }, de = i => i ? B[i - 1].y + (B[i].y - B[i - 1].y) * v : B[0].y;
+    const image = (Y, l) => { boite(x, X - l / 2 - 3, Y - l / 3 - 3, l + 6, l / 1.5 + 6, 9, C.jour ? '#fff' : '#15191F'); photo(x, X - l / 2, Y - l / 3, l, m.t, 7); boite(x, X - l / 2, Y - l / 3, l, l / 1.5, 7, null, C.j, 3); };
+    const octets = Y => { const w = l, h = l / 1.5; boite(x, X - w / 2, Y - h / 2, w, h, 7, '#12161C', C.j, 3); const n = Math.round(w / (8 * u)), r = Math.max(3, Math.round(h / (8.5 * u))), a = (w - 10) / n, e = (h - 10) / r, g = hasard(3); for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) { x.fillStyle = g() < .5 ? '#FFD43B' : '#5C6672'; x.fillRect(X - w / 2 + 5 + i * a + a * .2, Y - h / 2 + 5 + j * e + e * .2, a * .6, e * .6); } };
+    if (k < 2) return image(de(k), l);
+    if (k === 2 || coupe) { octets(k === 2 ? de(2) : B[2].y); if (k > 2) croix(x, X + l / 2, B[2].y - l / 3, 14 * u); return; }
+    if (k === 4) { x.globalAlpha = borne((D4[4] - dt) / .3, 0, 1); image(B[3].y + (B[4].y - B[4].h * .1 - B[3].y) * v, l + (l5 - l) * v); x.globalAlpha = 1; return; }
+    if (F.partage) return octets(de(3));
+    // Sur le réseau, l'image s'ouvre en morceaux ; au-delà de 24 on n'en dessine que 24
+    const n = Math.min(F.n, 24), col = n > 6 ? Math.ceil(n / 2) : n, lig = Math.ceil(n / col), o = dou((dt - .35) / .5), pas = Math.min(17 * u, (this.J4.w * .44) / col), d = pas * .78, hh = B[3].h, Y = de(3);
+    for (let i = 0; i < n; i++) { const a = i % col, e = Math.floor(i / col), px = X + (a - (col - 1) / 2) * pas * (.35 + .65 * o), py = Y + (e - (lig - 1) / 2) * Math.min(26 * u, hh * .3) * (.5 + .5 * o); boite(x, px - d / 2, py - d * .75, d, d * 1.5, 3, C.j, C.jour ? '#7A5B00' : '#12161C', 1.2); }
+  }
+  // Un réglage du schéma a changé : le message repart d'en haut
+  pose(o, touche = Object.keys(o)[0]) { this.K2 = { ...this.K2, ...o }; this.touche = touche; this.sel = -1; this.sel4 = -1; this.t4 = this.T && !this.T.marche ? o.dom ? DEB4[2] + 1 : DEB4[3] + 1.2 : 0; this.tt = this.T && !this.T.marche ? DEBUTS[o.dom ? 4 : 5] + (o.dom ? .5 : 1.5) : 0; const d = [...this.state.debut]; d[1] = false; this.setState({ K: { ...this.K2 }, sel: -1, sel4: -1, debut: d, V: this.valeurs() }); }
+  montre4(c) { const n = this.sel4 === c ? -1 : c; this.sel4 = n; this.setState({ sel4: n, V: this.valeurs() }); }
+  montre(c) { const n = this.sel === c ? -1 : c; this.sel = n; this.setState({ sel: n, V: this.valeurs() }); }
+  avanceCouche() { const fin = this.K2.dom ? 4 : 10, [k] = quand(this.tt), n = k >= fin ? 0 : k + 1; this.T.met(false); this.sel = -1; this.tt = DEBUTS[n] + (n === 5 ? 1.5 : .6); this.setState({ marche: false, sel: -1, V: this.valeurs() }); this.T.encore(); }
+  chemin() { const K = this.K2; return chiffres(K).partage ? 'Mémoire partagée' : K.machines === 1 ? 'UDP, dans la machine' : 'Réseau, UDP'; }
+  // Ce que fait la couche c, du côté a (elle envoie) ou b (elle reçoit)
+  role(c, q) {
+    const K = this.K2, a = q !== 'b', py = K[a ? 'a' : 'b'] === 'py', F = chiffres(K), D = DDS[K.dds], chemin = this.chemin(), qui = a ? 'camera_node' : 'yolo_node';
+    return [
+      a ? ['Ton code', `Ton programme donne l’image à publish(). Il connaît le nom du topic, pas les nœuds qui écoutent.`, py ? 'self.pub.publish(image)' : 'pub_->publish(image);'] : ['Ton code', 'Ton callback reçoit l’image. Il ne sait pas quel nœud l’a envoyée.', py ? 'def analyse(self, image):' : 'void analyse(const Image & im)'],
+      [py ? 'rclpy' : 'rclcpp', a ? `La bibliothèque de ton langage, ici ${py ? 'Python' : 'C++'}. Elle donne les nœuds et les publishers, puis elle appelle rcl.` : `La bibliothèque de ton langage, ici ${py ? 'Python' : 'C++'}. Elle attend les messages et lance ton callback.`, a ? 'appelle rcl_publish()' : 'appelle rcl_take()'],
+      ['rcl', 'Le socle commun, écrit en C. Python et C++ passent tous les deux par lui, donc un nœud se comporte pareil dans les deux langages.', a ? 'appelle rmw_publish()' : 'appelle rmw_take_with_info()'],
+      ['rmw', `L’interface entre ROS 2 et le DDS. ROS 2 appelle toujours les mêmes fonctions. Ici ${D.rmw} les traduit pour ${D.nom}.`, K.dds === 'fast' ? a ? 'appelle DataWriter::write_w_timestamp()' : 'appelle DataReader::take()' : a ? 'appelle dds_write_ts()' : 'appelle dds_take()'],
+      K.dom ? [D.nom, a ? 'Il cherche des abonnés sur le ROS_DOMAIN_ID 0. yolo_node est sur un autre : il ne trouve personne et rien ne part.' : `Il écoute sur le ROS_DOMAIN_ID ${K.dom}. Personne n’y publie /image_raw : ton callback n’est jamais appelé.`, a ? 'aucun abonné trouvé' : 'aucun publisher trouvé'] : [D.nom, a ? 'Il a trouvé les abonnés tout seul : c’est la découverte. Il applique la QoS et met le message en octets : c’est la sérialisation.' : `${F.partage ? 'Il lit les octets dans la mémoire partagée' : 'Il remet les morceaux dans l’ordre'}, applique la QoS et refait un message avec les octets.`, a ? 'message → octets' : 'octets → message'],
+      K.dom ? [chemin, 'Rien ne passe ici. Les deux nœuds ne se sont pas trouvés, donc camera_node n’envoie aucune image.', '0 image envoyée'] : F.partage ? [chemin, 'Les deux nœuds sont sur la même machine. Fast DDS écrit l’image dans une zone de mémoire que l’autre nœud lit. L’image ne passe pas par le réseau.', '0 paquet UDP pour l’image'] : K.machines === 1 ? [chemin, 'Même machine, mais Cyclone DDS garde UDP par défaut. Les paquets passent par le système sans sortir de la machine.', `${fr(F.morceau)} octets par morceau`] : [chemin, 'Un paquet UDP a une taille limitée. L’image est coupée en morceaux, envoyée sur le câble, puis remise en ordre de l’autre côté.', `${fr(F.morceau)} octets par morceau`]][c].concat(c === 5 ? '' : qui);
+  }
+
+  // ---------- 3. La file d'attente ----------
+  file() {
+    const x = this.K.vide(), C = this.C, z = Coque.zone(this.app), S = this.S, y = this.yolo, W = z.w, H = z.h, gr = W >= 560, am = this.T.marche ? 1 - Math.exp(-13 * this.ecoule) : 1, R = this.R, det = this.state.plusD;
+    const k = gr ? borne(Math.min(W / 800, H / 455), .78, 2) : 1, bac = (gr ? 78 : 50) * k, entree = (gr ? 96 : 30) * k, vmax = (gr ? 108 : 84) * k, pas = Math.min(vmax, (W - bac - entree - 12 * k) / R.depth), vw = pas - 6 * (gr ? k : .6), vh = vw / 1.5;
+    const hb = (gr ? 176 : 136) * k, reste = H - hb, pw = gr ? Math.min((W - 26 * k) / 2, reste * 1.5) : Math.min(W, (reste - 10) / 2 * 1.5), ph = pw / 1.5, tot = hb + (gr ? ph : 2 * ph + 10), y0 = z.y + Math.max(0, (H - tot) / 2), yq = y0 + (gr ? 78 : 62) * k, x1 = z.x + W - bac, xf = x1 - R.depth * pas - 5 * k, ep = Math.min(vmax / 1.5, 60 * k) * .8 + 6;
+    const place = s => ({ x: x1 - (s + 1) * pas + (pas - vw) / 2, y: yq - vh / 2, w: vw }), vv = gr ? 54 * k : 30, fin = xf - vv * .3, dep = Math.min(z.x + vv * .2, fin - vv); this.entree = { x: fin - vv / 2, y: yq - vv / 3, w: vv };
+    // Le topic arrive à gauche, la file s'arrête au bac des images jetées
+    const debut = gr ? z.x : z.x; this.tube(x, [[debut, yq], [xf + 2, yq]], gr ? ep : 26);
+        const fh = Math.max(vh, 0) + 12 * k; boite(x, xf, yq - fh / 2, x1 - xf + 5 * k, fh, 12 * k, C.jour ? '#fff' : '#1A1E24', C.o, 2.5);
+    for (let s = 0; s < R.depth; s++) { const c = place(s); boite(x, c.x, c.y, c.w, vh, Math.min(7, vw * .09), C.rang, C.l, 1); }
+    // Titre de la file : à gauche si la file est longue, sinon collé à droite
+    const tt = Math.max(14.5, 17 * k), titre = gr ? 'file d’attente de yolo_node' : 'file d’attente', yt = yq - fh / 2 - 17 * k, xt = x1 + 3 * k; x.font = `700 ${tt}px 'Atkinson Hyperlegible Next',sans-serif`;
+    texte(x, titre, xt, yt, { al: 'right', t: tt, g: 700, c: C.n });
+    // Les images en route puis rangées
+    x.save(); x.beginPath(); x.rect(debut, yq - 60 * k, xf - debut, 120 * k); x.clip(); for (const v of y.vol) { const f = (S.t - v.part) / (v.arrive - v.part); if (f >= 0) { const px = dep + (fin - dep) * f; vignette(x, v.m, px - vv / 2, yq - vv / 3, vv, { bord: C.b, l: 2 }); } } x.restore();
+    const garde = new Set(), jette = this.pleine();
+    y.file.forEach((f, s) => { const c = place(s), q = this.POS.get(f.m.n) || { ...this.entree }; for (const e of ['x', 'y', 'w']) q[e] += (c[e] - q[e]) * am; this.POS.set(f.m.n, q); garde.add(f.m.n); vignette(x, f.m, q.x, q.y, q.w, s ? {} : { bord: C.o, l: 3 }); });
+    const ty = yq + fh / 2 + 15 * k, serre = pas < 36; if (det) y.file.forEach((f, s) => { if (serre && s && s !== R.depth - 1) return; const c = place(s); this.numeroMsg(x, f.m.n, c.x + c.w / 2, ty, gr ? k : .9, s ? C.n2 : C.ot); });
+    for (const n of this.POS.keys()) if (!garde.has(n)) this.POS.delete(n);
+    // Le bac
+    const bcx = x1 + bac / 2 + 4 * k; texte(x, 'jetées', bcx, yt, { al: 'center', t: Math.max(13.5, 15 * k), g: 700, c: jette ? C.rt : C.n2 }); fleche(x, x1 + 8 * k, yq, x1 + bac * .62, yq, jette ? C.r : C.l, 3 * k, 11 * k);
+    // Les deux images : le vrai, et ce que YOLO regarde
+    const yp = y0 + hb, px = gr ? z.x + (W - 2 * pw - 26 * k) / 2 : z.x + (W - pw) / 2, qx = gr ? px + pw + 26 * k : px, qy = yp, ry = gr ? yp : yp + ph + 10, w = y.travail || y.fait, vol = this.FX.find(e => e.quoi === 'prise' && w && e.m.n === w.m.n), dv = Math.min(.3, y.duree / 100 * .5), u = vol && this.T.marche ? borne((this.horloge - vol.t0) / dv, 0, 1) : 1;
+    const c0 = place(0), ax = c0.x + c0.w / 2; if (w) fleche(x, ax, ty + 13 * k, gr ? Math.min(ax, qx + pw - 34 * k) : ax, (gr ? qy : yp) - 5 * k, C.o, 3 * k, 12 * k); if (gr) texte(x, R.depth > 1 ? 'YOLO prend la plus vieille' : 'YOLO prend la seule image', ax - 18 * k, ty + 26 * k, { al: 'right', t: Math.max(13.5, 15 * k), g: 600, c: C.ot });
+    photo(x, px, ry, pw, S.t, 14 * k); x.save(); x.beginPath(); x.roundRect(px, ry, pw, ph, 14 * k); x.clip(); if (w) cadre(x, [px, ry, pw], this.cible, placeColis(this.cible, S.t), '#8FC0FF', null, 3.5 * k); x.restore(); boite(x, px, ry, pw, ph, 14 * k, null, C.b, 2.5);
+    const fond = u < 1 ? this.precedente : w ? w.m : null; if (fond) photo(x, qx, qy, pw, fond.t, 14 * k); else { boite(x, qx, qy, pw, ph, 14 * k, '#15191F'); texte(x, 'YOLO attend une image', qx + pw / 2, qy + ph / 2, { al: 'center', t: 16 * k, c: '#E6EBF0' }); }
+    if (w && u < 1) { const e = u * u * (3 - 2 * u), mix = (a, b) => a + (b - a) * e; vignette(x, w.m, mix(vol.x, qx), mix(vol.y, qy), mix(vol.w, pw), { bord: C.o, l: 3 }); }
+    else if (w) {
+      const X0 = placeColis(this.cible, w.m.t), X1 = placeColis(this.cible, S.t), kp = pw / CHAMP, B = PHOTO.colis[modele(this.cible)].cadre, PX = X => qx + (CHAMP / 2 + X) * kp, ya = qy + ph / 2 + (B[1] + B[3]) * kp + 16 * k, cm = Math.round(100 * (X1 - X0)), sort = X1 > CHAMP / 2 + .1;
+      x.save(); x.beginPath(); x.roundRect(qx, qy, pw, ph, 14 * k); x.clip(); if (!sort) cadre(x, [qx, qy, pw], this.cible, X1, '#8FC0FF', [8, 6], 3.5 * k); cadre(x, [qx, qy, pw], this.cible, X0, '#FF9A5C', null, 3.5 * k);
+      if (cm > 14) { fleche(x, PX(X0), ya, Math.min(PX(X1), qx + pw - 4), ya, '#fff', 4 * k, 13 * k); if (!sort && cm > 24) blanc(x, 'en vrai', borne(PX(X1), qx + 40, qx + pw - 36 * k), qy + ph / 2 + (B[1] + B[3] / 2) * kp, Math.max(14, 17 * k), '#CFE3FF'); }
+      const s = sort ? 'le colis est sorti' : fr(cm) + ' cm'; blanc(x, s, borne((PX(X0) + Math.min(PX(X1), qx + pw)) / 2, qx + (sort ? 90 : 40) * k, qx + pw - (sort ? 90 : 40) * k), Math.min(ya + 22 * k, qy + ph - 18 * k), sort ? 18 * k : 24 * k); x.restore();
+    }
+    boite(x, qx, qy, pw, ph, 14 * k, null, C.o, 2.5);
+    if (w) { const f = borne((S.t - w.debut) / y.duree, 0, 1); x.save(); x.beginPath(); x.roundRect(qx, qy, pw, ph, 14 * k); x.clip(); boite(x, qx, qy + ph - 7 * k, pw, 7 * k, 0, 'rgba(15,18,22,.75)'); boite(x, qx, qy + ph - 7 * k, pw * f, 7 * k, 0, '#FF8748'); x.restore(); }
+    const te = Math.max(14, 15.5 * k); etiquette(x, 'En vrai, maintenant', px + 10 * k, ry + 21 * k, { al: 'left', t: te, f: '#0B47B0', c: '#fff' }); etiquette(x, w && det ? `Image ${court(w.m.n)}, vue par YOLO` : 'Vu par YOLO', qx + 10 * k, qy + 21 * k, { al: 'left', t: te, f: '#9C3500', c: '#fff' });
+    // Images jetées : elles tombent dans le bac
+    for (const e of this.FX) { if (e.quoi !== 'jetee' || !this.T.marche) continue; const v = (this.horloge - e.t0) / .8; if (v >= 1) continue; const l = Math.min(e.w, bac * .72), X = e.x + (bcx - l / 2 - e.x) * Math.min(1, v * 2.2), Y = e.y + (e.w - l) / 3 + 34 * k * Math.max(0, v - .3) ** 2 * 2; x.globalAlpha = 1 - v ** 4; vignette(x, e.m, X, Y, l, { a: 1 - v ** 4, bord: C.r, l: 2.5 }); croix(x, X + l / 2, Y + l / 3, Math.min(13 * k, l * .24)); x.globalAlpha = 1; }
+  }
+  // L'âge de l'image, au fil du temps
+  ages() {
+    if (this.G.h < 80) return; const x = this.G.vide(), C = this.C, { w, h } = this.G, u = Coque.rem() / 16, S = this.S, D = 1000, d = w - 14 * u, b = h - 24 * u, y1 = 12 * u, T1 = S.t, X = t => d - (d - g) * (T1 - t) / D, L = this.DENTS, V = L.filter((s, i) => (L[i + 1] ? L[i + 1].debut : T1) > T1 - D), t = Math.max(13.5, 14 * u);
+    const haut = rondSup(Math.max(100, ...V.map(s => s.fin - s.m)) * 1.04), g = (haut > 999 ? 70 : 58) * u, Y = v => b - (b - y1) * v / haut;
+    for (const v of [0, haut / 2, haut]) { trait(x, [[g, Y(v)], [d, Y(v)]], C.grille, 1); texte(x, fr(v) + (v === haut ? ' ms' : ''), g - 8 * u, Y(v), { al: 'right', t, g: 500, c: C.n2 }); }
+    texte(x, 'il y a 1 s', g, h - 8 * u, { t, g: 500, c: C.n2 }); texte(x, 'maintenant', d, h - 8 * u, { al: 'right', t, g: 500, c: C.n2 });
+    x.save(); x.beginPath(); x.rect(g, 0, w - g, h); x.clip();
+    const P = V.flatMap((s, i) => { const fin = V[i + 1] ? V[i + 1].debut : T1; return [[X(s.debut), Y(s.debut - s.m)], [X(fin), Y(fin - s.m)]]; });
+    if (P.length) { x.beginPath(); P.forEach(q => x.lineTo(...q)); x.lineTo(P[P.length - 1][0], b); x.lineTo(P[0][0], b); x.closePath(); x.fillStyle = C.o; x.globalAlpha = .18; x.fill(); x.globalAlpha = 1; trait(x, P, C.o, 3); }
+    x.restore(); const f = P[P.length - 1]; if (f) rond(x, f[0], f[1], 6 * u, C.o, C.jour ? '#fff' : '#12161C', 2); if (!V.length) texte(x, 'YOLO n’a aucune image', (g + d) / 2, (y1 + b) / 2, { al: 'center', t, c: C.n2 });
+  }
+
+  // ---------- 4. La QoS : le lien entre les deux réglages ----------
+  qos() {
+    const x = this.K.vide(), C = this.C, z = Coque.zone(this.app), S = this.S, y = this.yolo, R = this.R, W = z.w, gr = W >= 560, k = gr ? borne(Math.min(W / 800, z.h / 400), .8, 2) : 1, ok = compatible(R.pub, R.sub), re = S.fiable(y);
+    const p = (gr ? 14 : 7) * k, hd = (gr ? 48 : 36) * k, pl = (gr ? 64 : 48) * k, cw = Math.min(gr ? W * .37 : W * .39, (z.h - hd - pl - 3 * p) * 1.5 + 2 * p), pw = cw - 2 * p, ph = pw / 1.5, hc = hd + pl + p + ph + p, y0 = z.y + (z.h - hc) / 2, xy = z.x + W - cw, yq = y0 + hd + pl + p + ph / 2, ep = (gr ? 58 : 36) * k, vv = (gr ? 68 : 40) * k, x0 = z.x + cw, L = xy - x0, xm = x0 + L / 2, vert = C.jour ? '#0E8F63' : '#23A87B', roug = '#D8352D';
+    for (const [X, nom, role, val, c] of [[z.x, 'camera_node', 'propose', R.pub, C.b], [xy, 'yolo_node', 'demande', R.sub, C.o]]) {
+      this.carte(x, X, y0, cw, hc, c, k); this.entete(x, X, y0 + hd / 2 + 2 * k, cw, nom, [role], c, k);
+      boite(x, X + p, y0 + hd, pw, pl, 12 * k, C.jour ? '#EEF1F4' : '#171B20', ok ? vert : roug, 3); texte(x, val, X + cw / 2, y0 + hd + pl / 2 + 1, { al: 'center', t: gr ? Math.min(28 * k, pw / 7.2) : 15, g: 700, c: C.n });
+    }
+    // Le lien : un tuyau vert, ou coupé en deux
+    if (ok) this.tube(x, [[x0, yq], [xy, yq]], ep, vert); else { const c = L * .26; this.tube(x, [[x0, yq], [x0 + c, yq]], ep, roug); this.tube(x, [[xy - c, yq], [xy, yq]], ep, roug); croix(x, xm, yq, (gr ? 34 : 17) * k); }
+    // Les images qui voyagent
+    const P0 = x0 - vv * .2, P1 = xy + vv * .2, seuil = .52; x.save(); x.beginPath(); x.rect(x0 + 4, yq - ep * 1.2, L - 8, ep * 3.2); x.clip();
+    const pose = (m, f, o = {}) => vignette(x, m, P0 + (P1 - P0) * f - vv / 2, yq - vv / 3, vv, { l: 2.5, bord: C.b, ...o });
+    if (ok) for (const v of y.vol) {
+      const f = (S.t - v.part) / (v.arrive - v.part);
+      if (f < 0) { const q = P0 + (P1 - P0) * -f, t = Math.max(13.5, 15 * k), s = gr ? 'renvoie !' : '?', lw = gr ? 84 * k : 24; boite(x, q - lw / 2, yq - 15 * k, lw, 30 * k, 15 * k, vert, '#fff', 1.5); texte(x, s, q, yq + .5, { al: 'center', t, g: 700, c: '#fff' }); if (gr) fleche(x, q - lw / 2 - 4 * k, yq, q - lw / 2 - 26 * k, yq, vert, 4 * k, 12 * k); continue; }
+      if (v.perdu && f > seuil) { if (!v.vu) { v.vu = true; this.FX.push({ quoi: 'chute', m: v.m, t0: this.horloge }); } continue; } pose(v.m, f, v.essai ? { bord: C.v, l: 4 } : {});
+    } else for (let n = S.n, t = S.prochaine - S.periode; S.t - t < S.trajet * 1.6 && n > 0; n--, t -= S.periode) { const f = (S.t - t) / S.trajet; pose({ n, t }, Math.min(f, .8) * .24, { a: borne(2 - f * 1.3, 0, 1) }); }
+    for (const e of this.FX) { if (e.quoi !== 'chute' || !this.T.marche) continue; const v = (this.horloge - e.t0) / 1.1; if (v >= 1) continue; const X = P0 + (P1 - P0) * seuil + 10 * v, Y = yq + 92 * k * Math.max(0, v - .12) ** 1.7, a = 1 - v ** 5; vignette(x, e.m, X - vv / 2, Y - vv / 3, vv, { a, bord: roug, l: 3 }); x.globalAlpha = a; croix(x, X, Y, 14 * k); x.globalAlpha = 1; }
+    x.restore();
+    // En bas de chaque nœud : ce qui part, ce qui est arrivé
+    const py = y0 + hd + pl + p; photo(x, z.x + p, py, pw, S.t); const w = y.travail || y.fait; if (w && ok) photo(x, xy + p, py, pw, w.m.t); else this.attend(x, ok ? 'attend' : 'aucune image', xy + p, py, pw, ph, k);
+    this.collier(x, x0, yq, ep, ok ? vert : roug); this.collier(x, xy, yq, ep, ok ? vert : roug);
+  }
+  // Ce que chaque image est devenue : la plus récente à droite
+  bande() {
+    const x = this.G.vide(), C = this.C, { w, h } = this.G, u = Coque.rem() / 16, S = this.S, n = w > 560 ? 7 : 3.5, pas = w / n, vw = Math.min(pas - 16 * u, (h - 54 * u) * 1.5), vh = vw / 1.5, t = Math.max(13.5, 14 * u), yv = Math.max(3, (h - vh - 46 * u) / 2), fr0 = borne((S.t - (S.prochaine - S.periode)) / S.periode, 0, 1); if (h < 80) return;
+    const N = this.SORT.length; this.SORT.forEach((s, i) => {
+      const X = w - pas * (N - 1 - i + fr0) - pas / 2 + pas * .5; if (X < -pas || X > w + pas) return; const X0 = X - vw / 2, perdu = s.etat === 'perdue', late = s.etat === 'recue' && s.retard > .5, ren = s.essais > 0;
+      vignette(x, s.m, X0, yv, vw, { a: s.etat === 'route' ? .45 : 1, voile: perdu && 'rgba(20,10,10,.72)', bord: perdu ? '#F0625B' : ren ? C.v : C.l, l: perdu || ren ? 3.5 : 1.5 }); if (perdu) croix(x, X, yv + vh / 2, 15 * u);
+      if (X < 34 * u || X > w - 36 * u) return; texte(x, String(court(s.m.n)), X, yv + vh + 16 * u, { al: 'center', t, g: 700, c: C.n }); const m = perdu ? 'perdue' : s.etat === 'route' ? (ren ? 'renvoyée…' : 'en route') : late ? `+ ${fr(s.retard)} ms` : 'reçue'; texte(x, m, X, yv + vh + 35 * u, { al: 'center', t, g: perdu || ren ? 700 : 500, c: perdu ? C.rt : ren ? C.vt : late ? C.jt : C.n2 });
+    });
+  }
+
+  // ---------- Textes ----------
+  // La file est pleine : YOLO est plus lent que la caméra et chaque image de trop en chasse une
+  pleine() { const R = this.R; return R.yolo > 1000 / R.cam + 1e-6 && this.yolo.file.length >= R.depth - 1; }
+  // La réponse de droite : [le sujet, la réponse en grand, une phrase, sa couleur]
+  reponse() {
+    const R = this.R, S = this.S, y = this.yolo, on = this.on;
+    if (this.id === 'noeuds') {
+      const n = S.abonnes.length;
+      if (!on.cam && n) return [n > 1 ? 'Les abonnés' : 'L’abonné', n > 1 ? 'Ils attendent' : 'Il attend', `La caméra est arrêtée, mais ${n > 1 ? 'aucun autre nœud ne plante' : 'l’autre nœud ne plante pas'}.`, 'cr'];
+      if (!n) return !on.cam ? ['Les abonnés', 'Personne', 'La caméra est arrêtée et aucun nœud n’écoute.', 'cr'] : ['Les abonnés', 'Personne', 'camera_node continue d’envoyer : il ne sait pas qui écoute.', 'co'];
+      return [n > 1 ? 'Chaque abonné reçoit' : 'L’abonné reçoit', fr(R.cam), n > 1 ? 'Un abonné de plus ne change rien pour camera_node ni pour les autres.' : 'Les deux nœuds ne se connaissent pas, ils utilisent juste le même topic.', 'cv', 'images/s'];
+    }
+    if (this.id === 'file') {
+      const per = 1000 / R.cam, n = y.file.length, s = 'Âge de l’image vue par YOLO';
+      if (R.yolo <= per + 1e-6) return [s, '', !n ? 'YOLO suit la caméra : rien n’attend.' : R.yolo < per - 1e-6 ? 'YOLO va plus vite que la caméra : la file se vide peu à peu.' : 'YOLO va juste aussi vite que la caméra : le retard déjà pris reste.', n ? 'co' : 'cv'];
+      if (R.depth === 1) return [s, '', 'Une seule place : la nouvelle image remplace l’ancienne et le retard reste petit.', 'cv'];
+      return [s, '', this.pleine() ? 'La file est pleine : l’image a attendu derrière toutes les autres.' : 'La file se remplit et le retard grandit.', 'co'];
+    }
+    if (this.id === 'couches') {
+      const K = this.K2, F = chiffres(K), t = this.touche, D = DDS[K.dds].nom;
+      if (!this.complet && this.sel4 >= 0) { const o = this.role4(this.sel4); return ['Son rôle', o[0], o[1], 'cj']; }
+      if (this.complet) { const [k] = quand(this.tt), kk = K.dom ? Math.min(k, 4) : k, c = this.sel >= 0 ? this.sel % 6 : couche(kk), q = this.sel >= 0 ? (this.sel > 5 ? 'b' : 'a') : cote(kk), o = this.role(c, q); return [c === 5 ? 'Entre les deux nœuds' : `Côté ${o[3]}`, `${c + 1}. ${o[0]}`, o[1], 'cj']; }
+      if (K.dom) return ['Résultat', 'Ils ne se voient pas', 'Avec deux ROS_DOMAIN_ID différents, camera_node ne trouve personne et rien ne part.', 'cr'];
+      if (!F.partage && K.machines === 2 && F.debit > LIGNE) return ['Débit demandé', fr(F.debit), `C’est trop pour un câble à 1 Gbit/s, qui passe ${LIGNE} Mo/s au plus : il faut réduire ou compresser l’image.`, 'cr', 'Mo/s'];
+      if (t === 'taille' && !F.partage) return ['Sur le réseau', fr(F.n), 'En BEST_EFFORT, un seul morceau perdu et toute l’image est perdue.', 'co', 'morceaux'];
+      if (t === 'dds') return ['Ce qui change', 'Le facteur', `${D} remplace ${D === 'Fast DDS' ? 'Cyclone DDS' : 'Fast DDS'} et ton code reste le même.`, 'cv'];
+      if (t === 'machines') return K.machines === 1 && !F.partage ? ['Ce qui change', 'Presque rien', 'Même sur une seule machine, Cyclone DDS garde UDP par défaut.', 'co'] : ['Ce qui change', 'Le réseau', F.partage ? 'Sur la même machine, l’image passe par la mémoire et ton code reste le même.' : 'Entre deux machines, l’image part en morceaux et ton code reste le même.', 'cv'];
+      if (t === 'a') return ['Ce qui change', 'Les deux du haut', `${K.a === 'py' ? 'rclpy' : 'rclcpp'} remplace ${K.a === 'py' ? 'rclcpp' : 'rclpy'}, mais yolo_node reçoit la même image.`, 'cv'];
+      if (t === 'b') return ['Ce qui change', 'Rien ici', `yolo_node est en ${K.b === 'py' ? 'Python' : 'C++'} et reçoit la même image.`, 'cv'];
+      return ['Sous ton code', 'Trois couches', 'Ton code ne connaît que le topic : les couches du dessous font le reste.', 'cj'];
+    }
+    if (!compatible(R.pub, R.sub)) return ['Résultat', 'Rien ne passe', 'yolo_node exige RELIABLE et camera_node ne le garantit pas.', 'cr'];
+    if (!R.perte) return ['Résultat', 'Tout passe', 'Les deux réglages s’accordent et le réseau ne perd rien.', 'cv'];
+    if (S.fiable(y)) return ['L’image perdue est', 'renvoyée', this.deborde ? 'Mais les suivantes l’attendent trop longtemps : la file déborde et jette les plus vieilles.' : 'Il n’en manque aucune, mais elle arrive en retard et les suivantes l’attendent.', this.deborde ? 'co' : 'cv'];
+    return ['L’image perdue est', 'oubliée', R.pub === R.sub ? 'Pour une caméra c’est le bon choix, car la suivante arrive déjà.' : 'Pour un renvoi, il faut RELIABLE des deux côtés.', 'co'];
+  }
+  // Le rôle d'une des quatre couches du schéma simple : [nom, une phrase, l'appel]
+  role4(c) {
+    const K = this.K2, F = chiffres(K), py = K.a === 'py', L = py ? 'rclpy' : 'rclcpp', p = this.role(5);
+    return [['Ton code', 'Il donne l’image à publish() et ne connaît que le nom du topic.', py ? 'self.pub.publish(image)' : 'pub_->publish(image);'],
+      ['La bibliothèque', `${L} parle ${py ? 'Python' : 'C++'}, puis rcl fait en C le travail commun à tous les langages.`, `${L} → rcl_publish()`],
+      ['Le facteur', K.dom ? 'Il cherche les abonnés de son ROS_DOMAIN_ID et n’en trouve aucun.' : 'Il trouve les abonnés tout seul, met l’image en octets et l’envoie selon la QoS.', `rmw_publish() → ${K.dds === 'fast' ? 'DataWriter::write_w_timestamp()' : 'dds_write_ts()'}`],
+      [F.partage ? 'La mémoire' : 'Le réseau', K.dom ? 'Rien ne passe ici, car les deux nœuds ne se sont pas trouvés.' : F.partage ? 'Fast DDS écrit l’image dans une zone de mémoire que l’autre nœud lit.' : K.machines === 1 ? 'Les paquets UDP passent par le système sans sortir de la machine.' : 'Un paquet UDP a une taille limitée, donc l’image voyage en morceaux.', p[2]]][c];
+  }
+  valeurs() {
+    const S = this.S, y = this.yolo, R = this.R, w = y.travail || y.fait, [s, g, d, c, u] = this.reponse(), V = { s: nb(s), g: nb(g), d: nb(d), u: u || '', gc: 'mot ' + c };
+    if (this.id === 'noeuds') { const o = this.on, v = on => fr(on && o.cam ? R.cam : 0); Object.assign(V, { publie: v(true), recoit: v(o.yolo), recoitR: v(o.rqt), recoitB: v(o.bag) }); if (u) V.gc += ' gros'; }      // rien ne se perd ici : chaque abonné reçoit la cadence de la caméra
+    if (this.id === 'couches') { const [k] = quand(this.tt); let k4 = 4; while (k4 && this.t4 < DEB4[k4]) k4--; Object.assign(V, { k: this.sel >= 0 ? -1 : this.K2.dom ? Math.min(k, 4) : k, k4: this.sel4 >= 0 ? -1 : this.K2.dom ? Math.min(k4, 2) : k4 }); if (this.complet) { const c = this.sel >= 0 ? this.sel % 6 : couche(V.k), q = this.sel >= 0 ? (this.sel > 5 ? 'b' : 'a') : cote(V.k); V.cc = this.role(c, q)[2]; } else V.cc = this.sel4 >= 0 ? this.role4(this.sel4)[2] : ''; }
+    if (this.id === 'file') { const age = w ? 10 * Math.round((S.t - w.m.t) / 10) : 0; Object.assign(V, { g: w ? fr(age) : '–', u: 'ms', gc: `mot gros ${c}`, analyse: cadence(y.file.length ? 1000 / R.yolo : Math.min(R.cam, 1000 / R.yolo)), jetees: cadence(this.pleine() ? R.cam - 1000 / R.yolo : 0) }); }
+    if (this.id === 'qos') Object.assign(V, { perdues: fr(y.perdues), renvoyees: fr(y.renvoyees), recues: fr(y.recues) });
+    V.lignes = this.id === 'noeuds' && this.on.yolo ? this.JOURNAL.slice(-4).map(f => `[INFO] [${heure(f.fin)}] [yolo_node]: image ${court(f.m.n)}, colis ${f.colis} à ${f.cm} cm`) : []; return V;
+  }
+  python() {
+    const R = this.state.R, q = R.pub === RE;
+    return ['from rclpy.qos import QoSProfile', 'from rclpy.qos import ReliabilityPolicy', 'from sensor_msgs.msg import Image', ' ', '# camera_node' + (q ? ' : une file assez longue' : ''), ...(q ? ['# pour pouvoir renvoyer une image perdue'] : []), `qos = QoSProfile(depth=${q ? 10 : 1},`, `    reliability=ReliabilityPolicy.${R.pub})`, 'self.pub = self.create_publisher(', '    Image, \'/image_raw\', qos)', ' ', '# yolo_node', `qos = QoSProfile(depth=${R.depth},`, `    reliability=ReliabilityPolicy.${R.sub})`, 'self.create_subscription(', '    Image, \'/image_raw\', self.analyse, qos)'].map(t => ({ t, c: t[0] === '#' ? 'com' : '' }));
+  }
+  renderVals() {
+    const S = this.state, R = S.R, V = S.V, theme = S.theme || this.props.theme || 'nuit', pose = o => () => this.setState(o), v = S.vue, num = c => e => this.regle({ [c]: Number(e.target.value) }), pc = (a, b, c) => 100 * (a - b) / (c - b) + '%';
+    const ouvre = i => () => { const on = { cam: true, yolo: true, bag: false, rqt: false }; this.prepare(i, VUES[i].R, on); this.sel = -1; this.sel4 = -1; this.complet = false; this.touche = null; this.K2 = { ...KB }; this.tt = this.T && !this.T.marche ? DEBUTS[5] + 1.5 : 0; this.t4 = this.T && !this.T.marche ? DEB4[3] + 1.2 : 0; this.setState({ sel: -1, sel4: -1, complet: false, plusG: false, plusD: false, K: { ...KB }, vue: i, R: { ...VUES[i].R }, on, V: this.valeurs(), menu: false, sources: false }); }, ok = compatible(R.pub, R.sub), cas = (a, b) => 'cas' + (compatible(a, b) ? ' passe' : ' coupe') + (R.pub === a && R.sub === b ? ' ici' : '');
+    const plein = R.yolo > 1000 / R.cam + 1e-6, id = VUES[v].id, K = S.K, F = chiffres(K), D = DDS[K.dds];
+    const subs = ['yolo', 'rqt', 'bag'].filter(n => S.on[n]).length, schema = c => { this.complet = c; this.sel = this.sel4 = -1; this.setState({ complet: c, sel: -1, sel4: -1, V: this.valeurs() }); }, actif = e => Object.keys(e).every(c => (id === 'noeuds' ? S.on : id === 'couches' ? K : R)[c] === e[c]);
+    const NOMS = q => { const p = K[q] === 'py', f = q === 'a' ? 'camera_node' : 'yolo_node'; return [[f + (p ? '.py' : '.cpp'), q === 'a' ? 'ton code publie l’image' : 'ton callback la reçoit', ''], [p ? 'rclpy' : 'rclcpp', 'la bibliothèque du langage', p ? 'Python' : 'C++'], ['rcl', 'le socle commun, en C', ''], ['rmw', D.rmw, ''], [D.nom, 'découverte, QoS, octets', 'ID ' + (q === 'a' ? 0 : K.dom)]]; };
+    const bloc = q => NOMS(q).map(([t, s, e], i) => { const n = q === 'a' ? i : i + 6, k = q === 'a' ? i : 10 - i, clair = S.sel < 0 || S.sel % 6 === i; return { n: i + 1, c: q + i, t, s, e, eOn: !!e, on: S.sel === n, cl: 'couche ' + q + (i < 2 ? K[q] === 'py' ? ' lpy' : ' lcpp' : i === 4 ? ' dds' : ' ros') + (V.k === k || S.sel === n ? ' ici' : ''), st: `grid-area:${i + 2}/${q === 'a' ? 1 : 3};opacity:${clair ? 1 : .32}`, va: () => this.montre(n) }; });
+    return { app: 'app' + (theme === 'jour' ? ' jour' : ''), refApp: this.refApp, refScene: this.refScene, refDock: this.refDock,
+      themeCh: pose({ theme: theme === 'jour' ? 'nuit' : 'jour' }), themeNom: theme === 'jour' ? 'Passer en sombre' : 'Passer en clair', menuOn: S.menu, menuOuvre: pose({ menu: !S.menu, sources: false }), sourcesOn: S.sources, sourcesOuvre: pose({ sources: !S.sources, menu: false }),
+      quatreC: 'quatre' + (id === 'couches' && !S.complet ? '' : ' non'), refVoyage4: this.refVoyage4, arrivee: K.dom ? 'ne reçoit rien' : 'mêmes couches, à l’envers', complet: id === 'couches' && S.complet, lentOn: id !== 'couches', schS: !S.complet, schC: S.complet, schSva: () => schema(false), schCva: () => schema(true),
+      quatre: [['Ton code', K.a === 'py' ? 'camera_node.py' : 'camera_node.cpp'], ['La bibliothèque', `${K.a === 'py' ? 'rclpy' : 'rclcpp'}, puis rcl`], ['Le facteur', `rmw, puis ${D.nom}`], [F.partage ? 'La mémoire' : 'Le réseau', K.dom ? 'rien ne part' : F.partage ? 'partagée' : `UDP, ${fr(F.n)} morceaux`]].map(([t, s], i) => ({ t, s, q: i, on: S.sel4 === i, cl: 'couche ' + (i < 2 ? K.a === 'py' ? 'lpy' : 'lcpp' : i === 2 ? 'dds' : F.partage ? 'mem' : 'ros') + (V.k4 === i || S.sel4 === i ? ' ici' : ''), st: `opacity:${S.sel4 < 0 ? K.dom && i === 3 ? .4 : 1 : S.sel4 === i ? 1 : .4}`, va: () => this.montre4(i) })),
+      plusG: S.plusG, plusD: S.plusD, plusGva: pose({ plusG: !S.plusG }), plusDva: pose({ plusD: !S.plusD }), g0: S.plusG && id === 'noeuds', gC: S.plusG && id === 'couches', g1: S.plusG && id === 'file', g2: S.plusG && id === 'qos', d0: S.plusD && id === 'noeuds', dC: S.plusD && id === 'couches', d1: S.plusD && id === 'file', d2: S.plusD && id === 'qos',
+      subs: subs, subsP: pc(subs, 0, 3), subsCh: e => { const n = Number(e.target.value); this.noeuds({ ...this.on, yolo: n > 0, rqt: n > 1, bag: n > 2 }); }, codeOn: id === 'couches' && !!V.cc, port: 7400 + 250 * K.dom,
+      couchesC: 'couches' + (id === 'couches' && S.complet ? '' : ' non') + (K.machines === 1 ? ' une' : ''), dockS2: id === 'couches' || !S.plusD ? 'display:none' : '', refCouches: this.refCouches, refVoyage: this.refVoyage, blocs: [...bloc('a'), ...bloc('b')], netVa: () => this.montre(5), netOn: S.sel === 5, netC: 'couche net' + (F.partage ? ' mem' : '') + (V.k === 5 || S.sel === 5 ? ' ici' : ''), netS: `opacity:${S.sel < 0 || S.sel === 5 ? 1 : .32}`, netT: this.chemin(), netD: K.dom ? 'rien ne part' : F.partage ? 'écrite par l’un, lue par l’autre' : `${fr(F.n)} morceaux${F.n > S.dessines ? `, ${S.dessines} dessinés` : ''}`, vus: !K.dom, vusPas: !!K.dom, deux: K.machines === 2, seule: K.machines === 1,
+      aPy: K.a === 'py', aCpp: K.a === 'cpp', bPy: K.b === 'py', bCpp: K.b === 'cpp', fast: K.dds === 'fast', cyclone: K.dds === 'cyclone', m1: K.machines === 1, m2: K.machines === 2, aPyVa: () => this.pose({ a: 'py' }), aCppVa: () => this.pose({ a: 'cpp' }), bPyVa: () => this.pose({ b: 'py' }), bCppVa: () => this.pose({ b: 'cpp' }), fastVa: () => this.pose({ dds: 'fast' }), cycloneVa: () => this.pose({ dds: 'cyclone' }), m1Va: () => this.pose({ machines: 1 }), m2Va: () => this.pose({ machines: 2 }),
+      dom: K.dom, domP: pc(K.dom, 0, 5), domCh: e => this.pose({ dom: Number(e.target.value) }), taille: K.taille, tailleP: pc(K.taille, 0, 3), tailleT: `${F.l} × ${F.h}`, tailleCh: e => this.pose({ taille: Number(e.target.value) }), octets: fr(F.octets), morceau: fr(F.morceau), nb: fr(F.n), rapport: fr(F.octets / F.morceau, 2), debit: fr(F.debit), coupee: !F.partage, entiere: F.partage, libre: id === 'couches' && (S.sel >= 0 || S.sel4 >= 0), suis: () => S.complet ? this.montre(S.sel) : this.montre4(S.sel4), suivant: () => this.avanceCouche(),
+      trajet: R.trajet, trajetP: pc(R.trajet, 5, 60), trajetCh: num('trajet'), pertePc: fr(100 * R.perte), perteV: Math.round(100 * R.perte), perteP: 200 * R.perte + '%', perteCh: e => this.regle({ perte: Number(e.target.value) / 100 }),
+      onglets: VUES.map((o, i) => ({ n: i + 1, t: o.t, s: o.s, on: v === i, va: ouvre(i) })), but: nb(VUES[v].b), v0: id === 'noeuds', vC: id === 'couches', v1: id === 'file', v2: id === 'qos', debut0: S.debut[0], debutC: S.debut[1], debut1: S.debut[2], debut2: S.debut[3],
+      noeuds: [['cam', 'camera_node', 'il envoie les images', '--c:var(--b)'], ['yolo', 'yolo_node', 'il cherche les colis', '--c:var(--o)'], ['bag', 'ros2 bag', 'il enregistre les images', '--c:var(--jt)'], ['rqt', 'rqt', 'il affiche les images', '--c:var(--v)']].map(([c, t, s, st]) => ({ t, s, st, on: S.on[c], va: () => this.noeud(c) })),
+      cam: R.cam, camP: pc(R.cam, 5, 60), camP0: pc(R.cam, 5, 30), camCh: num('cam'), yolo: R.yolo, yoloP: pc(R.yolo, 10, 300), yoloCh: num('yolo'), depth: R.depth, depthP: pc(R.depth, 1, 10), depthU: R.depth > 1 ? 'images' : 'image', depthCh: num('depth'),
+      essais: ESSAIS[id].map(([t, e, q], i) => ({ n: i + 1, t, on: actif(e), va: () => id === 'noeuds' ? this.noeuds(e) : id === 'couches' ? this.pose(e, q) : this.regle(e) })),
+      pubB: R.pub === BE, pubR: R.pub === RE, subB: R.sub === BE, subR: R.sub === RE, pubBva: () => this.regle({ pub: BE }), pubRva: () => this.regle({ pub: RE }), subBva: () => this.regle({ sub: BE }), subRva: () => this.regle({ sub: RE }),
+      cBB: cas(BE, BE), cBR: cas(BE, RE), cRB: cas(RE, BE), cRR: cas(RE, RE), V, rqtOn: S.on.rqt, plein, attente: fr(1000 * R.depth / R.cam), dockC: id === 'file' || id === 'qos' && ok ? 'block' : 'none', term0: id === 'noeuds', term2: id === 'qos' && !ok, dockT: id === 'noeuds' || id === 'qos' && !ok ? 'Terminal de yolo_node' : id === 'file' ? 'Âge de l’image analysée' : 'Ce que deviennent les images', dockS: id === 'noeuds' ? 'une ligne par image' : id === 'file' ? 'il monte pendant l’analyse et retombe à l’image suivante' : ok ? (R.perte && R.pub === RE && R.sub === RE ? `« + ${2 * R.trajet} ms » : l’image arrive ${2 * R.trajet} ms plus tard que prévu` : 'la plus récente est à droite') : 'pas d’erreur, juste un avertissement', dockN: id === 'file' ? 'Âge de l’image que YOLO analyse, sur la dernière seconde' : 'Les dernières images envoyées : reçues, perdues ou renvoyées en retard',
+      cmd: S.on.yolo ? '$ ros2 run vision yolo_node' : '$', lignes: (V.lignes || []).map(t => ({ t })), warn: `[WARN] [${heure(this.t0)}] [yolo_node]: New publisher discovered on topic '/image_raw', offering incompatible QoS. No messages will be received from it. Last incompatible policy: RELIABILITY`, py: this.python(),
+      marche: S.marche, arret: !S.marche, lectureT: S.marche ? 'Pause' : 'Lecture', lecture: () => { this.T.met(!S.marche); this.setState({ marche: !S.marche, V: this.valeurs() }); }, lent: `ralenti ${VUES[v].lent} fois` };
+  }
 }
-essai('Cadence', 'article : 30 images par seconde sur /image_raw', () => { const { g } = banc({ t: 9999 }); return [g.n === 300, g.n + ' images en 10 s']; });
-essai('File', 'YOLO à 100 ms : 10 images/s analysées, 20 jetées', () => { const b = banc({ t: 20000 }), f = b.de('finie').length / 20, j = b.de('jetee').length / 20; return [presque(f, 10, .1) && presque(j, 20, .6), `${fr(f, 1)} et ${fr(j, 1)}`]; });
-essai('Âge', 'file pleine : entre (depth − 1) et depth périodes, plus le trajet', () => {
-  let ok = true, d = []; for (const cam of [15, 30, 60]) for (let depth = 1; depth <= 10; depth++) for (const duree of [90, 100, 170, 290]) { const T0 = 1000 / cam, A = banc({ cam, depth, duree, t: 12000 }).de('prise').filter(e => e[2] > 7000).map(e => e[2] - e[3]), a = Math.min(...A), b = Math.max(...A); if (duree <= T0) continue; const bon = a >= (depth - 1) * T0 + TRAJET - 1e-6 && b <= depth * T0 + TRAJET + 1e-6; ok = ok && bon; if (cam === 30 && duree === 100 && (depth === 1 || depth === 10)) d.push(`depth ${depth} : ${fr(a)} à ${fr(b)} ms`); } return [ok, d.join(', ')]; });
-essai('Âge', 'depth = 1 : la plus récente au moment de la prise', () => { const b = banc({ depth: 1, duree: 70 }); let recu = 0, ok = true; for (const [q, n, t] of b.J) if (q === 'prise' && t > 100) { const der = Math.floor((t - TRAJET + 1e-6) / (1000 / 30)) + 1; ok = ok && n === der; recu++; } return [ok && recu > 50, recu + ' prises']; });
-essai('File', 'la plus vieille est jetée, l’ordre est gardé', () => { const b = banc({ depth: 4 }), P = b.de('prise').map(e => e[1]), ok = P.every((n, i) => !i || n > P[i - 1]), S1 = new Set([...P, ...b.de('jetee').map(e => e[1])]); let trous = 0; for (let n = 1; n <= P[P.length - 1]; n++) if (!S1.has(n)) trous++; return [ok && !trous && b.a.file.length <= 4, `${P.length} prises, ${trous} image oubliée`]; });
-essai('File', 'YOLO plus rapide que la caméra : rien n’attend, rien n’est jeté', () => { const b = banc({ duree: 30 }); return [b.de('jetee').length === 0 && b.de('prise').every(e => presque(e[2] - e[3], TRAJET, 1e-6)), b.de('prise').length + ' prises à ' + TRAJET + ' ms']; });
-essai('QoS', 'BEST_EFFORT offert, RELIABLE demandé : rien ; les trois autres passent', () => { const r = [[BE, BE], [BE, RE], [RE, BE], [RE, RE]].map(([pub, sub]) => banc({ pub, sub }).a.recues); return [r[1] === 0 && r[0] > 170 && r[0] === r[2] && r[0] === r[3], r.join(', ') + ' images reçues']; });
-essai('Pertes', 'BEST_EFFORT : l’image perdue ne revient pas', () => { const b = banc({ perte: .2, duree: 10, t: 60000 }), n = b.a.perdues / b.g.n; return [b.a.renvoyees === 0 && presque(n, .2, .03) && presque(b.a.recues + b.a.perdues, b.g.n, 1), `${fr(100 * n, 1)} % perdues`]; });
-essai('Pertes', 'RELIABLE : toutes arrivent, une fois et dans l’ordre', () => { const b = banc({ perte: .2, duree: 1, pub: RE, sub: RE, depth: 10, t: 60000 }), P = b.de('prise').map(e => e[1]); return [P.every((n, i) => n === i + 1) && P.length > 1790 && b.a.renvoyees > 250, `${P.length} sur ${b.g.n}, ${b.a.renvoyees} renvoyées`]; });
-essai('Pertes', 'renvoi seulement si les deux côtés sont RELIABLE', () => { const r = [[RE, BE], [BE, BE]].map(([pub, sub]) => banc({ pub, sub, perte: .2 }).a.renvoyees); return [r[0] === 0 && r[1] === 0, r.join(' et ')]; });
-essai('rqt', 'ajouter un abonné ne change ni la caméra ni YOLO', () => { const s = o => { const b = banc(o); return JSON.stringify([b.g.n, b.J]); }; return s({ perte: .2 }) === s({ perte: .2, rqt: true }) && s({}) === s({ rqt: true }); });
-essai('Scène', 'un colis avance de 1 cm en 10 ms, et le colis suivi est toujours sur l’image', () => { let ok = presque(placeColis(3, 1010) - placeColis(3, 1000), .01, 1e-9), pire = 0; for (let t = 0; t < 5000; t += 7) for (const d of [60, 420, 2400]) { const X = placeColis(suivi(t, t + d), t); pire = Math.max(pire, Math.abs(X)); } return [ok && pire < .53, `au plus à ${fr(100 * pire)} cm du centre`]; });
 </script>
-</body>
-</html>
+</body></html>

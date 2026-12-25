@@ -4,13 +4,14 @@
     py -3.12 annexes/wiki/source/construire.py ros2            # une seule
     py -3.12 annexes/wiki/source/construire.py --controle      # n'écrit rien : code 1 si une page n'est pas à jour ou trop lourde
 
-Une page de source/ garde son contenu et son calcul. Directives, chacune seule sur sa ligne :
+Une page de source/ garde son texte, ses dessins et son calcul. Directives, chacune seule sur sa ligne :
     /* @polices */            les polices de l'atelier (src/vendor/polices.css), réduites à ce que les pages écrivent
-    /* @commun */             commun.css
-    // @commun                commun.js
+    /* @coque */              coque.css : panneaux, onglets, boutons, thèmes jour et nuit
+    // @coque                 coque.js : temps, toiles, dessin, nombres, adresses des étapes
+    // @affichage             affichage/ : React et le petit moteur qui remplit les {{…}} de la page
     // @inclure chemin        un fichier JavaScript (chemin depuis la racine du dépôt), tel quel
-    // @base64 NOM chemin     const NOM = '<octets du fichier en base64>';
-    /* @base64 --nom chemin */  propriété CSS --nom:url(data:…), à placer dans une règle
+et, n'importe où dans une ligne :
+    @image(dossier/nom)       source/images/dossier/nom.webp, écrite dans la page (data:…)
 Python standard seulement. Mêmes sources, mêmes octets.
 """
 import base64, os, re, sys
@@ -19,9 +20,9 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 WIKI = os.path.dirname(ICI)
 RACINE = os.path.dirname(os.path.dirname(WIKI))
 POLICES = os.path.join(RACINE, 'src', 'vendor', 'polices.css')
-# Poids admis de chaque page, en octets. Le moteur embarque three.js et ses modèles 3D ; les autres visent 300 Ko.
-PAGES = {'moteur-asynchrone': 6_000_000, 'correcteur-pid': 500_000, 'os-temps-reel': 500_000, 'systemes-communication': 500_000, 'ros2': 500_000}
-MIME = {'webp': 'image/webp', 'png': 'image/png', 'jpg': 'image/jpeg', 'svg': 'image/svg+xml'}
+# Poids admis de chaque page, en octets. Trois pages embarquent three.js ; le moteur, en plus, ses 44 images.
+PAGES = {'moteur-asynchrone': 3_500_000, 'correcteur-pid': 900_000, 'os-temps-reel': 1_400_000, 'systemes-communication': 1_400_000, 'ros2': 700_000}
+AFFICHAGE = ('react.production.min.js', 'react-dom.production.min.js', 'dc-runtime.js')
 
 
 def lire(chemin):
@@ -52,25 +53,31 @@ def polices():
     return '\n'.join(out)
 
 
+def script(texte):
+    """Un « <!-- » ou un « <script » écrit dans une chaîne empêcherait le navigateur de voir la fin du bloc : \\x3c veut dire « < » en JavaScript."""
+    return re.sub(r'<(?=!--|/?script)', r'\\x3c', texte).strip()
+
+
+def affichage():
+    """React puis le moteur des pages ; __resources vide : il ne va rien chercher sur le réseau."""
+    return '\n;'.join(['window.__resources = {};'] + [script(lire(os.path.join(ICI, 'affichage', f))) for f in AFFICHAGE])
+
+
 def construire(nom):
     """Le texte de la page nom."""
     page = lire(os.path.join(ICI, nom + '.html'))
-    commun = {'/* @polices */': polices, '/* @commun */': lambda: lire(os.path.join(ICI, 'commun.css')), '// @commun': lambda: lire(os.path.join(ICI, 'commun.js'))}
+    commun = {'/* @polices */': polices, '/* @coque */': lambda: lire(os.path.join(ICI, 'coque.css')), '// @coque': lambda: script(lire(os.path.join(ICI, 'coque.js'))), '// @affichage': affichage}
     out = []
     for ligne in page.split('\n'):
         l = ligne.strip()
         if l in commun:
             out.append(commun.pop(l)().strip())
         elif m := re.fullmatch(r'// @inclure (\S+)', l):
-            out.append(lire(os.path.join(RACINE, m[1])).strip())
-        elif m := re.fullmatch(r'// @base64 (\w+) (\S+)', l):
-            out.append(f"const {m[1]} = '{en64(m[2])}';")
-        elif m := re.fullmatch(r'/\* @base64 (--[\w-]+) (\S+) \*/', l):
-            out.append(f"{m[1]}:url(data:{MIME[m[2].rsplit('.', 1)[1]]};base64,{en64(m[2])});")
+            out.append(script(lire(os.path.join(RACINE, m[1]))))
         else:
-            out.append(ligne)
+            out.append(re.sub(r'@image\(([\w/-]+)\)', lambda m: 'data:image/webp;base64,' + en64(f'annexes/wiki/source/images/{m[1]}.webp'), ligne))
     assert not commun, f'{nom} : il manque {list(commun)}'
-    oubli = [l.strip()[:90] for l in out if re.search(r'(/\*|//) @(base64|inclure|commun|polices)\b', l[:4000])]
+    oubli = [l.strip()[:90] for l in out if re.search(r'(/\*|//) @(inclure|coque|polices|affichage)\b|@image\(', l[:4000])]
     assert not oubli, f'{nom} : directive à mettre seule sur sa ligne : {oubli}'
     return '\n'.join(out)
 

@@ -1,4 +1,4 @@
-"""Vérifie les pages du glossaire en une commande, comme outils/verifier.py pour l'atelier : pages à jour, tests dans Chromium, tests intégrés (?test).
+"""Vérifie les pages du glossaire en une commande, comme outils/verifier.py pour l'atelier : pages à jour, contrôles communs (pilote.py) et tests de chaque page dans Chromium.
 
     py -3.12 annexes/wiki/source/verifier.py                # toutes les pages
     py -3.12 annexes/wiki/source/verifier.py ros2           # une page
@@ -12,7 +12,7 @@ ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import construire
 
-LOT, LENTS = 7, {'test_noms_sur_leur_piece'}      # tests par lot ; un test lent a son lot à lui
+LOT, LENTS = 7, {'test_commun_sans_erreur_ni_reseau_ni_debordement'}      # tests par lot ; un test lent a son lot à lui
 
 
 def lots(nom):

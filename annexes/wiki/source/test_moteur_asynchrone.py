@@ -1,160 +1,241 @@
-import os, unittest
-from pilote import WIKI, PageDuGlossaire
+import cmath, json, math, os, re, unittest
+from construire import en64
+from pilote import PageDuGlossaire
 
-# Chaque nom visible du modèle 3D : le rayon qui part de l'œil et passe par son point doit d'abord toucher sa pièce.
-# Raycaster de three.js (triangles, sur le processeur). Trois rayons sur cinq, à un pixel près, là où deux
-# bobines se touchent. Quand le moteur tourne, six positions du rotor sont essayées : ni pale ni ailette ne passe devant.
-NOMS_JUSTES = """() => { const faux = [], vus = [], ar = M.ar; D3.aViser = true; D3.tV = 0; dessine3D();
-  for (let k = 0; k < (T.marche ? 6 : 1); k++) for (const e of D3.el) { if (k && e === D3.el[0]) { M.ar = ar + k * .113; dessine3D(); } if (!e.vu) continue; k || vus.push(e.nom); const cx = +e.c.getAttribute('cx'), cy = +e.c.getAttribute('cy');
-    if (!e.pieces) { if (!libre3D(e.P)) faux.push(e.nom + ' caché'); continue; }
-    const S = (T.marche && e.large) || e.pieces, H = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => touche3D(cx + i, cy + j)), bons = H.filter(h => h && S.test(h.object.name)).length;
-    if (bons < 3) faux.push(e.nom + ' touche ' + H.map(h => h ? h.object.name : 'le vide').join(', '));
-    if (cx < 0 || cy < 0 || cx > D3.w || cy > D3.h) faux.push(e.nom + ' hors de la vue'); }
-  M.ar = ar; return { faux, vus }; }"""
+TAU, TIERS = 2 * math.pi, 2 * math.pi / 3
+# window.K : le composant de la page, retrouvé dans React. window.ESPION note ce qui est écrit sur le moteur : noms, étiquettes, flèches, croix, ronds.
+PRET = """() => { const r = document.getElementById('dc-root'), F = [r[Object.keys(r).find(k => k.startsWith('__reactContainer'))]], vus = new Set();
+  while (F.length && !window.K) { const f = F.pop(); if (!f || vus.has(f)) continue; vus.add(f); for (const o of [f.stateNode, f.stateNode && f.stateNode.logic]) if (o && o.M && o.calcul) window.K = o; F.push(f.child, f.sibling); }
+  const L = window.ESPION = { noms: [], etiquettes: [], fleches: [], croix: [], ronds: [] }, sur = x => K.toiles.sur && x === K.toiles.sur.x, avant = (o, m, note) => { const f = o[m]; o[m] = function (x, ...a) { if (sur(x)) note(...a); return f.call(this, x, ...a); }; };
+  avant(Coque, 'texte', (s, x, y) => L.noms.push([s, x, y - 1])); avant(Coque, 'etiquette', (s, x, y) => L.etiquettes.push([s, x, y])); avant(K, 'dard', (A, B) => L.fleches.push([...A, ...B]));
+  avant(Coque, 'trait', P => { if (P.length === 2) L.croix.push([(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2]); }); avant(Coque, 'rond', (x, y, r) => L.ronds.push([x, y, r])); }"""
+# Arrête l'animation, pose l'angle électrique des courants (phi) et ce qu'on veut changer, dessine une image et rend ce qui y est écrit.
+FIGE = """([phi, m]) => { K.T.met(false); K.anim = null; if (K.state.marche) K.setState({ marche: false }); Object.assign(K.M, m); if (phi !== null) K.M.phi = phi; if (K.D) { K.D.main = false; K.D.yaw = K.D.pit = 0; } K.fr = 0;
+  for (const k in ESPION) ESPION[k].length = 0; K.dessine(); return { ...JSON.parse(JSON.stringify(ESPION)), centre: K.D.ecranXY(0, 0, 0), bout: K.r.bout, n: K.r.n, ar: K.M.ar, un: K.D.un }; }"""
+nombre = lambda s: float(re.sub(r'[^\d,.-]', '', s.replace('−', '-')).replace(',', '.'))
+fr = lambda x, d: ('−' if round(x, d) < 0 else '') + f'{abs(x):.{d}f}'.replace('.', ',')
+ecart = lambda a, b: abs((a - b + math.pi) % TAU - math.pi)
 
 
 class MoteurAsynchrone(PageDuGlossaire, unittest.TestCase):
-    PAGE = 'moteur-asynchrone'
-    # Tests de la 3D elle-même : sans carte graphique (intégration continue), la page passe d'elle-même à la coupe, ils sont sautés
-    CARTE = {'test_noms_sur_leur_piece', 'test_tourner_a_la_souris_et_au_clavier', 'test_essais_en_un_clic_deux_fois', 'test_chaque_vue_montre_ses_pieces', 'test_en_pause_pas_de_rendu_inutile', 'test_commun_clavier', 'test_le_doigt_fait_defiler_la_page'}
+    PAGE, ETAPES = 'moteur-asynchrone', ['phase', 'champ', 'rotor', 'glissement', 'moteur']
 
-    def setUp(self):
-        if os.environ.get('WIKI_LOGICIEL') and self._testMethodName in self.CARTE:
-            self.skipTest('demande une carte graphique')
+    def pose(self, etape, taille='ordi', **k):
+        g = self.ouvre(taille, etape, **k); g.evaluate(PRET); return g
 
-    def test_machine_lente_passe_a_la_coupe(self):
-        """Moins de 6 images par seconde : la coupe s'affiche avec un mot d'explication, et « Modèle 3D » reste au choix."""
-        g = self.ouvre(); g.evaluate("() => { D3.lent = false; D3.moy = 400; const f = performance.now.bind(performance); let t = f(); performance.now = () => t += 300; }"); g.wait_for_function("Q.quoi === 'coupe'", timeout=10000)
-        self.assertIn('lente sur cette machine', g.inner_text('#sans3d')); g.click('#quoi [data-v="3d"]'); self.assertEqual(g.evaluate('Q.quoi'), '3d'); self.assertFalse(g.is_visible('#sans3d'))
+    def fige(self, g, phi=None, **m):
+        v = g.evaluate(FIGE, [phi, m]); self.image(g); return v
 
-    def test_l_ecart_se_creuse_avec_la_charge(self):
-        """À chaque essai les aiguilles repartent ensemble : l'écart lu après le même temps dit la charge, et le secteur de la coupe reste l'angle entre elles."""
-        g = self.ouvre(); vu = {}
-        for v in (0, 100, 200):
-            g.evaluate("v => { regle('charge', v); $('charge').dispatchEvent(new Event('change')); M.n = equilibre(50, 2, v / 100); aligne(); avant(10); T.marche = false; rafraichir(); }", v); g.wait_for_timeout(150); vu[v] = g.evaluate('retard() / TAU'); g.evaluate('T.marche = true')
-        self.assertAlmostEqual(vu[0], 0, places=3); self.assertAlmostEqual(vu[100], .083, delta=.003); self.assertAlmostEqual(vu[200], .193, delta=.004)
-        self.assertIn('retard 0,19 tour', g.inner_text('#tours').replace('\n', ' '))
+    def angle(self, v, x, y):
+        """Angle d'un point de l'image autour du centre du moteur : 0 en haut, dans le sens horaire."""
+        return math.atan2(x - v['centre'][0], v['centre'][1] - y) % TAU
 
-    def test_phrases_des_cas_limites(self):
-        """10 Hz et 200 % : le moteur ralentit mais tient, la page ne dit pas qu'il décroche. Inversion : la phrase reste une fois la vitesse établie."""
-        g = self.ouvre(); g.evaluate("() => { regle('f', 10); regle('charge', 200); }"); mots = []
-        for _ in range(12): g.wait_for_timeout(100); mots.append(g.inner_text('#mot'))
-        self.assertFalse([m for m in mots if 'décroche' in m]); g.evaluate("() => { regle('f', 50); regle('charge', 100); }"); g.click('#e-inv'); g.wait_for_timeout(5000); self.assertIn('Deux phases inversées', g.inner_text('#mot')); self.assertIn('50 tr/min', g.inner_text('#mot'))
+    def valeurs(self, g):
+        """Étape 4 : [champ, rotor, glissement] affichés."""
+        return [nombre(t) for t in g.locator('.formule dd:not(:empty)').all_inner_texts()]
 
-    def nombre(self, g, sel):
-        """Le nombre affiché, avant son unité."""
-        return float(g.eval_on_selector(sel, 'e => e.firstChild.textContent').replace('\u202f', '').replace('−', '-').replace(',', '.').strip())
+    # ---------- Toutes les commandes ----------
+    def test_actionne_phase(self): self.actionne(self.ouvre(), 0)
+    def test_actionne_champ(self): self.actionne(self.ouvre(), 1)
+    def test_actionne_rotor(self): self.actionne(self.ouvre(), 2)
+    def test_actionne_glissement(self): self.actionne(self.ouvre(), 3)
+    def test_actionne_moteur(self): self.actionne(self.ouvre(), 4)
 
-    # ---------- Valeurs affichées ----------
-    def test_ouverture_exemple_de_l_article(self):
-        g = self.ouvre(); g.wait_for_timeout(600)
-        self.assertEqual([self.nombre(g, s) for s in ('#v-ns', '#v-n', '#v-g')], [1500, 1450, 3.3])
-        self.assertIn('(1500 − 1450) / 1500', g.inner_text('#v-g')); self.assertIn('100 % de son couple nominal', g.inner_text('#mot'))
-        ecart = g.evaluate('retard()'); g.wait_for_timeout(1500); self.assertGreater(ecart, .2, "l'écart doit se voir dès l'ouverture"); self.assertGreater(g.evaluate('retard()'), ecart, "l'écart se creuse")
+    # ---------- Étapes 1 et 2 : le champ ----------
+    def test_courants_fleches_poles_et_textes_disent_la_meme_chose(self):
+        """Une, deux, trois phases, décalées de 120° ou non : champ recalculé ici à partir des courants, puis comparé à tout ce qui est écrit et dessiné."""
+        g = self.pose('champ')
+        for b in g.locator('.plus').all(): b.click()
+        for on, dec in (([1, 0, 0], 120), ([0, 0, 1], 120), ([1, 1, 0], 120), ([0, 1, 1], 120), ([1, 1, 1], 120), ([1, 1, 1], 60), ([1, 1, 1], 180), ([1, 1, 1], 0)):
+            g.evaluate('([on, dec]) => K.setState({ on, dec })', [on, dec]); self.image(g)
+            for phi in (.25, 1.3, 2.9, 4.4, 5.9):
+                with self.subTest(on=on, dec=dec, phi=phi):
+                    v, lu = self.fige(g, phi), self.lu(g); I = [math.cos(phi - k * math.radians(dec)) * on[k] for k in range(3)]
+                    B = sum(I[k] * cmath.exp(1j * k * TIERS) for k in range(3)); sens = cmath.phase(B) % TAU      # argument : angle horaire depuis le haut
+                    self.assertEqual([nombre(t) for t in g.locator('.jauge b').all_inner_texts()], [round(i, 2) + 0 for i in I]); self.assertIn('au maximum ' + fr(abs(B), 2), lu)
+                    self.assertAlmostEqual(v['n'], abs(B), 6); self.assertAlmostEqual(math.hypot(*v['bout']), abs(B) * v['un'], 6); self.assertLess(abs(B) * v['un'], 2.63, 'la flèche sort de l’alésage')
+                    if abs(B) > .1:
+                        self.assertLess(ecart(math.atan2(v['bout'][0], v['bout'][1]), sens), 1e-6)
+                        P = {n: self.angle(v, x, y) for n, x, y in v['noms'] if n in 'SN'}; self.assertLess(ecart(P['S'], sens), .01, 'la flèche entre dans le pôle S'); self.assertLess(ecart(P['N'], sens + math.pi), .01)
+                    # flèche devant une bobine : règle de la main droite, la spire crée un champ suivant z × (sens du courant devant)
+                    bob = [(self.angle(v, (a + c) / 2, (b + d) / 2), cmath.phase(complex(c - a, b - d) * 1j)) for a, b, c, d in v['fleches']]; self.assertEqual(len(bob), 2 * sum(abs(i) > .06 for i in I))
+                    for a, axe in bob:
+                        k = round(a / (TAU / 6)) % 6; ph = [0, 2, 1, 0, 2, 1][k]; voulu = ph * TIERS + (0 if I[ph] > 0 else math.pi); self.assertLess(ecart(math.pi / 2 - axe, voulu), .02, f'bobine {k}')
+                    if sum(on) == 3 and dec == 120:      # la bobine nommée dans la phrase est celle que montre le champ
+                        nom = re.search('Le champ pointe vers ([UVW]′?)', lu).group(1); a = next(self.angle(v, x, y) for n, x, y in v['noms'] if n == nom); self.assertLess(ecart(a, sens), math.radians(30.1)); self.assertAlmostEqual(abs(B), 1.5, 9)
+        self.assertEqual(g.erreurs, [])
 
-    def test_curseurs_et_poles(self):
-        g = self.ouvre()
-        for p, ns in ((1, 3000), (3, 1000), (4, 750), (2, 1500)):
-            g.click(f'#p [data-v="{p}"]'); g.wait_for_timeout(200); self.assertEqual(self.nombre(g, '#v-ns'), ns)
-        g.focus('#f'); g.keyboard.press('Home'); g.wait_for_timeout(200); self.assertEqual(self.nombre(g, '#v-ns'), 300); g.keyboard.press('End'); g.wait_for_timeout(200); self.assertEqual(self.nombre(g, '#v-ns'), 1800)
-        g.evaluate("regle('f', 50)"); g.wait_for_timeout(4000); avant = self.nombre(g, '#v-g'); g.focus('#charge'); g.keyboard.press('End'); g.wait_for_timeout(3500)
-        self.assertGreater(self.nombre(g, '#v-g'), 2 * avant); self.assertIn('200 % de son couple', g.inner_text('#mot'))
+    def test_ce_que_dit_chaque_reglage(self):
+        g = self.pose('phase'); self.assertIn('Il bat sur place', self.lu(g)); self.assertIn('Elle ne tourne pas', self.lu(g))
+        self.clique(g, 'Phase V'); g.wait_for_timeout(150); self.assertIn('Il tourne mal', self.lu(g)); self.assertIn('Il manque la troisième', self.lu(g))
+        self.clique(g, 'Phase W'); g.wait_for_timeout(150); self.assertIn('Il tourne', self.lu(g)); self.assertIn('même longueur, 3000 tr/min', self.lu(g)); self.assertEqual(g.get_attribute('.onglet >> nth=1', 'aria-selected'), 'true', 'trois phases : c’est l’étape 2')
+        self.clique(g, 'Aller plus loin', '.cote.g')
+        for dec, mots in ((0, ('Champ nul', 'Leur somme est nulle')), (180, ('Il bat sur place', 'passent par zéro au même instant')), (90, ('Il tourne mal', 'la pointe trace une ellipse')), (120, ('même longueur, 3000 tr/min',))):
+            self.regle(g, 'Décalage', dec); g.wait_for_timeout(150)
+            for m in mots: self.assertIn(m, self.lu(g), dec)
+        self.clique(g, 'Échanger V et W'); g.wait_for_timeout(150); self.assertIn('dans l’autre sens', self.lu(g))
+        S = [next(self.angle(v, x, y) for n, x, y in v['noms'] if n == 'S') for v in (self.fige(g, 1), g.evaluate('() => { K.pas(.1); }') or self.fige(g))]; self.assertGreater((S[0] - S[1]) % TAU, .05); self.assertLess((S[0] - S[1]) % TAU, 1, 'le champ doit tourner dans le sens antihoraire')
+        for p in 'UVW': self.clique(g, 'Phase ' + p)
+        g.wait_for_timeout(150); self.assertIn('Pas de champ', self.lu(g)); self.assertIn('Allume une bobine', self.lu(g)); self.assertEqual(g.erreurs, [])
 
-    def test_essais_en_un_clic_deux_fois(self):
-        g = self.ouvre()
-        for _ in range(2):
-            g.click('#e-vide'); g.wait_for_timeout(3000); self.assertEqual((self.nombre(g, '#v-n'), self.nombre(g, '#v-g')), (1500, 0)); self.assertIn('À vide', g.inner_text('#mot'))
-            g.click('#e-nom'); g.wait_for_timeout(2500); self.assertEqual(self.nombre(g, '#v-n'), 1450)
-            g.click('#e-ns'); g.wait_for_timeout(2500); self.assertEqual(self.nombre(g, '#v-n'), 1500); self.assertIn('plus de couple', g.inner_text('#mot')); self.assertLess(g.evaluate('Math.max(...D3.uB.value)'), .01, 'les barres doivent être éteintes')
-            g.click('#e-dem'); g.wait_for_timeout(250); self.assertEqual(g.get_attribute('#e-ns', 'aria-pressed'), 'false'); self.assertLess(self.nombre(g, '#v-n'), 700); self.assertIn('Démarrage', g.inner_text('#mot')); self.assertGreater(g.evaluate('Math.max(...D3.uB.value)'), .9)
-            g.wait_for_timeout(5000); self.assertEqual(self.nombre(g, '#v-n'), 1450)
+    def test_fleches_bout_a_bout(self):
+        """Dès deux phases, étape 1 comprise : la deuxième flèche part du bout de la première, la dernière finit au bout de la rouge."""
+        g = self.pose('phase', reduced_motion='reduce'); self.clique(g, 'Phase V'); self.clique(g, 'Aller plus loin', '.cote.g'); bouts = "() => { K.M.phi = .5; K.dessine(); return [K.D.fl[1].g.position.x, K.D.fl[1].g.position.y, ...K.r.tips[0], ...K.r.tips[1], ...K.r.bout]; }"
+        x, y, *_ = g.evaluate(bouts); self.assertAlmostEqual(math.hypot(x, y), 0, 6)
+        self.clique(g, 'Flèches bout à bout'); x, y, ux, uy, vx, vy, bx, by = g.evaluate(bouts); self.assertGreater(math.hypot(x, y), 1); self.assertAlmostEqual(x, ux, 6); self.assertAlmostEqual(y, uy, 6); self.assertAlmostEqual(vx, bx, 6); self.assertAlmostEqual(vy, by, 6)
 
-    def test_inverser_dit_le_sens_en_toutes_lettres(self):
-        g = self.ouvre(); g.click('#e-inv'); self.assertLess(abs(g.evaluate('retard()')), .5, 'les deux aiguilles repartent ensemble'); g.wait_for_timeout(300)
-        self.assertIn('sens antihoraire', g.inner_text('#v-ns')); self.assertIn('sens horaire', g.inner_text('#v-n')); self.assertIn('à l’envers', g.inner_text('#mot')); self.assertIn('+', g.inner_text('#v-g')); self.assertNotIn('−', g.inner_text('#v-n'))
-        g.wait_for_timeout(7000); self.assertIn('sens antihoraire', g.inner_text('#v-n')); self.assertEqual(self.nombre(g, '#v-n'), 1450); self.assertLess(g.evaluate('M.n'), -1449)
-        g.click('#e-inv'); g.wait_for_timeout(7000); self.assertIn('sens horaire', g.inner_text('#v-n')); self.assertGreater(g.evaluate('M.n'), 1449)
+    def test_un_sixieme_de_tour(self):
+        g = self.pose('champ'); self.clique(g, 'Pause'); g.evaluate('K.M.phi = .3'); fin = 'K.anim === null'
+        for nom, voulu in (('en avant', 1), ('en avant', 2), ('en arrière', 1), ('en arrière', 0)):
+            self.clique(g, 'Un sixième de tour ' + nom); g.wait_for_function(fin); self.assertAlmostEqual(g.evaluate('K.M.phi'), voulu * math.pi / 3, 6)
+        g.evaluate("K.M.sens = -1"); self.clique(g, 'Un sixième de tour en avant'); g.wait_for_function(fin); self.assertAlmostEqual(g.evaluate('K.M.phi'), -math.pi / 3, 6)
 
-    def test_extremes_et_longue_duree(self):
-        """Tous les coins des réglages, puis une heure simulée : jamais de valeur folle, le rotor reste derrière le champ."""
-        g = self.ouvre()
-        r = g.evaluate("""() => { const L = []; T.marche = false; for (const p of [1, 2, 3, 4]) for (const f of [10, 50, 60]) for (const c of [0, 100, 200]) for (const s of [false, true]) {
-            if (f === 60 && c === 200) continue;      // trop de charge : test suivant ; à 50 Hz et 200 %, juste assez de couple : on part lancé
-            T.marche = true; regle('p', p); regle('f', f); regle('charge', c); REGLES['e-inv'](s); M.n = c === 200 ? .9 * M.sens * vitesseChamp(f, p) : 0; aligne(); avant(15); dessine(); const ns = vitesseChamp(f, p), n = M.n * M.sens; if (!(n > .5 * ns && n <= ns) || !isFinite(retard()) || /NaN|undefined|Infinity/.test(document.body.innerText)) L.push([p, f, c, s, n]); } return L; }""")
-        self.assertEqual(r, []); g.evaluate("regle('p', 2); regle('f', 50); regle('charge', 100); REGLES['e-inv'](false); avant(3600)"); g.wait_for_timeout(400)
-        self.assertEqual(self.nombre(g, '#v-n'), 1450); self.assertLess(abs(g.evaluate('retard()')), 6.2832); self.assertEqual(g.erreurs, [])
+    # ---------- Étapes 3 et 4 : le rotor ----------
+    def test_poles_barres_et_forces_pour_chaque_nombre_de_poles(self):
+        """De 1 à 4 paires de pôles, puis deux phases inversées : S et N là où les courants des bobines les mettent, courant des barres et force d'après v ∧ B et I ∧ B."""
+        g = self.pose('glissement')
+        for sens in (1, -1):
+            for p in (1, 2, 3, 4):
+                for phi in (.4, 2.2, 5):
+                    with self.subTest(sens=sens, p=p, phi=phi):
+                        v = self.fige(g, phi, p=p, sens=sens, n=sens * .9667 * 3000 / p, ar=.3); I = {n: math.cos(phi - k * TIERS) for k, n in enumerate('UVW')}
+                        bob = [(self.angle(v, x, y), I[n]) for n, x, y in v['noms'] if n in 'UVW']; self.assertEqual(len(bob), 3 * p); B = lambda a: sum(i * math.cos(p * (a - b)) for b, i in bob) / (1.5 * p)      # champ sortant, 1 au plus
+                        for n, x, y in v['noms']:
+                            if n in 'SN': self.assertAlmostEqual(B(self.angle(v, x, y)), 1 if n == 'S' else -1, 3)
+                        self.assertEqual([sum(n == q for n, *_ in v['noms']) for q in 'SN'], [p, p]); self.assertAlmostEqual(B(phi / p), 1, 3)
+                        barres = [math.pi / 2 + .3 + k * TAU / 16 for k in range(16)]; croix = {round((self.angle(v, x, y) - barres[0]) / (TAU / 16)) % 16 for x, y in v['croix'] if math.hypot(x - v['centre'][0], y - v['centre'][1]) > 40}
+                        F = {}
+                        for a, b, c, d in v['fleches']:
+                            m = self.angle(v, a, b); t = (c - a) * math.cos(m) + (d - b) * math.sin(m); F[round((m - barres[0] - .03 * sens) / (TAU / 16)) % 16] = 1 if t > 0 else -1
+                        for k, a in enumerate(barres):
+                            if abs(B(a)) > .4:      # le champ sort (B > 0) et dépasse la barre dans le sens de rotation : courant vers le fond (croix)
+                                self.assertEqual(k in croix, B(a) * sens > 0, f'courant de la barre {k}'); self.assertEqual(F.get(k), sens, f'force sur la barre {k}')
+        self.assertEqual(g.erreurs, [])
 
-    def test_trop_de_charge_le_moteur_reste_bloque(self):
-        """60 Hz, 200 % : le couple de démarrage tombe à 2,0 × (50/60)² environ, moins que la charge. Le rotor ne bouge pas et la page dit pourquoi."""
-        g = self.ouvre(); g.evaluate("regle('charge', 200); regle('f', 60)"); g.wait_for_timeout(300); g.click('#e-dem'); g.wait_for_timeout(1500)
-        self.assertEqual(g.evaluate('M.n'), 0); self.assertIn('bloqué', g.inner_text('#mot')); self.assertIn('à l’arrêt', g.inner_text('#v-n')); g.click('#e-nom'); g.wait_for_timeout(6000); self.assertGreater(self.nombre(g, '#v-n'), 1700)
+    def test_couple_et_courants_retrouves_par_un_autre_calcul(self):
+        """Catalogue (1450 tr/min, 2,0 et 2,8 fois le couple nominal), puis chaque barre résolue pas à pas comme un circuit R-L que le champ balaie : même courant, même couple moyen."""
+        g = self.ouvre(); M = self.calcul(g, 'couple', 'barre', 'force', 'equilibre', 'I_DEM', 'I_NOM', 'G_MAX'); C = lambda gl, p=2, f=50: g.evaluate('([M, d, p, f]) => M.couple(d, p, f)', [M, gl * 3000 / p, p, f])
+        for p in (1, 2, 3, 4): self.assertAlmostEqual(C(1 / 30, p), 1, 3); self.assertAlmostEqual(C(1, p), 2, 3); self.assertAlmostEqual(max(C(k / 100, p) for k in range(10, 40)), 2.8, 2)
+        self.assertEqual(C(0), 0); self.assertAlmostEqual(g.evaluate('M => M.equilibre(50, 2, 1)', M), 1450, 1); self.assertAlmostEqual(C(.3, 2, 60), C(.3) * (50 / 60) ** 2, 9)
+        cages, eff = [(2.2254, .16), (1.3383, .8)], {}
+        for gl in (1 / 30, .21, 1):
+            psi, i, h, n = 1.1, [0., 0.], .004, int((60 + 10 * TAU / gl) / .004) if gl > .1 else int(75 / .004)
+            for _ in range(n):      # temps en radians du réseau ; le champ avance de gl·h sur la barre ; schéma du trapèze
+                e0, psi = math.cos(psi), psi - gl * h; e1 = math.cos(psi); i = [(x * (1 - gm * h / 2) - 2 * c * gl * (e0 + e1) * h) / (1 + gm * h / 2) for x, (c, gm) in zip(i, cages)]
+            self.assertAlmostEqual(sum(i), g.evaluate('([M, a, d]) => M.barre(a, d, 1, 50)', [M, psi, gl * 3000]), 2, gl)
+            B = [g.evaluate('([M, a, d]) => [M.barre(a, d, 2, 50), M.force(a, d, 2, 50)]', [M, k * TAU / 16, gl * 1500]) for k in range(16)]; self.assertAlmostEqual(sum(f for _, f in B) / 16, C(gl), 9, 'la somme des forces redonne le couple'); eff[gl] = math.sqrt(sum(b * b for b, _ in B) / 16)
+        self.assertAlmostEqual(eff[1] / eff[1 / 30], g.evaluate('M => M.I_DEM / M.I_NOM', M), 3); self.assertEqual(round(eff[1] / eff[1 / 30], 1), 6.2)
 
-    def test_en_pause_un_reglage_agit_quand_meme(self):
-        g = self.ouvre(reduced_motion='reduce'); g.wait_for_timeout(300); r1 = g.evaluate('retard()'); self.assertGreater(r1, .2)
-        g.focus('#charge'); g.keyboard.press('End'); g.wait_for_timeout(300); self.assertGreater(self.nombre(g, '#v-g'), 7); self.assertGreater(g.evaluate('retard()'), 2 * r1)
+    def test_demarrage_identique_a_30_et_144_images_par_seconde(self):
+        """Démarrage à pleine charge, calcul de la page à 30 et à 144 images par seconde, puis l'équation dn/dt = K·(C − charge) intégrée ici."""
+        g = self.pose('glissement'); V = {}
+        for ips in (30, 144):
+            V[ips] = g.evaluate("ips => { K.T.met(false); Object.assign(K.M, { n: 0, phi: 0, ar: 0, f: 50, p: 1, charge: 1, sens: 1, force: false }); const L = []; for (let i = 1; i <= 8 * ips; i++) { K.pas(1 / ips); if (i % ips === 0) L.push([K.M.n, K.M.ar, K.M.phi]); } return L; }", ips)
+        C = lambda n: sum(2 * c * a / (1 + a * a) for c, a in ((2.2254, (1 - n / 3000) / .16), (1.3383, (1 - n / 3000) / .8))); n = ar = 0; h = 1 / 2000
+        for s in range(8):
+            for _ in range(2000): m = n + 840 * (C(n) - 1) * h / 2; n += 840 * (C(m) - 1) * h; ar += TAU * m / 60 / 150 * h
+            (a, x, u), (b, y, w) = V[30][s], V[144][s]; self.assertAlmostEqual(a, b, delta=2); self.assertAlmostEqual(b, n, delta=2); self.assertAlmostEqual(x, y, delta=.04); self.assertAlmostEqual(y, ar, delta=.02); self.assertAlmostEqual(u, w, 6)
+        self.assertAlmostEqual(b, 2900, delta=.1); self.assertGreater(V[30][0][0], 500, 'il démarre'); self.assertLess(V[30][0][0], 2000, 'on doit voir le démarrage')
 
-    # ---------- Modèle 3D ----------
-    def test_3d_affichee_et_legere(self):
-        for taille in ('ordi', 'tel'):
-            with self.subTest(taille=taille):
-                g = self.ouvre(taille); g.wait_for_timeout(500)
-                r = g.evaluate("""() => { dessine3D(); const W = $('gl').width, H = $('gl').height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage($('gl'), 0, 0); const d = x.getImageData(0, 0, W, H).data; let n = 0; const T1 = new Set();
-                    for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) { n++; T1.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); } return { pret: D3.pret, tri: D3.R.info.render.triangles, dpr: D3.R.getPixelRatio(), plein: n / (d.length / 16), teintes: T1.size }; }""")
-                self.assertTrue(r['pret']); self.assertLessEqual(r['tri'], 200_000); self.assertLessEqual(r['dpr'], 2); self.assertGreater(r['plein'], .25, 'vue presque vide'); self.assertGreater(r['teintes'], 150, 'image trop pauvre')
+    def test_rotor_bloque_puis_libre(self):
+        g = self.pose('rotor'); self.fige(g, .7); lu = self.lu(g)
+        for m in ('3000 tr/min', '6,2 × le nominal', '2,0 × le nominal', 'Rotor bloqué'): self.assertIn(m, lu)
+        v = self.fige(g, .7); sens = [(c - a) * math.cos(m) + (d - b) * math.sin(m) for a, b, c, d in v['fleches'] for m in [self.angle(v, a, b)]]; self.assertTrue(min(sens) < 0 < sum(sens), 'des barres poussent à contresens, la somme entraîne le rotor')
+        self.clique(g, 'Libre'); avance = lambda s: g.evaluate("s => { K.T.met(false); for (let i = 0; i < 60 * s; i++) K.pas(1 / 60); }", s); avance(1); self.fige(g); self.assertIn('Il accélère', self.lu(g))
+        avance(8); self.fige(g); lu = self.lu(g); self.assertIn('Il se cale à 2900 tr/min. Un écart de 100 tr/min', lu); self.assertIn('Un courant apparaît 1,0 × le nominal', lu); self.assertIn('S’il le rattrapait', lu)
+        g.evaluate("() => { K.M.charge = 1.8; for (let i = 0; i < 6; i++) K.pas(1 / 60); }"); self.fige(g); self.assertIn('La charge le ralentit', self.lu(g)); avance(5); self.fige(g); self.assertIn('Il se cale à 2800 tr/min', self.lu(g))
+        self.clique(g, 'Bloqué'); self.fige(g); self.assertIn('6,2 × le nominal', self.lu(g))
 
-    def test_chaque_vue_montre_ses_pieces(self):
-        g = self.ouvre(); vus = lambda: set(g.evaluate('visibles3().map(o => o.name)'))
-        attendu = {'ouvert': ({'carcasse.ouvert', 'p2.U.av.ouvert', 'p2.V.av.ouvert', 'p2.W.av.ouvert', 'toles24.ouvert', 'cage_av', 'cage_ar', 'barres', 'arbre', 'ventilateur'}, {'carcasse.quart', 'flasque', 'toles24.quart'}),
-                   'face': ({'carcasse.quart', 'toles24.quart', 'p2.U.fond.quart', 'barres'}, {'flasque', 'cage_av', 'p2.U.av.ouvert'}), 'ferme': ({'carcasse.quart', 'flasque', 'boite', 'capot.quart'}, set()), 'eclate': ({'flasque', 'roulement_av', 'barres', 'capot.quart'}, set())}
-        for vue, (oui, non) in attendu.items():
-            g.click(f'#vue [data-v="{vue}"]'); g.wait_for_timeout(1000); v = vus(); self.assertLessEqual(oui, v, vue); self.assertFalse(non & v, vue)
-        for p, Z in ((1, 24), (3, 36), (4, 48)):
-            g.click(f'#p [data-v="{p}"]'); g.wait_for_timeout(300); v = vus(); self.assertIn(f'toles{Z}.ouvert', v); self.assertFalse([n for n in v if n[0] == 'p' and n[1] != str(p)])
+    # ---------- Étape 4 : l'exemple de l'article, les essais ----------
+    def test_exemple_de_l_article(self):
+        """L'article : 50 Hz, p = 2, champ à 1500 tr/min, rotor vers 1450, glissement 50 / 1500, soit 3,3 %. La page s'ouvre sur une paire de pôles : 3000 et 2900, même glissement."""
+        g = self.pose('glissement'); g.wait_for_timeout(300); self.assertEqual(self.valeurs(g), [3000, 2900, 3.3])
+        for b in g.locator('.plus').all(): b.click()
+        self.clique(g, '2', '.seg'); g.wait_for_timeout(300); lu = self.lu(g); self.assertEqual(self.valeurs(g), [1500, 1450, 3.3]); self.assertIn('60 × f p = 60 × 50 2', lu); self.assertIn('1500 − 1450 1500', lu); self.assertIn('100 % de son couple nominal, le rotor tourne 50 tr/min moins vite', lu)
+        for p, ns, n in ((3, 1000, 967), (4, 750, 725), (1, 3000, 2900)): self.clique(g, str(p), '.seg'); g.wait_for_timeout(300); self.assertEqual(self.valeurs(g), [ns, n, 3.3])
+        self.regle(g, 'Fréquence', 25); g.evaluate('K.avance(5)'); g.wait_for_timeout(300); self.assertEqual(self.valeurs(g)[:2], [1500, 1400], 'même écart à U/f constant')
 
-    def test_noms_sur_leur_piece(self):
-        """Dans chaque vue, pour chaque p et sous beaucoup d'angles, chaque nom visible touche sa pièce ; dans la vue de départ, aucun nom ne manque."""
-        g = self.ouvre()
-        for marche in (True, False):
-            if not marche:
-                g.click('#lecture')
-            for vue in ('ouvert', 'face', 'ferme', 'eclate'):
-                g.click(f'#vue [data-v="{vue}"]'); g.wait_for_timeout(1000)
-                for p in (1, 2, 3, 4) if vue in ('ouvert', 'face') else (2,):
-                    g.evaluate(f"regle('p', {p})"); g.wait_for_timeout(120); r = g.evaluate(NOMS_JUSTES); self.assertEqual(r['faux'], [], (vue, p, marche)); manque = set(g.evaluate('NOMS3[D3.vue]().map(n => n[0])')) - set(r['vus']); self.assertFalse(manque, (vue, p, r['vus']))
-                    for yaw, pit in ((-60, 10), (0, 35), (20, 5), (75, 40), (110, 15), (170, 20), (-120, 60), (43, -20)):
-                        g.evaluate(f'D3.main = true; D3.yaw = {yaw}; D3.pit = {pit}; D3.sale = true; rafraichir()'); g.wait_for_timeout(110); r = g.evaluate(NOMS_JUSTES); self.assertEqual(r['faux'], [], (vue, p, yaw, pit, marche))
-                    g.evaluate('D3.main = false; vue3D(D3.vue, true); rafraichir()')
+    def test_le_glissement_monte_avec_la_charge(self):
+        g = self.pose('glissement', reduced_motion='reduce'); vu = []
+        for c in (0, 50, 100, 150, 200): self.regle(g, 'Charge', c); g.wait_for_timeout(250); ns, n, gl = self.valeurs(g); vu.append(gl); self.assertAlmostEqual(gl, 100 * (ns - n) / ns, delta=.1)
+        self.assertEqual(vu, sorted(vu)); self.assertEqual(vu[2], 3.3); self.assertGreater(vu[4], 7); self.assertLess(vu[0], .15)
 
-    def test_tourner_a_la_souris_et_au_clavier(self):
-        g = self.ouvre(); b = g.locator('#gl').bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2; yaw = g.evaluate('D3.yaw')
-        g.mouse.move(x, y); g.mouse.down(); g.mouse.move(x + 90, y + 20, steps=6); g.mouse.up(); self.assertGreater(g.evaluate('D3.yaw'), yaw + 20)
-        g.mouse.wheel(0, -400); g.wait_for_timeout(200); self.assertGreater(g.evaluate('D3.zoom'), 1.2); g.mouse.dblclick(x, y); g.wait_for_timeout(1000); self.assertAlmostEqual(g.evaluate('D3.yaw'), yaw, 1); self.assertAlmostEqual(g.evaluate('D3.zoom'), 1, 2)
-        g.focus('#gl'); g.keyboard.press('ArrowRight'); self.assertAlmostEqual(g.evaluate('D3.yaw'), yaw + 8, 1); g.keyboard.press('Home'); g.wait_for_timeout(1000); self.assertAlmostEqual(g.evaluate('D3.yaw'), yaw, 1)
+    def test_essais_en_un_clic(self):
+        g = self.pose('glissement'); avance = lambda s: (g.evaluate("s => { for (let i = 0; i < 60 * s; i++) K.pas(1 / 60); K.fr = 0; K.encore(); }", s), g.wait_for_timeout(250))
+        self.clique(g, 'À vide'); avance(5); self.assertEqual(self.valeurs(g)[1:], [2998, .1]); self.assertIn('il ne reste que les frottements', self.lu(g)); self.regle(g, 'Charge', 100)
+        self.clique(g, 'Démarrer de l’arrêt'); g.wait_for_timeout(250); self.assertLess(self.valeurs(g)[1], 1500); self.assertIn('Démarrage :', self.lu(g)); avance(8); self.assertEqual(self.valeurs(g)[1], 2900)
+        self.clique(g, 'Inverser deux phases'); g.wait_for_timeout(250); champ, rotor, gl = self.valeurs(g); self.assertLess(rotor, -2000); self.assertGreater(gl, 160); self.assertIn('le champ tourne à l’envers', self.lu(g)); avance(8); self.assertEqual(self.valeurs(g), [3000, 2900, 3.3]); self.assertLess(g.evaluate('K.M.n'), -2899); self.assertIn('dans l’autre sens', self.lu(g))
+        self.clique(g, 'Inverser deux phases'); avance(8); self.assertGreater(g.evaluate('K.M.n'), 2899); self.clique(g, 'Aller plus loin', '.cote.g')
+        self.clique(g, 'Forcer'); g.wait_for_timeout(250); self.assertEqual(self.valeurs(g), [3000, 3000, 0]); self.assertIn('aucun courant dans les barres, aucun couple', self.lu(g)); self.assertEqual(self.fige(g)['fleches'], [], 'aucune force')
+        self.clique(g, 'Lecture'); self.clique(g, 'Forcer'); avance(5); self.assertEqual(self.valeurs(g)[1], 2900); self.clique(g, 'Tourner avec le champ'); g.wait_for_timeout(250); self.assertIn('le rotor recule de 100 tr/min', self.lu(g))
+        S = [next(self.angle(v, x, y) for n, x, y in v['noms'] if n == 'S') for v in (self.fige(g, 1), self.fige(g, 3))]; self.assertLess(ecart(*S), .001, 'vu du champ, les pôles ne bougent plus')
 
-    def test_le_doigt_fait_defiler_la_page(self):
-        g = self.ouvre('tel'); b = g.locator('#gl').bounding_box(); s = g.context.new_cdp_session(g); yaw = g.evaluate('D3.yaw'); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+    def test_trop_de_charge(self):
+        """60 Hz et 200 % : le couple maximal n'est plus que 2,8 × (50/60)² = 1,94 fois le nominal. Le moteur décroche, puis reste bloqué."""
+        g = self.pose('glissement'); self.clique(g, 'Aller plus loin', '.cote.g'); self.regle(g, 'Charge', 200); self.regle(g, 'Fréquence', 60)
+        vus = g.evaluate("() => { K.T.met(false); const L = []; for (let i = 0; i < 100 && !L.includes('bloqué'); i++) { for (let j = 0; j < 30; j++) K.pas(1 / 60); L.push((K.phrase(3600, K.M.n).match(/décroche|bloqué/) || [''])[0]); } K.fr = 0; K.encore(); return L; }"); self.assertIn('décroche', vus); self.assertEqual(vus[-1], 'bloqué'); g.wait_for_timeout(250); self.assertEqual(self.valeurs(g), [3600, 0, 100]); self.assertIn('bloqué et le moteur chauffe', self.lu(g))
+
+    def test_tous_les_reglages_extremes(self):
+        """Chaque coin des réglages, 25 s simulées : le rotor reste entre l'arrêt et le champ, sauf quand la charge dépasse son couple maximal ; aucun nombre cassé."""
+        g = self.pose('glissement'); r = g.evaluate("""() => { K.T.met(false); const faux = []; for (const p of [1, 2, 3, 4]) for (const f of [10, 50, 60]) for (const ch of [0, 1, 1.9]) for (const s of [1, -1]) { Object.assign(K.M, { p, f, charge: ch, sens: s, n: 0, force: false }); K.aligne(); for (let i = 0; i < 1500; i++) K.pas(1 / 60); K.fr = 0; K.dessine();
+          const ns = 60 * f / p, n = K.M.n * s; if (!(n >= .5 * ns && n < ns) && !(f === 60 && ch === 1.9 && n === 0) || !isFinite(K.M.ar + K.M.phi) || /NaN|undefined/.test(K.phrase(ns, n))) faux.push([p, f, ch, s, n]); } return faux; }"""); self.assertEqual(r, []); self.assertEqual(g.erreurs, [])
+
+    def test_pause(self):
+        """En pause, l'image ne se refait plus ; un réglage agit quand même tout de suite."""
+        g = self.pose('glissement'); self.clique(g, 'Pause'); g.wait_for_function('() => { const n = K.D.R.info.render.frame, t = performance.now(); if (n !== window.nVu) { window.nVu = n; window.tVu = t; } return t - window.tVu > 400; }'); n, phi = g.evaluate('[K.D.R.info.render.frame, K.M.phi]'); g.wait_for_timeout(500); self.assertEqual(g.evaluate('[K.D.R.info.render.frame, K.M.phi]'), [n, phi])
+        self.regle(g, 'Charge', 200); g.wait_for_timeout(250); self.assertEqual(self.valeurs(g)[1], 2768); self.clique(g, 'Inverser deux phases'); g.wait_for_timeout(250); self.assertEqual(self.valeurs(g)[1], 2768); self.assertLess(g.evaluate('K.M.n'), 0); self.assertIn('Lecture', self.lu(g))
+
+    def test_tourner_le_modele(self):
+        g = self.pose('glissement'); g.wait_for_timeout(600); g.mouse.move(683, 330); g.mouse.down(); g.mouse.move(603, 380, steps=6); g.mouse.up(); self.image(g); yaw, pit = g.evaluate('[K.D.yaw, K.D.pit]'); self.assertAlmostEqual(yaw, 28, delta=1); self.assertAlmostEqual(pit, 15, delta=1)
+        self.clique(g, 'De face'); g.wait_for_function('K.D.yaw === 0 && K.D.pit === 0', timeout=10000)
+
+    # ---------- Étape 5 : le vrai moteur ----------
+    def test_noms_sur_leur_piece_24_encoches_et_28_barres(self):
+        """Chaque nom vise un point que le masque de sa pièce couvre ; dans la vue de face, 24 encoches, 8 par phase, et 28 barres."""
+        g = self.ouvre(); src = self.source()[0]; P = json.loads(re.search(r'pt: (\{.*?\})', src).group(1)); D = 'annexes/wiki/source/images/moteur-asynchrone/'
+        lire = lambda nom, pts: g.evaluate("""async ([u, P]) => { const i = new Image(); i.src = 'data:image/webp;base64,' + u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [i.width, i.height, P.map(([a, b]) => [...x.getImageData(Math.round(a), Math.round(b), 1, 1).data])]; }""", [en64(D + nom + '.webp'), pts])
+        self.assertEqual(len(P), 17)
+        for nom, (x, y) in P.items():
+            w, h, C = lire('masque_' + nom, [(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]); self.assertEqual((w, h), (1000, 860)); self.assertGreaterEqual(sum(c[3] > 128 for c in C), 5, nom)
+        cercle = lambda r: [(500 + r * math.cos(k * TAU / 2880), 487 + r * math.sin(k * TAU / 2880)) for k in range(2880)]; fronts = lambda A: [k for k in range(len(A)) if A[k] and not A[k - 1]]
+        bobine, face, cage = [c[3] > 128 for c in lire('masque_face_bobine', cercle(204))[2]], lire('face', cercle(204))[2], [c[3] > 128 for c in lire('masque_face_cage', cercle(155))[2]]
+        self.assertEqual(len(fronts(cage)), 28); F = fronts(bobine); self.assertEqual(len(F), 24); teintes = []
+        for a in F:
+            v = [0, 0, 0]
+            for k in range(a, a + 70):
+                if bobine[k % 2880]: r, ve, b, _ = face[k % 2880]; v[0 if b > r + 25 and b > ve + 25 else 1 if r > ve + 25 and r > b + 25 else 2] += max(r, ve, b) - min(r, ve, b) > 45
+            teintes.append(v.index(max(v)))
+        self.assertEqual([teintes.count(k) for k in range(3)], [8, 8, 8])
+
+    def test_vrai_moteur_vues_et_pieces(self):
+        g = self.pose('moteur'); g.wait_for_function('K.derV && K.derV.ok'); lu = self.lu(g); self.assertIn('moteur de 3 kW, 1450 tr/min', lu); self.assertIn('8 encoches sur 24', lu)
+        noms = lambda: (g.wait_for_timeout(250), g.evaluate('() => { for (const k in ESPION) ESPION[k].length = 0; K.dessine(); return ESPION.etiquettes.map(e => e[0]).sort(); }'))[1]; tous = ['Arbre', 'Bobines', 'Cage du rotor', 'Entrefer', 'Tôles du stator', 'Ventilateur']
+        for vue, voulu in (('Ouvert', tous), ('De face', tous[:5]), ('Éclaté', tous), ('Fermé', [])): self.clique(g, vue, '.cote.g'); self.assertEqual(noms(), voulu, vue)
+        self.clique(g, 'Cage du rotor', '.cote.d'); self.assertEqual(noms(), ['Cage du rotor'], 'une pièce choisie rouvre le moteur'); self.assertEqual(g.evaluate('K.state.vue'), 'ouvert'); self.clique(g, 'De face', '.cote.g'); self.clique(g, 'Ventilateur', '.cote.d'); self.assertEqual((noms(), g.evaluate('K.state.vue')), (['Ventilateur'], 'ouvert'), 'on ne voit pas le ventilateur de face')
+        self.clique(g, 'Ventilateur', '.cote.d'); self.assertEqual(noms(), tous); self.assertEqual(g.erreurs, [])
+
+    def test_vrai_moteur_tourne_a_la_souris(self):
+        g = self.pose('moteur'); g.wait_for_function("K.iv && Object.keys(K.iv).filter(k => /^t\\d/.test(k) && K.iv[k].ok).length === 23"); num = "Object.keys(K.iv).find(k => K.iv[k] === K.derV)"; self.assertEqual(g.evaluate(num), 'ouvert'); vues = set()
+        self.assertEqual(g.evaluate('new Set(Object.keys(K.iv).filter(k => /^t/.test(k)).map(k => K.iv[k].src)).size'), 23); g.mouse.move(400, 330); g.mouse.down()
+        for i in range(1, 25): g.mouse.move(400 + i * 37.5 * .6, 330); self.image(g); vues.add(g.evaluate(num))
+        g.mouse.up(); self.assertGreaterEqual(len(vues), 14); self.assertIn('t01', vues); self.assertNotIn('t23', vues); self.assertEqual(self.lu(g, '.barre'), 'glisse sur le moteur pour le tourner')
+        self.clique(g, 'Ouvert', '.cote.g'); self.assertEqual(g.evaluate(num), 'ouvert'); self.clique(g, 'Arbre', '.cote.d'); g.mouse.move(683, 330); g.mouse.down(); g.mouse.move(603, 330, steps=4); g.mouse.up(); self.image(g); self.assertEqual(g.evaluate(num), 't22'); self.assertIsNone(g.evaluate('K.state.piece'))
+
+    def test_vrai_moteur_tourne_au_doigt(self):
+        """De côté, le doigt tourne le moteur ; de haut en bas, il fait défiler la page."""
+        g = self.pose('moteur', 'tel'); g.wait_for_function('K.derV && K.derV.ok'); s = g.context.new_cdp_session(g)
 
         def glisse(dx, dy):
-            s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-            for i in range(1, 10):
-                s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * i, 'y': y + dy * i}]}); g.wait_for_timeout(16)
-            s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-        glisse(0, -20); g.wait_for_timeout(300); self.assertGreater(g.evaluate('scrollY'), 100, 'la page doit défiler'); self.assertLess(abs(g.evaluate('D3.yaw') - yaw), 8)
-        g.evaluate('scrollTo(0, 0)'); glisse(10, 0); self.assertGreater(g.evaluate('D3.yaw'), yaw + 15, 'un glissement de côté doit tourner le moteur')
+            s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 195, 'y': 480}]})
+            for i in range(1, 11): s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 195 + dx * i, 'y': 480 + dy * i}]}); g.wait_for_timeout(16)
+            s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); g.wait_for_timeout(200)
+        glisse(12, 0); self.assertAlmostEqual(g.evaluate('K.tour'), 120, delta=25); self.assertEqual(g.evaluate('scrollY'), 0); tour = g.evaluate('K.tour'); glisse(0, -20); self.assertGreater(g.evaluate('scrollY'), 100); self.assertLess(abs(g.evaluate('K.tour') - tour), 8)
 
-    def test_en_pause_pas_de_rendu_inutile(self):
-        g = self.ouvre(); g.click('#lecture'); g.wait_for_timeout(1200); n = g.evaluate('D3.n'); g.wait_for_timeout(700); self.assertEqual(g.evaluate('D3.n'), n)
-        g.click('#vue [data-v="ferme"]'); g.wait_for_timeout(1000); self.assertGreater(g.evaluate('D3.n'), n + 5, 'la vue change aussi en pause'); n = g.evaluate('D3.n'); g.wait_for_timeout(700); self.assertEqual(g.evaluate('D3.n'), n)
-        g.click('#quoi [data-v="coupe"]'); g.click('#lecture'); g.wait_for_timeout(500); self.assertLessEqual(g.evaluate('D3.n'), n + 1, 'la 3D cachée ne se dessine plus')
-
-    def test_coupe_tourner_avec_le_champ_et_noms(self):
-        g = self.ouvre(); g.click('#quoi [data-v="coupe"]'); g.wait_for_timeout(300); self.assertTrue(g.is_visible('#coupe')); self.assertFalse(g.is_visible('#gl')); self.assertFalse(g.is_visible('#bas3d')); g.click('#quoi [data-v="3d"]'); self.assertTrue(g.is_visible('#gl'))
-        g.click('#e-cam'); g.wait_for_timeout(1000); self.assertEqual(g.get_attribute('#vue [data-v="face"]', 'aria-pressed'), 'true'); self.assertIn('Vu du champ', g.inner_text('#mot'))
-        a = g.evaluate('D3.mo.rotation.z + D3.ch.rotation.z'); g.wait_for_timeout(500); self.assertAlmostEqual(g.evaluate('D3.mo.rotation.z + D3.ch.rotation.z'), a, 6, 'la flèche du champ doit rester fixe')
-        g.click('#vue [data-v="ouvert"]'); g.wait_for_timeout(1000); self.assertEqual(g.get_attribute('#e-cam', 'aria-pressed'), 'false')
-        self.assertGreater(g.locator('#noms span:visible').count(), 5); g.click('#b-noms'); g.wait_for_timeout(300); self.assertEqual(g.locator('#noms span:visible').count(), 0); self.assertTrue(g.is_visible('.a-champ')); self.assertTrue(g.is_visible('.a-rotor'))
-
-    def test_sans_webgl_la_coupe(self):
-        c = self.nav.new_context(viewport={'width': 1366, 'height': 768}); self.addCleanup(c.close); c.add_init_script("const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); };")
-        g = c.new_page(); erreurs = []; g.on('pageerror', lambda e: erreurs.append(str(e))); g.goto((WIKI / 'moteur-asynchrone.html').as_uri()); g.wait_for_function('window.pagePrete === true', timeout=60000); g.wait_for_timeout(500)
-        self.assertEqual(erreurs, []); self.assertTrue(g.is_visible('#coupe')); self.assertIn('voici la coupe', g.inner_text('#sans3d')); g.click('#e-vide'); g.wait_for_timeout(2500); self.assertEqual(self.nombre(g, '#v-n'), 1500)
+    # ---------- Sans carte graphique ----------
+    def test_sans_webgl(self):
+        """Pas de 3D : un mot d'explication, les courbes, les valeurs et les images du vrai moteur marchent."""
+        g = self.ouvre(avant="const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : f.call(this, t, ...a); };"); self.assertEqual([e for e in g.erreurs if 'WebGL' not in e], []); g.erreurs.clear(); mot = 'Ton navigateur n’affiche pas la 3D'
+        plein = lambda: g.evaluate("() => { const c = document.querySelector('.dock canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 100; return n / (d.length / 4); }")
+        for i in range(4): g.locator('.onglets [role=tab]').nth(i).click(); g.wait_for_timeout(200); self.assertIn(mot, self.lu(g)); self.assertGreater(plein(), .005)
+        self.assertEqual(self.valeurs(g), [3000, 2900, 3.3]); self.regle(g, 'Charge', 200); g.wait_for_timeout(2500); self.assertEqual(self.valeurs(g)[1], 2768)
+        g.locator('.onglets [role=tab]').nth(4).click(); g.wait_for_timeout(500); self.assertNotIn(mot, self.lu(g)); self.assertGreater(g.evaluate("() => { const c = document.querySelector('.vrai'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 200; return n / (d.length / 4); }"), .05); self.assertEqual([e for e in g.erreurs if 'willReadFrequently' not in e], [])
